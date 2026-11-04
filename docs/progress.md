@@ -7,8 +7,8 @@
 | M3 – Norms, perception & suspicion | ✅ done |
 | M4 – NPC hostility & hiding | ✅ done |
 | M5 – Calm-down mini-games | ✅ done |
-| M6 – Godot presentation | ⏳ next |
-| M7 – Balance & polish | — |
+| M6 – Godot presentation | ✅ done |
+| M7 – Balance & polish | ⏳ next |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -56,4 +56,13 @@ Known issues: none.
   registry; **failing = idling** (world comparison); no immediate repeats; success relief; enough successes → all Friendly;
   leaving aborts without a failure; active game survives world serialization.
 
-Next: Godot presentation (level view, colours, cones, HUD, distortion, overlays, mission flow, summary, full SmokeTest).
+## M6 – Godot presentation
+- `GameRoot` drives the World from `_PhysicsProcess` with `FixedStepClock`; views: `TileLayer`, `LevelObjectsView` (spots, props,
+  items, train), `ActorsView` (state colours, occlusion-aware cones, facing, "?"/"!" marks, interpolation), `CameraRig` (follow + sway),
+  `DistortionLayer` (shader), `Hud` (mission, inventory, train timer, tension meter, hidden/hostile status, toasts),
+  `MiniGameOverlay` (Breathe ring, Totem symbols, Kick bar), `SummaryView` (R to restart).
+- Core: `LevelSummaryBuilder` (anomalies, noticed, strangest, top 3, hostile episodes, collapses, time hidden, mini-games, replay report).
+- `SmokeTest.tscn` plays the full scenario through the real scene and checks 12 conditions; passes headless with no `ERROR:` lines.
+- Visually checked under Xvfb (software OpenGL): map, cones, HUD, Breathe overlay and summary render as intended.
+
+Next: balance with SimRunner, polish, docs, ideas for the next iteration.

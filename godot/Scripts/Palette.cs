@@ -1,0 +1,52 @@
+using Godot;
+using Wdid.Core.State;
+
+namespace Wdid.Presentation;
+
+/// <summary>Placeholder colours for tiles, zones and NPC states (presentation only).</summary>
+public static class Palette
+{
+    public const float Tile = 32f;
+
+    public static readonly Color Background = new(0.07f, 0.07f, 0.1f);
+    public static readonly Color Wall = new(0.16f, 0.15f, 0.2f);
+    public static readonly Color Hedge = new(0.12f, 0.3f, 0.15f);
+    public static readonly Color Tree = new(0.1f, 0.35f, 0.14f);
+    public static readonly Color Water = new(0.2f, 0.4f, 0.7f);
+    public static readonly Color Furniture = new(0.52f, 0.34f, 0.2f);
+    public static readonly Color Counter = new(0.42f, 0.28f, 0.18f);
+    public static readonly Color Barrier = new(0.85f, 0.7f, 0.15f);
+    public static readonly Color Gate = new(0.55f, 0.75f, 0.55f);
+    public static readonly Color Kiosk = new(0.45f, 0.3f, 0.5f);
+    public static readonly Color Door = new(0.75f, 0.6f, 0.4f);
+    public static readonly Color Player = new(0.95f, 0.95f, 1f);
+
+    public static Color Zone(string? zoneId) => zoneId switch
+    {
+        "street" => new Color(0.3f, 0.3f, 0.33f),
+        "cafe" => new Color(0.62f, 0.52f, 0.4f),
+        "cafe_queue" => new Color(0.66f, 0.56f, 0.44f),
+        "kitchen" => new Color(0.42f, 0.48f, 0.55f),
+        "restroom" => new Color(0.5f, 0.6f, 0.62f),
+        "park" => new Color(0.3f, 0.5f, 0.28f),
+        "station" => new Color(0.55f, 0.55f, 0.58f),
+        "station_gates" => new Color(0.6f, 0.6f, 0.62f),
+        "platform" => new Color(0.4f, 0.4f, 0.45f),
+        "train" => new Color(0.2f, 0.2f, 0.24f),
+        _ => new Color(0.35f, 0.35f, 0.35f),
+    };
+
+    public static Color Mood(NpcMood mood) => mood switch
+    {
+        NpcMood.Friendly => new Color(0.3f, 0.85f, 0.4f),
+        NpcMood.Uneasy => new Color(0.95f, 0.88f, 0.25f),
+        NpcMood.Suspicious => new Color(0.98f, 0.55f, 0.15f),
+        NpcMood.Hostile => new Color(0.95f, 0.15f, 0.15f),
+        NpcMood.Searching => new Color(0.65f, 0.3f, 0.9f),
+        NpcMood.Calming => new Color(0.35f, 0.75f, 0.9f),
+        _ => Colors.White,
+    };
+
+    /// <summary>Converts a Core world position (tiles) to pixels.</summary>
+    public static Vector2 ToPixels(Wdid.Core.Geometry.Vec2 p) => new(p.X * Tile, p.Y * Tile);
+}

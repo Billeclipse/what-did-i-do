@@ -1,0 +1,55 @@
+using Godot;
+using Wdid.Core.Commands;
+using Wdid.Core.Geometry;
+using Wdid.Core.MiniGames;
+using Wdid.Core.Simulation;
+
+namespace Wdid.Presentation;
+
+/// <summary>
+/// Reads the keyboard and turns it into Core commands. Only sends a command when something changed,
+/// so the simulation sees the same command stream a script would produce.
+/// </summary>
+public sealed class PlayerInput
+{
+    private Vec2 _lastMove;
+    private bool _lastRun;
+
+    public void Poll(World world)
+    {
+        var hidden = world.State.Player.Hidden;
+        var playing = world.State.MiniGames.ActiveGameId is not null;
+
+        var x = Input.GetActionStrength(InputSetup.Right) - Input.GetActionStrength(InputSetup.Left);
+        var y = Input.GetActionStrength(InputSetup.Down) - Input.GetActionStrength(InputSetup.Up);
+        var move = new Vec2(x, y);
+        if (move != _lastMove)
+        {
+            world.Enqueue(new MoveCommand(move));
+            _lastMove = move;
+        }
+
+        var run = Input.IsActionPressed(InputSetup.Run);
+        if (run != _lastRun)
+        {
+            world.Enqueue(new RunCommand(run));
+            _lastRun = run;
+        }
+
+        if (Input.IsActionJustPressed(InputSetup.Hide)) world.Enqueue(new HideCommand());
+
+        if (hidden)
+        {
+            if (!playing) return;
+            if (Input.IsActionJustPressed(InputSetup.MiniAction)) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Press));
+            if (Input.IsActionJustReleased(InputSetup.MiniAction)) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Release));
+            for (var i = 0; i < InputSetup.MiniSymbols.Length; i++)
+                if (Input.IsActionJustPressed(InputSetup.MiniSymbols[i])) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Choose(i)));
+            return;
+        }
+
+        if (Input.IsActionJustPressed(InputSetup.Jump)) world.Enqueue(new JumpCommand());
+        if (Input.IsActionJustPressed(InputSetup.Interact)) world.Enqueue(new InteractCommand());
+        if (Input.IsActionJustPressed(InputSetup.Bend)) world.Enqueue(new BendCommand());
+    }
+}

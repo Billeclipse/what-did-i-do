@@ -1,0 +1,41 @@
+using Godot;
+
+namespace Wdid.Presentation;
+
+/// <summary>
+/// Registers the game's input actions at startup (WASD move, Shift run, Space jump, E interact, Q bend, H hide,
+/// Space/1–4/arrows for mini-games, R restart). Done in code so project.godot stays small and readable.
+/// </summary>
+public static class InputSetup
+{
+    public const string Up = "move_up", Down = "move_down", Left = "move_left", Right = "move_right";
+    public const string Run = "run", Jump = "jump", Interact = "interact", Bend = "bend", Hide = "hide";
+    public const string MiniAction = "mini_action", Restart = "restart";
+    public static readonly string[] MiniSymbols = { "mini_symbol_0", "mini_symbol_1", "mini_symbol_2", "mini_symbol_3" };
+
+    public static void EnsureActions()
+    {
+        Add(Up, Key.W);
+        Add(Down, Key.S);
+        Add(Left, Key.A);
+        Add(Right, Key.D);
+        Add(Run, Key.Shift);
+        Add(Jump, Key.Space);
+        Add(Interact, Key.E);
+        Add(Bend, Key.Q);
+        Add(Hide, Key.H);
+        Add(MiniAction, Key.Space);
+        Add(Restart, Key.R);
+        Add(MiniSymbols[0], Key.Key1, Key.Up);
+        Add(MiniSymbols[1], Key.Key2, Key.Right);
+        Add(MiniSymbols[2], Key.Key3, Key.Down);
+        Add(MiniSymbols[3], Key.Key4, Key.Left);
+    }
+
+    private static void Add(string action, params Key[] keys)
+    {
+        if (InputMap.HasAction(action)) return;
+        InputMap.AddAction(action);
+        foreach (var key in keys) InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
+    }
+}

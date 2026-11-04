@@ -1,40 +1,91 @@
 using Godot;
+using Wdid.Core.Events;
+using Wdid.Core.Scripting;
+using Wdid.Core.State;
 
 namespace Wdid.Presentation.Tests;
 
 /// <summary>
-/// Headless smoke test: loads the main scene and checks that it initialised.
-/// Prints SMOKE TEST PASSED and exits 0, or prints the failure and exits 1.
+/// Headless smoke test: loads the level, plays res://Tests/smoke_script.json through the real scene (walk into the café,
+/// run, enter the kitchen, get spotted, hide, auto-win a mini-game, wait for the town to calm, finish the mission),
+/// checks that the expected events happened and the views reacted, then prints SMOKE TEST PASSED (exit 0) or the failures (exit 1).
 /// </summary>
 public partial class SmokeTest : Node
 {
-    private GameRoot? _root;
+    private const int TicksPerFrame = 40;
+    private const int MaxFrames = 850;
+    private readonly List<IWorldEvent> _events = new();
+    private GameRoot _root = null!;
+    private ScriptRunner? _runner;
     private int _frames;
+    private bool _sawOverlay;
+    private bool _calmedAfterHiding;
+    private bool _done;
 
     public override void _Ready()
     {
         var scene = GD.Load<PackedScene>("res://Scenes/Main.tscn");
         _root = scene.Instantiate<GameRoot>();
+        _root.ScriptedMode = true;
+        _root.Seed = 7;
         AddChild(_root);
+        _root.Bus.Subscribe(_events.Add);
+        var json = Godot.FileAccess.GetFileAsString("res://Tests/smoke_script.json");
+        _runner = new ScriptRunner(_root.World, CommandScript.Parse(json, "smoke_script.json"));
+        GD.Print("Smoke test: running scripted scenario…");
     }
 
     public override void _Process(double delta)
     {
+        if (_done || _runner is null) return;
         _frames++;
-        if (_frames < 3) return;
-        if (_root is { IsReady: true, World: { } world })
+        var world = _root.World;
+        for (var i = 0; i < TicksPerFrame && !_runner.Finished && !world.State.Mission.Completed; i++)
         {
-            world.Run(200);
+            _runner.BeforeTick();
+            _root.Step();
+            _sawOverlay |= _root.Overlay.Showing;
+            if (_events.OfType<MiniGameSucceeded>().Any() && world.State.Npcs.All(n => n.Mood == NpcMood.Friendly))
+                _calmedAfterHiding = true;
         }
 
-        if (_root is { IsReady: true, World.State.Tick: >= 200 })
+        if (!_runner.Finished && !world.State.Mission.Completed && _frames < MaxFrames) return;
+        if (_frames < 3) return; // let the views draw at least once
+        _done = true;
+        Report();
+    }
+
+    private void Report()
+    {
+        var world = _root.World;
+        var checks = new List<(string Name, bool Ok)>
+        {
+            ("script finished without timeouts", _runner!.Timeouts == 0),
+            ("ran through the café (pace anomaly in the café)", _events.OfType<AnomalyCommitted>().Any(a => a.Anomaly.NormId == "pace" && a.Anomaly.ZoneId == "cafe")),
+            ("entered the staff-only kitchen (private anomaly)", _events.OfType<AnomalyCommitted>().Any(a => a.Anomaly.NormId == "private")),
+            ("got spotted (an NPC noticed an anomaly)", _events.OfType<AnomalyNoticed>().Any()),
+            ("a projection reacted (left Friendly)", _events.OfType<NpcStateChanged>().Any(e => e.To != NpcMood.Friendly)),
+            ("hid", _events.OfType<PlayerHidden>().Any()),
+            ("mini-game overlay was shown", _sawOverlay),
+            ("won a calm-down mini-game", _events.OfType<MiniGameSucceeded>().Any()),
+            ("all projections calmed back to Friendly", _calmedAfterHiding),
+            ("completed the mission", _events.OfType<MissionCompleted>().Any()),
+            ("end-of-level summary is showing", _root.SummaryView.Showing && _root.SummaryView.Summary is { Anomalies: > 0 }),
+            ("HUD shows the mission", _root.Hud.MissionText.Contains("The Briefcase")),
+        };
+
+        foreach (var m in _runner.Messages) GD.Print($"  script: {m}");
+        foreach (var (name, ok) in checks) GD.Print($"  [{(ok ? "x" : " ")}] {name}");
+        GD.Print($"  simulated {world.TimeSeconds:0.0} s in {_frames} frames; {world.State.Log.Count} log records");
+        var failed = checks.Where(c => !c.Ok).Select(c => c.Name).ToList();
+        if (failed.Count == 0)
         {
             GD.Print("SMOKE TEST PASSED");
             GetTree().Quit(0);
         }
         else
         {
-            GD.PrintErr("SMOKE TEST FAILED: main scene did not initialise");
+            GD.PrintErr($"SMOKE TEST FAILED: {string.Join("; ", failed)}");
             GetTree().Quit(1);
         }
     }

@@ -87,3 +87,22 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Failure effect: none** besides `Failed++`, a `minigame_lost` log record (for the summary) and the rest pause before the next game.
   Proven by a test that compares a world where the player fails against an identical world that just idles for the same ticks.
 - **Leaving the hiding spot aborts the active game without counting a failure.**
+
+## 2026-11-04 — M6 Godot presentation
+- **Views are built in code** under one `GameRoot` (Main.tscn holds only the root node). *Hand-writing large .tscn files is error-prone
+  without the editor; code-built views are easy to diff and review.* Moving any view into its own scene later is straightforward.
+- **Input actions are registered at runtime** (`InputSetup`), not in project.godot. Mini-game keys: Space (Breathe/Kick), 1–4 or arrows (Totem).
+  While hidden, Space goes to the mini-game instead of jumping.
+- **`PlayerInput` sends commands only on change** (direction, run key, presses), producing the same stream a script would.
+- **Interpolation:** `ActorsView` remembers positions before each tick and lerps with the clock's alpha; jumps > 2 tiles (respawn,
+  hiding) snap instead of smearing.
+- **Vision cones are ray-marched against opaque tiles for display only**; the simulation's perception stays the Core LOS.
+- **Distortion:** one canvas shader reading the screen texture (wobble + desaturated red tint + vignette), plus camera sway, both scaled by
+  smoothed Tension. Works in the GL Compatibility renderer.
+- **End-of-level summary lives in Core** (`LevelSummaryBuilder`, built only from the `ActionLog` through the Judgment API, including a full
+  re-judgement `Replay`); Godot only formats it. "Strangest thing" prefers anomalies someone actually noticed; the top list shows distinct reasons.
+- **Smoke test** instantiates the real Main scene in scripted mode (fixed seed 7, keyboard and real-time clock ignored), plays
+  `godot/Tests/smoke_script.json` at 40 ticks per frame and checks events *and* view state (overlay shown, summary visible, HUD text).
+  The same JSON is replayed by a Core test, so a balance change that breaks the scenario fails `dotnet test` too.
+- **`godot/Tests/Screenshots.tscn`** is a developer tool for visual checks with a real display:
+  `xvfb-run -a godot --path godot --rendering-driver opengl3 res://Tests/Screenshots.tscn -- --out <dir>`. Not part of the checks.

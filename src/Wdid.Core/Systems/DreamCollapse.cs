@@ -24,6 +24,8 @@ public static class DreamCollapse
         player.JumpRemaining = 0;
         player.KnockbackRemaining = 0;
         player.Elevated = false;
+        if (player.Hidden)
+            ctx.RecordWorld(ActionTypes.Unhide, ActorIds.Player, new Dictionary<string, string> { ["spot"] = player.HidingSpotId ?? "", ["forced"] = "true" });
         player.Hidden = false;
         player.HidingSpotId = null;
         player.LingerNpcId = null;

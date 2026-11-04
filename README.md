@@ -25,3 +25,7 @@ Options: `--seed N`, `--script file.json`, `--every seconds` (timeline interval)
 
 ## Play
 Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.
+
+Controls: **WASD** move · **Shift** run · **Space** jump · **E** interact/take · **Q** bend · **H** hide / leave hiding spot.
+Mini-games (while hidden): **Space** (Breathe: hold & release in the ring; Kick: press in the zone), **1–4** or arrows (Totem).
+After the mission: **R** to play again.

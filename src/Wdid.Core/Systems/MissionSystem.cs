@@ -20,6 +20,7 @@ public sealed class MissionSystem : IWorldSystem
         if (mission.Completed) return;
         mission.StepSeconds += ctx.Dt;
         var step = ctx.CurrentStep;
+        UpdateTrain(ctx, mission);
         ctx.Objectives.Get(step.Objective.Type).Tick(ctx, step.Objective);
 
         // Several steps may complete in one tick (e.g. the briefcase was already taken before it was asked for).
@@ -44,13 +45,46 @@ public sealed class MissionSystem : IWorldSystem
         mission.StepSeconds = 0;
         mission.Checkpoint = CheckpointOf(step);
         mission.CheckpointInventory = state.Player.Inventory.ToList();
-        mission.TrainTimer = -1; // no schedule unless the objective starts one (a train already there stays)
+        if (step.StartTrain is { } train) StartTrain(mission, train.WaitSeconds, train.NextTrainSeconds, tick, events);
         objectives.Get(step.Objective.Type).OnStart(step.Objective, mission, tick, events);
+    }
+
+    /// <summary>Puts a train at the platform and starts the departure clock (a schedule already running is kept).</summary>
+    public static void StartTrain(MissionState mission, float waitSeconds, float nextSeconds, long tick, IEventBus? events)
+    {
+        if (mission.TrainTimer >= 0) return;
+        mission.TrainPresent = true;
+        mission.TrainTimer = waitSeconds;
+        mission.TrainWaitSeconds = waitSeconds;
+        mission.TrainNextSeconds = nextSeconds;
+        events?.Publish(new TrainArrived(tick));
+    }
+
+    /// <summary>Departure clock: a missed train leaves and another arrives later — time is the only cost.</summary>
+    private static void UpdateTrain(WorldContext ctx, MissionState mission)
+    {
+        if (mission.TrainTimer < 0) return;
+        mission.TrainTimer -= ctx.Dt;
+        if (mission.TrainTimer > 0) return;
+        if (mission.TrainPresent)
+        {
+            mission.TrainPresent = false;
+            mission.TrainTimer = mission.TrainNextSeconds;
+            mission.TrainsMissed++;
+            ctx.Events.Publish(new TrainDeparted(ctx.Tick));
+        }
+        else
+        {
+            mission.TrainPresent = true;
+            mission.TrainTimer = mission.TrainWaitSeconds;
+            ctx.Events.Publish(new TrainArrived(ctx.Tick));
+        }
     }
 
     private static void CompleteStep(WorldContext ctx, MissionState mission)
     {
         var step = ctx.CurrentStep;
+        if (step.Objective.Type == CatchTrainObjective.TypeId) mission.TrainTimer = -1; // caught it: the train stays
         ctx.RecordWorld(ActionTypes.MissionStep, properties: new Dictionary<string, string> { ["step"] = step.Id });
         ctx.Events.Publish(new MissionStepCompleted(ctx.Tick, mission.StepIndex, step.Id));
         mission.StepIndex++;

@@ -19,7 +19,7 @@ public static class WorldStateFactory
             RngState = seed,
             Player = new PlayerState { Position = start, ZoneId = map.TileAt(start).ZoneId },
             Npcs = level.Npcs.Select(n => new NpcState { Id = n.Id, Position = new GridPos(n.X, n.Y).Center }).ToList(),
-            Items = level.Items.Select(i => new ItemState { Id = i.Id, Position = new GridPos(i.X, i.Y).Center }).ToList(),
+            Items = level.Items.Select(i => new ItemState { Id = i.Id, Position = new GridPos(i.X, i.Y).Center, CarriedBy = i.CarriedBy }).ToList(),
             Props = level.Props.Select(p => new PropState { Id = p.Id }).ToList(),
         };
         MissionSystem.Begin(config, state, objectives ?? ObjectiveRegistry.CreateDefault());

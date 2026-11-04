@@ -41,6 +41,7 @@ public partial class TileLayer : Node2D
                     break;
                 case "gate": DrawRect(rect.Grow(-4), Palette.Gate, false, 2); break;
                 case "kiosk": DrawRect(rect.Grow(-1), Palette.Kiosk); break;
+                case "cabinet": DrawRect(rect.Grow(-2), Palette.Counter); break;
                 case "door": DrawRect(rect.Grow(-2), Palette.Door, false, 2); break;
             }
 

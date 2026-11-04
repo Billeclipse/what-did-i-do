@@ -24,7 +24,7 @@
     "hostileEnter": 0.75, "searchingExit": 0.4, "friendlyBelow": 0.1,
     "minStateSeconds": 1.0, "loseSightSeconds": 1.5,
     "followDistance": 3.5, "attackRange": 0.85, "attackCooldownSeconds": 1.6,
-    "searchRadius": 9.0, "searchCheckChance": 0.9, "inspectSeconds": 1.2
+    "searchRadius": 9.0, "searchCheckChance": 0.9, "inspectSeconds": 1.2, "ticketCheckSeconds": 2.5
   },
   "tension": {
     "averageSuspicionWeight": 40, "maxSuspicionWeight": 30, "hostileBonus": 4,

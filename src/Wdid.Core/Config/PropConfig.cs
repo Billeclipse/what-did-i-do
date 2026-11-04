@@ -15,4 +15,20 @@ public sealed record PropConfig
     public string? GivesItem { get; init; }
     public string? GivesItemName { get; init; }
     public bool Bendable { get; init; }
+
+    /// <summary>Queue rule: interacting counts as cutting the queue unless the player waited <see cref="QueueSeconds"/> in this zone.</summary>
+    public string? QueueZone { get; init; }
+    public float QueueSeconds { get; init; }
+
+    /// <summary>Action recorded when the player does not wait their turn (judged by the norms, e.g. "cut_queue").</summary>
+    public string? ImpatientAction { get; init; }
+
+    /// <summary>A locked container: items with <c>lockedBy</c> = this prop can't be taken until it is unlocked.</summary>
+    public bool Locked { get; init; }
+
+    /// <summary>Item that unlocks it (e.g. the chef's key); null = no key exists.</summary>
+    public string? UnlockItem { get; init; }
+
+    /// <summary>Bending the prop (the dream ability) forces it open.</summary>
+    public bool BendUnlocks { get; init; }
 }

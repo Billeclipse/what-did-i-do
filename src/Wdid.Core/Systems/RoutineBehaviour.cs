@@ -31,6 +31,8 @@ public static class RoutineBehaviour
             npc.WaitRemaining = step.Wait;
             npc.Activity = step.Activity;
             npc.Speed = 0;
+            var face = new Vec2(step.FaceX, step.FaceY);
+            if (!face.IsZero) npc.Facing = face.Normalized();
             return;
         }
 

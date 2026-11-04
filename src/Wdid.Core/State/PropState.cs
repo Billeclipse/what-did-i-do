@@ -6,4 +6,5 @@ public sealed class PropState
     public required string Id { get; set; }
     public bool Bent { get; set; }
     public int TimesUsed { get; set; }
+    public bool Unlocked { get; set; }
 }

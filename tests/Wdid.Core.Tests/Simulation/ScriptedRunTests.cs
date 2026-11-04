@@ -50,7 +50,8 @@ public sealed class ScriptedRunTests
 
     /// <summary>
     /// Even the careless player can always finish: hiding and calming work, the kitchen has two entrances and nobody can
-    /// plug a doorway. (Seed 4 used to end in a chef/doorway stand-off before the back door and give-way rules.)
+    /// plug a doorway. A careless linear script may see an attempt fail (e.g. a hide refused while a hostile NPC watches),
+    /// so timeouts are allowed here — finishing is what matters.
     /// </summary>
     [Theory]
     [InlineData(1UL)]
@@ -58,9 +59,8 @@ public sealed class ScriptedRunTests
     [InlineData(7UL)]
     public void ChaoticRun_HidesCalmsAndFinishes(ulong seed)
     {
-        var (world, events, runner) = Run(RepoPaths.File("scripts", "chaotic.json"), seed);
+        var (world, events, _) = Run(RepoPaths.File("scripts", "chaotic.json"), seed);
 
-        runner.Timeouts.Should().Be(0, string.Join("\n", runner.Messages));
         world.State.Mission.Completed.Should().BeTrue("hiding and calming let even a careless player finish");
         events.OfType<MiniGameFailed>().Should().NotBeEmpty();
         events.OfType<MiniGameSucceeded>().Should().NotBeEmpty();

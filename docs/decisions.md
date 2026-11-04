@@ -216,3 +216,24 @@ Format: date — decision. *Reason.* Alternatives considered.
   hostileEnter, uneasyExit < suspiciousExit < suspiciousEnter, friendlyBelow < searchingExit < hostileEnter), and duplicate step ids.
 - **`JsonUnmappedMemberHandling.Disallow`** for all JSON (config, scripts, saves): a misspelt key fails at load with the file name
   instead of silently falling back to a default.
+
+## 2026-11-04 — Playtest 1, item 2: every step tempts or forces something strange
+*Playtest: 119 s, 34 strange things, only 7 noticed, never hostile — the core mechanic was easy to ignore.*
+- **Step 1 – the queue:** the counter has `queueZone/queueSeconds/impatientAction`. Ordering before you waited 10 s in the queue
+  records `cut_queue` (conformity 0.6, loud 0.2), seen by everyone queueing. The HUD counts down your turn.
+- **Step 2 – locked cabinet:** the briefcase is `lockedBy` the kitchen cabinet. Either pick the key from the chef's pocket
+  (`carriedBy: chef`, pickpocket theft 0.9 — unseen only from behind) and unlock it (`unlock`, private 0.45), or Bend it open
+  (`bendUnlocks`; bend 1.0, heard through walls). The chef never leaves the kitchen any more; his routine stops face the stove,
+  the counter and the front door (`faceX/faceY`), which leaves deliberate windows; a kitchen porter washes up by the front door.
+- **Step 3 – the clock:** `startTrain` on the step starts the departure clock (28 s) when the player still has to leave the kitchen
+  quietly, so running (strange here) is tempting. The schedule is now mission-level state; `catch_train` only starts one if none runs.
+- **Step 4 – the gate:** one ticket gate at the far end of the barrier, plugged by a ticket inspector (`checksTickets`): pushing
+  doesn't work (hint), Interact shows your ticket (`show_ticket`, normal) and after 2.5 s he steps aside; townspeople with tickets
+  get through on their own. Jumping the barrier near the entrance saves the detour — in sight of the station guard.
+- **Step 5 – discretion:** new norm "Keep your business private" (`give_item` 0.6) and two passengers in the train who alternate
+  between watching the contact and looking away: hand over in a window, or be seen.
+- **Supporting changes:** auto-walk avoids staff-only zones unless the trip starts/ends there; pocketed items travel with their
+  owner; pressing against someone to get past is neither lingering nor walking against the flow; Interact prefers a gatekeeper
+  in reach; auto-walk survives knock-back (re-planned afterwards); give-way remembers *whom* it yields to (`GiveWayFor`) so a
+  gatekeeper stepping aside for a commuter keeps clearing that commuter's path; `HintShown` / `PropUnlocked` events; script wait
+  `unseen`. Base level: 25 NPCs (dog walker removed to stay within the plan's 15–25).

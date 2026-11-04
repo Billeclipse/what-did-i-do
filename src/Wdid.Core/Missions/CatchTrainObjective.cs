@@ -6,8 +6,8 @@ using Wdid.Core.Systems;
 namespace Wdid.Core.Missions;
 
 /// <summary>
-/// "catch_train": reach <c>zone</c> while the train is there. The train arrives when the step starts and waits
-/// <c>trainWaitSeconds</c>; a missed train is replaced after <c>nextTrainSeconds</c> (time is the only cost).
+/// "catch_train": reach <c>zone</c> while the train is there. Unless an earlier step started the schedule, the train arrives
+/// when this step starts and waits <c>trainWaitSeconds</c>; a missed train is replaced after <c>nextTrainSeconds</c>.
 /// </summary>
 public sealed class CatchTrainObjective : IMissionObjective
 {
@@ -22,32 +22,13 @@ public sealed class CatchTrainObjective : IMissionObjective
         if (o.NextTrainSeconds <= 0) yield return v.Error("needs objective.nextTrainSeconds > 0.");
     }
 
-    public void OnStart(ObjectiveConfig o, MissionState mission, long tick, IEventBus? events)
-    {
-        mission.TrainPresent = true;
-        mission.TrainTimer = o.TrainWaitSeconds;
-        events?.Publish(new TrainArrived(tick));
-    }
+    /// <summary>Starts the schedule unless an earlier step already did (<c>startTrain</c>), so the clock keeps running.</summary>
+    public void OnStart(ObjectiveConfig o, MissionState mission, long tick, IEventBus? events) =>
+        MissionSystem.StartTrain(mission, o.TrainWaitSeconds, o.NextTrainSeconds, tick, events);
 
+    /// <summary>The departure clock itself is run by the mission system (it may start before this step).</summary>
     public void Tick(WorldContext ctx, ObjectiveConfig o)
     {
-        var mission = ctx.State.Mission;
-        if (mission.TrainTimer < 0) return;
-        mission.TrainTimer -= ctx.Dt;
-        if (mission.TrainTimer > 0) return;
-        if (mission.TrainPresent)
-        {
-            mission.TrainPresent = false;
-            mission.TrainTimer = o.NextTrainSeconds;
-            mission.TrainsMissed++;
-            ctx.Events.Publish(new TrainDeparted(ctx.Tick));
-        }
-        else
-        {
-            mission.TrainPresent = true;
-            mission.TrainTimer = o.TrainWaitSeconds;
-            ctx.Events.Publish(new TrainArrived(ctx.Tick));
-        }
     }
 
     public bool IsMet(WorldContext ctx, ObjectiveConfig o) => ctx.State.Mission.TrainPresent && ctx.State.Player.ZoneId == o.Zone;

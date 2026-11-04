@@ -19,4 +19,8 @@ public sealed class MissionState
     /// <summary>Seconds until the train leaves (when present) or arrives (when absent). Negative = no schedule.</summary>
     public float TrainTimer { get; set; } = -1;
     public int TrainsMissed { get; set; }
+
+    /// <summary>The running schedule (seconds a train waits / until the next one).</summary>
+    public float TrainWaitSeconds { get; set; }
+    public float TrainNextSeconds { get; set; }
 }

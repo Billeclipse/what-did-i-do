@@ -11,6 +11,9 @@ public sealed record MissionStepConfig
     public required int CheckpointX { get; init; }
     public required int CheckpointY { get; init; }
 
+    /// <summary>Starts the train schedule when this step begins (so the clock can already tick before the train step).</summary>
+    public TrainScheduleConfig? StartTrain { get; init; }
+
     /// <summary>Norm id → weight. Missing norms weigh 1 (neutral); 0 makes the norm irrelevant in this step.</summary>
     public IReadOnlyDictionary<string, double> NormWeights { get; init; } = new Dictionary<string, double>();
 }

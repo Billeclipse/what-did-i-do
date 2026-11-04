@@ -14,7 +14,7 @@ public sealed record ScriptStep
 
     /// <summary>
     /// Wait condition: seconds, arrived, hidden, notHidden, step (value = step id), missionComplete,
-    /// anyHostile, noHostile, allFriendly, miniGameActive, noMiniGame, miniGamesWon (count), tensionBelow (amount), trainPresent, npcAt (value = NPC id, x, y).
+    /// anyHostile, noHostile, allFriendly, miniGameActive, noMiniGame, miniGamesWon (count), tensionBelow (amount), trainPresent, npcAt (value = NPC id, x, y), unseen (no townsperson sees the player).
     /// </summary>
     public string? Wait { get; init; }
 

@@ -26,7 +26,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
                 if (next != npc.Mood) ChangeMood(ctx, npc, next);
             }
 
-            if (Detour(ctx, npc, config.Staff) || ClearDoorway(ctx, npc)) continue;
+            if (Detour(ctx, npc, config.Staff) || CheckTicket(ctx, npc) || ClearDoorway(ctx, npc)) continue;
             if (config.Contact) RoutineBehaviour.Update(ctx, npc);
             else Behave(ctx, npc);
         }
@@ -45,9 +45,9 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         if (npc.GiveWayRemaining > 0)
         {
             npc.GiveWayRemaining -= ctx.Dt;
-            // Reached the side tile but still standing on the player's route: keep making room.
-            if (!npc.HasPath && npc.BlockedByWasPlayer && InPlayersWay(ctx, GridPos.FromWorld(npc.Position)) &&
-                StepAsideTile(ctx, npc, ctx.State.Player.Position) is { } further)
+            // Reached the side tile but still standing in the way of whoever it yields to: keep making room.
+            if (!npc.HasPath && npc.GiveWayFor is { } yieldingTo && InTheWayOf(ctx, GridPos.FromWorld(npc.Position), yieldingTo) &&
+                StepAsideTile(ctx, npc, PositionOf(ctx, yieldingTo), yieldingTo) is { } further)
             {
                 npc.Path = new List<GridPos> { further };
                 npc.PathIndex = 0;
@@ -82,13 +82,43 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         var yields = npc.BlockedBy == ActorIds.Player ||
                      (npc.BlockedBy is { } other && ctx.State.Npcs.FirstOrDefault(n => n.Id == other) is { } blocker &&
                       blocker.Mood is NpcMood.Friendly or NpcMood.Calming && string.CompareOrdinal(npc.Id, other) > 0);
-        var away = npc.BlockedBy == ActorIds.Player ? ctx.State.Player.Position : ctx.State.Npcs.First(n => n.Id == npc.BlockedBy).Position;
-        if (!yields || StepAsideTile(ctx, npc, away) is not { } aside) return false;
-        npc.BlockedByWasPlayer = npc.BlockedBy == ActorIds.Player;
+        var yieldTo = npc.BlockedBy!;
+        if (!yields || StepAsideTile(ctx, npc, PositionOf(ctx, yieldTo), yieldTo) is not { } aside) return false;
+        npc.GiveWayFor = yieldTo;
         npc.Path = new List<GridPos> { aside };
         npc.PathIndex = 0;
         npc.Speed = ctx.Lookup.Npcs[npc.Id].WalkSpeed;
         npc.GiveWayRemaining = cfg.GiveWaySeconds;
+        return true;
+    }
+
+    /// <summary>
+    /// Gatekeeper checking the player's ticket: faces them for <c>ticketCheckSeconds</c>, then steps aside for a while.
+    /// Returns true while busy.
+    /// </summary>
+    private static bool CheckTicket(WorldContext ctx, NpcState npc)
+    {
+        if (npc.TicketCheckRemaining <= 0) return false;
+        npc.Speed = 0;
+        var look = (ctx.State.Player.Position - npc.Position).Normalized();
+        if (!look.IsZero) npc.Facing = look;
+        npc.TicketCheckRemaining -= ctx.Dt;
+        if (npc.TicketCheckRemaining > 0) return true;
+        npc.TicketCheckRemaining = 0;
+        StartGivingWay(ctx, npc, ActorIds.Player, seconds: ctx.Balance.Collision.GiveWaySeconds * 2);
+        return true;
+    }
+
+    private static bool StartGivingWay(WorldContext ctx, NpcState npc, string yieldTo, float seconds)
+    {
+        if (StepAsideTile(ctx, npc, PositionOf(ctx, yieldTo), yieldTo) is not { } aside) return false;
+        npc.Waiting = false;
+        npc.GiveWayFor = yieldTo;
+        npc.Path = new List<GridPos> { aside };
+        npc.PathIndex = 0;
+        npc.PathGoal = null;
+        npc.Speed = ctx.Lookup.Npcs[npc.Id].WalkSpeed;
+        npc.GiveWayRemaining = seconds;
         return true;
     }
 
@@ -101,17 +131,22 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         var p = ctx.State.Player;
         if (npc.Mood is not (NpcMood.Friendly or NpcMood.Calming or NpcMood.Uneasy) || npc.GiveWayRemaining > 0) return false;
         if (npc.HasPath && npc.Speed > 0) return false; // walking NPCs are handled by Detour
-        if (p.BodyBlockedBy != npc.Id || p.BodyBlockedSeconds < ctx.Balance.Collision.BlockedRepathSeconds) return false;
         var here = GridPos.FromWorld(npc.Position);
-        if (!IsChokepoint(ctx, here) || StepAsideTile(ctx, npc, p.Position) is not { } aside) return false;
-        npc.Waiting = false;
-        npc.BlockedByWasPlayer = true;
-        npc.Path = new List<GridPos> { aside };
-        npc.PathIndex = 0;
-        npc.PathGoal = null;
-        npc.Speed = ctx.Lookup.Npcs[npc.Id].WalkSpeed;
-        npc.GiveWayRemaining = ctx.Balance.Collision.GiveWaySeconds;
-        return true;
+        if (!IsChokepoint(ctx, here)) return false;
+
+        if (ctx.Lookup.Npcs[npc.Id].ChecksTickets)
+        {
+            // Pushing does not work on a gatekeeper (show your ticket), but townspeople with tickets get through.
+            if (p.BodyBlockedBy == npc.Id && p.BodyBlockedSeconds >= 0.5f && p.BodyBlockedSeconds - ctx.Dt < 0.5f)
+                ctx.Events.Publish(new HintShown(ctx.Tick, $"The {ctx.Lookup.Npcs[npc.Id].Name.ToLowerInvariant()} checks tickets — press E, or find another way over."));
+            foreach (var other in ctx.State.Npcs)
+                if (other.BlockedBy == npc.Id && other.Mood is NpcMood.Friendly or NpcMood.Calming)
+                    return StartGivingWay(ctx, npc, other.Id, seconds: ctx.Balance.Collision.GiveWaySeconds);
+            return false;
+        }
+
+        if (p.BodyBlockedBy != npc.Id || p.BodyBlockedSeconds < ctx.Balance.Collision.BlockedRepathSeconds) return false;
+        return StartGivingWay(ctx, npc, ActorIds.Player, seconds: ctx.Balance.Collision.GiveWaySeconds);
     }
 
     /// <summary>A walkable tile with solid tiles on both sides along one axis (a 1-tile-wide passage).</summary>
@@ -120,11 +155,25 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         ((!ctx.Map.IsWalkable(new GridPos(t.X - 1, t.Y)) && !ctx.Map.IsWalkable(new GridPos(t.X + 1, t.Y))) ||
          (!ctx.Map.IsWalkable(new GridPos(t.X, t.Y - 1)) && !ctx.Map.IsWalkable(new GridPos(t.X, t.Y + 1))));
 
+    private static Vec2 PositionOf(WorldContext ctx, string actorId) =>
+        actorId == ActorIds.Player ? ctx.State.Player.Position : ctx.State.Npcs.First(n => n.Id == actorId).Position;
+
+    /// <summary>True if the tile is where <paramref name="actorId"/> is or is about to go (player: route / straight ahead).</summary>
+    private static bool InTheWayOf(WorldContext ctx, GridPos tile, string actorId)
+    {
+        if (actorId == ActorIds.Player) return InPlayersWay(ctx, tile);
+        var other = ctx.State.Npcs.First(n => n.Id == actorId);
+        if (GridPos.FromWorld(other.Position) == tile) return true;
+        for (var i = other.PathIndex; i < Math.Min(other.Path.Count, other.PathIndex + 3); i++)
+            if (other.Path[i] == tile) return true;
+        return false;
+    }
+
     /// <summary>
-    /// A free neighbouring tile to step into, preferring tiles off the player's upcoming route, then the one farthest
-    /// from whoever is in the way (deterministic). Null if boxed in.
+    /// A free neighbouring tile to step into, preferring tiles out of the way of <paramref name="yieldTo"/>, then the one
+    /// farthest from them (deterministic). Null if boxed in.
     /// </summary>
-    private static GridPos? StepAsideTile(WorldContext ctx, NpcState npc, Vec2 away)
+    private static GridPos? StepAsideTile(WorldContext ctx, NpcState npc, Vec2 away, string yieldTo)
     {
         var here = GridPos.FromWorld(npc.Position);
         GridPos? best = null;
@@ -138,7 +187,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
             if (dx != 0 && dy != 0 && (!ctx.Map.IsWalkable(new GridPos(here.X + dx, here.Y)) || !ctx.Map.IsWalkable(new GridPos(here.X, here.Y + dy)))) continue;
             var distance = Vec2.Distance(tile.Center, away);
             if (distance <= Vec2.Distance(npc.Position, away) - 0.25f) continue; // never step towards them
-            var score = distance + (InPlayersWay(ctx, tile) ? 0f : 10f);
+            var score = distance + (InTheWayOf(ctx, tile, yieldTo) ? 0f : 10f);
             if (score > bestScore + 1e-4f)
             {
                 best = tile;
@@ -276,8 +325,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         var dir = offset.Normalized();
         if (dir.IsZero) dir = npc.Facing.Normalized();
         player.KnockbackVelocity = dir * ctx.Balance.Player.KnockbackSpeed;
-        player.KnockbackRemaining = ctx.Balance.Player.KnockbackSeconds;
-        player.AutoPath = null;
+        player.KnockbackRemaining = ctx.Balance.Player.KnockbackSeconds; // the auto-walk resumes (re-planned) afterwards
         if (player.IsJumping)
         {
             player.JumpRemaining = 0; // the hit cancels the jump: land wherever that leaves you

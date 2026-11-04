@@ -118,6 +118,7 @@ public sealed class ScriptRunner
             "miniGamesWon" => st.MiniGames.Won >= s.Count,
             "tensionBelow" => st.Dream.Tension < s.Amount,
             "trainPresent" => st.Mission.TrainPresent,
+            "unseen" => st.Npcs.All(n => !n.SeesPlayer || _world.Context.Lookup.Npcs[n.Id].Contact),
             "npcAt" => st.Npcs.Any(n => n.Id == s.Value && GridPos.FromWorld(n.Position) == new GridPos(s.X, s.Y)),
             _ => throw new InvalidDataException($"Unknown script wait '{s.Wait}'."),
         };

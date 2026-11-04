@@ -8,6 +8,14 @@ namespace Wdid.Core.Tests.Systems;
 
 public sealed class MissionSystemTests
 {
+    /// <summary>Gets the key the way a player would: from the chef's pocket.</summary>
+    private static void PickpocketKey(World world)
+    {
+        var chef = world.State.Npcs.Single(n => n.Id == "chef");
+        TeleportAndInteract(world, chef.Position.X + 1f, chef.Position.Y);
+        world.State.Player.Inventory.Should().Contain("kitchen_key");
+    }
+
     private static void TeleportAndInteract(World world, float x, float y)
     {
         world.State.Player.Position = new Vec2(x, y);
@@ -25,16 +33,20 @@ public sealed class MissionSystemTests
         world.State.Player.Inventory.Should().Contain("coffee");
         world.Context.CurrentStep.Id.Should().Be("find_briefcase");
 
-        TeleportAndInteract(world, 17.5f, 3.5f); // grab the briefcase
+        TeleportAndInteract(world, 17.5f, 2.5f); // the cabinet is locked: nothing happens
+        world.State.Player.Inventory.Should().NotContain("briefcase");
+        PickpocketKey(world);
+        TeleportAndInteract(world, 17.5f, 2.5f); // unlock with the key and grab the briefcase
         world.Context.CurrentStep.Id.Should().Be("leave_quietly");
-        world.State.Log.Query(new() { ActionType = ActionTypes.TakeItem }).Single().Get("theftScore").Should().Be("0.8");
+        world.State.Log.Query(new() { ActionType = ActionTypes.Unlock }).Should().ContainSingle();
+        world.State.Log.Query(new() { ActionType = ActionTypes.TakeItem }).Single(r => r.Get("target") == "briefcase").Get("theftScore").Should().Be("0.8");
 
         world.State.Player.Position = new Vec2(8.5f, 14.5f); // out on the street
         world.Tick();
         world.Context.CurrentStep.Id.Should().Be("catch_train");
         world.State.Mission.TrainPresent.Should().BeTrue();
 
-        world.State.Player.Position = new Vec2(37.5f, 2.6f); // on the train
+        world.State.Player.Position = new Vec2(31.5f, 2.5f); // on the train, next to the contact
         world.Tick();
         world.Context.CurrentStep.Id.Should().Be("hand_over");
 
@@ -73,7 +85,8 @@ public sealed class MissionSystemTests
     {
         var (world, _) = TestWorlds.Create(TestWorlds.DefaultConfig);
 
-        TeleportAndInteract(world, 17.5f, 3.5f);
+        PickpocketKey(world);
+        TeleportAndInteract(world, 17.5f, 2.5f);
         world.Context.CurrentStep.Id.Should().Be("order_coffee");
         TeleportAndInteract(world, 9.5f, 9.5f);
 
@@ -85,19 +98,53 @@ public sealed class MissionSystemTests
     {
         var (world, events) = TestWorlds.Create(TestWorlds.DefaultConfig);
         TeleportAndInteract(world, 9.5f, 9.5f);
-        TeleportAndInteract(world, 17.5f, 3.5f);
+        PickpocketKey(world);
+        TeleportAndInteract(world, 17.5f, 2.5f);
+        world.State.Mission.TrainPresent.Should().BeTrue("the train is already waiting when the player has to leave");
+        var schedule = world.Config.Mission.Steps.Single(s => s.Id == "leave_quietly").StartTrain!;
         world.State.Player.Position = new Vec2(8.5f, 14.5f);
         world.Tick();
         world.Context.CurrentStep.Id.Should().Be("catch_train");
 
-        world.Run((int)(76 / world.TickSeconds));
+        world.Run((int)((schedule.WaitSeconds + 1) / world.TickSeconds));
         events.OfType<TrainDeparted>().Should().ContainSingle();
         world.State.Mission.TrainPresent.Should().BeFalse();
 
-        world.Run((int)(26 / world.TickSeconds));
+        world.Run((int)((schedule.NextTrainSeconds + 1) / world.TickSeconds));
         world.State.Mission.TrainPresent.Should().BeTrue();
         world.Context.CurrentStep.Id.Should().Be("catch_train");
         world.State.Player.Inventory.Should().Contain("briefcase");
+    }
+
+    [Fact]
+    public void BendingTheCabinet_OpensItWithoutTheKey()
+    {
+        var (world, events) = TestWorlds.Create(TestWorlds.DefaultConfig);
+        world.State.Player.Position = new Vec2(17.5f, 2.5f);
+        world.Enqueue(new BendCommand());
+        world.Tick();
+        world.Enqueue(new InteractCommand());
+        world.Tick();
+
+        events.OfType<PropUnlocked>().Should().ContainSingle().Which.Bent.Should().BeTrue();
+        world.State.Player.Inventory.Should().Contain("briefcase");
+    }
+
+    [Fact]
+    public void OrderingWithoutQueueing_IsRecordedAsCuttingTheQueue_WaitingIsNot()
+    {
+        var (rude, _) = TestWorlds.Create(TestWorlds.DefaultConfig);
+        TeleportAndInteract(rude, 9.5f, 9.5f);
+        rude.State.Log.Query(new() { ActionType = "cut_queue" }).Should().ContainSingle();
+
+        var (patient, _) = TestWorlds.Create(TestWorlds.DefaultConfig);
+        patient.State.Player.Position = new Vec2(9.5f, 9.5f);
+        var counter = patient.Config.Level.Props.Single(p => p.Id == "counter");
+        patient.Run((int)((counter.QueueSeconds + 0.5f) / patient.TickSeconds));
+        patient.Enqueue(new InteractCommand());
+        patient.Tick();
+        patient.State.Log.Query(new() { ActionType = "cut_queue" }).Should().BeEmpty();
+        patient.Context.CurrentStep.Id.Should().Be("find_briefcase");
     }
 
     [Fact]

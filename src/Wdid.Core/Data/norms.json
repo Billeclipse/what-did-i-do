@@ -12,13 +12,15 @@
       "id": "private", "name": "Respect private spaces",
       "actions": [
         { "action": "enter_zone", "requiredZoneTags": ["restricted"], "score": 0.8, "loudness": 0, "reason": "Walked into {zone}", "noticeText": "Someone saw you walk into a staff-only area" },
-        { "action": "in_zone", "requiredZoneTags": ["restricted"], "score": 0.4, "loudness": 0, "reason": "Lurked in {zone}", "noticeText": "Someone sees you where you shouldn't be" }
+        { "action": "in_zone", "requiredZoneTags": ["restricted"], "score": 0.4, "loudness": 0, "reason": "Lurked in {zone}", "noticeText": "Someone sees you where you shouldn't be" },
+        { "action": "unlock", "requiredZoneTags": ["restricted"], "score": 0.45, "loudness": 0.15, "reason": "Opened the {target}", "noticeText": "Someone saw you open the {target}" }
       ]
     },
     {
       "id": "theft", "name": "Don't take what isn't yours",
       "actions": [
-        { "action": "take_item", "score": 0, "scoreProperty": "theftScore", "loudness": 0, "reason": "Took the {target}", "noticeText": "Someone saw you take the {target}" }
+        { "action": "take_item", "requiredTags": ["pickpocket"], "score": 0, "scoreProperty": "theftScore", "loudness": 0, "reason": "Picked the {target} from someone's pocket", "noticeText": "Someone saw you pick a pocket" },
+        { "action": "take_item", "excludedTags": ["pickpocket"], "score": 0, "scoreProperty": "theftScore", "loudness": 0, "reason": "Took the {target}", "noticeText": "Someone saw you take the {target}" }
       ]
     },
     {
@@ -28,6 +30,7 @@
         { "action": "jump", "requiredTags": ["onto_furniture"], "score": 0.5, "loudness": 0.4, "reason": "Jumped onto the furniture in {zone}", "noticeText": "Someone saw you jump on the furniture" },
         { "action": "jump", "score": 0.25, "loudness": 0.2, "reason": "Jumped around in {zone}", "noticeText": "Someone saw you jump" },
         { "action": "on_furniture", "score": 0.3, "loudness": 0.1, "reason": "Stood on the furniture in {zone}", "noticeText": "Someone sees you standing on the furniture" },
+        { "action": "cut_queue", "score": 0.6, "loudness": 0.2, "reason": "Pushed in front of the queue", "noticeText": "Someone saw you cut the queue" },
         { "action": "against_flow", "score": 0.25, "loudness": 0, "reason": "Walked against the crowd at {zone}", "noticeText": "Someone noticed you walking against the crowd" },
         { "action": "hide", "score": 0, "scoreProperty": "hideAnomaly", "loudness": 0, "reason": "Crawled into the {target}", "noticeText": "Someone saw you hide" }
       ]
@@ -36,6 +39,12 @@
       "id": "bend", "name": "Don't bend the dream",
       "actions": [
         { "action": "bend", "score": 1.0, "loudness": 1.0, "reason": "Bent the {target}", "noticeText": "Someone saw the world bend" }
+      ]
+    },
+    {
+      "id": "discretion", "name": "Keep your business private",
+      "actions": [
+        { "action": "give_item", "score": 0.6, "loudness": 0, "reason": "Slipped something to {target}", "noticeText": "Someone saw the hand-over" }
       ]
     },
     {

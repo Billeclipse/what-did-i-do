@@ -209,6 +209,16 @@ counted as lingering; the summary's top list repeated the same reason.
   norm keys in steps and zones, threshold order, unreachable spot/item, unknown JSON key), registry behaviour, a late-recorded
   hand-over judged and noticed in the same tick, and live judgement == replay for the chaotic and smoke scripts.
 
+## Playtest 1 — item 2: strange acts are now part of every step (2026-11-04)
+- Queue patience at the counter, locked cabinet (pickpocket the chef's key from behind, or Bend it), chef always in the kitchen,
+  train clock from step 3, single ticket gate with an inspector, discreet hand-over watched by passengers.
+- Scripts rewritten for the new mission: `sneaky.json` (careful: queues, pickpockets from behind, back door, ticket, waits for
+  `unseen`) finishes in 53 s with 0 hostile episodes on all seeds; `chaotic.json` bends the cabinet in front of the chef and jumps
+  the barrier; `smoke_script.json` is spotted running in the café, hides and calms, then plays carefully.
+- Tests: `MandatoryMechanicTests` (pickpocket behind vs in front, pocket follows owner, inspector can't be pushed but steps aside
+  after the ticket, locked-cabinet hint) and new mission tests (locked cabinet + key, bend opens it, cutting the queue vs waiting,
+  train already waiting in step 3).
+
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
    merge `Wdid.Judgment` with STOP PLAYING GOD!'s module into one shared package (see decisions).

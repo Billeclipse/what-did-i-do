@@ -19,6 +19,14 @@ public sealed class MovementSystem : IWorldSystem
         var mover = new BodyMover(ctx.Map);
         MovePlayer(ctx, ctx.State.Player, mover);
         foreach (var npc in ctx.State.Npcs) MoveNpc(ctx, npc);
+
+        // Things in someone's pocket travel with them.
+        foreach (var item in ctx.State.Items)
+        {
+            if (item.CarriedBy is not { } owner || owner == ActorIds.Player || item.Delivered) continue;
+            foreach (var npc in ctx.State.Npcs)
+                if (npc.Id == owner) item.Position = npc.Position;
+        }
     }
 
     private static void MovePlayer(WorldContext ctx, PlayerState p, BodyMover mover)
@@ -92,7 +100,16 @@ public sealed class MovementSystem : IWorldSystem
         UpdateAutopilotDetour(ctx, p, velocity, oldPos, newPos);
         UpdateBodyBlock(ctx, p, velocity, oldPos, newPos);
         if (jumping) UpdateJump(ctx, p);
-        else if (knockedBack && p.KnockbackRemaining <= 0) PlayerPlacement.Settle(ctx);
+        else if (knockedBack && p.KnockbackRemaining <= 0)
+        {
+            PlayerPlacement.Settle(ctx);
+            if (p.AutoPath is not null && p.AutoGoal is { } goal)
+            {
+                // Pushed off the route: carry on towards the same goal from here.
+                p.AutoPath = PlayerPathing.Plan(ctx, goal, avoidEveryone: false);
+                p.AutoPathIndex = 0;
+            }
+        }
         else if (p.Elevated && !mover.Overlaps(p.Position, cfg.Radius, t => t.Jumpable)) p.Elevated = false;
 
         p.Running = wantsRun && p.IsMoving && !p.IsJumping && !knockedBack;
@@ -256,8 +273,14 @@ public sealed class MovementSystem : IWorldSystem
     private static void UpdateZone(WorldContext ctx, PlayerState p)
     {
         var zone = ctx.Map.TileAt(p.Position).ZoneId;
-        if (zone == p.ZoneId) return;
+        if (zone == p.ZoneId)
+        {
+            p.ZoneSeconds += ctx.Dt;
+            return;
+        }
+
         p.ZoneId = zone;
+        p.ZoneSeconds = 0;
         if (zone is null) return;
         ctx.RecordPlayerAction(ActionTypes.EnterZone, ctx.Map.Zone(zone)!.Tags);
     }
@@ -278,7 +301,8 @@ public sealed class MovementSystem : IWorldSystem
             return;
         }
 
-        if (nearest.Id == p.LingerNpcId) p.LingerSeconds += ctx.Dt;
+        // Pressing against someone to get past is not staring at them.
+        if (nearest.Id == p.LingerNpcId) p.LingerSeconds += p.BodyBlockedBy == nearest.Id ? 0 : ctx.Dt;
         else
         {
             p.LingerNpcId = nearest.Id;
@@ -298,7 +322,7 @@ public sealed class MovementSystem : IWorldSystem
         if (p.Elevated && !p.IsJumping && ctx.Map.TileAt(p.Position).HasTag(WellKnownTags.Furniture))
             ctx.RecordPlayerAction(ActionTypes.OnFurniture);
 
-        if (zone is not null && (zone.FlowX != 0 || zone.FlowY != 0) && p.IsMoving)
+        if (zone is not null && (zone.FlowX != 0 || zone.FlowY != 0) && p.IsMoving && p.BodyBlockedBy is null)
         {
             var flow = new Vec2(zone.FlowX, zone.FlowY).Normalized();
             if (Vec2.Dot(p.Velocity.Normalized(), flow) < sampling.AgainstFlowDot) ctx.RecordPlayerAction(ActionTypes.AgainstFlow);

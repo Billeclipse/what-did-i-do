@@ -88,6 +88,12 @@ public partial class LevelObjectsView : Node2D
                 case "counter":
                     DrawString(font, c + new Vector2(-24, 5), "ORDER", HorizontalAlignment.Left, -1, 11, Colors.White);
                     break;
+                case "cabinet":
+                    var doorColor = state.Unlocked ? new Color(0.3f, 0.22f, 0.15f) : new Color(0.55f, 0.4f, 0.25f);
+                    DrawRect(new Rect2(c - new Vector2(12, 12), new Vector2(24, 24)), doorColor);
+                    DrawRect(new Rect2(c - new Vector2(12, 12), new Vector2(24, 24)), Colors.Black, false, 1.5f);
+                    if (!state.Unlocked) DrawCircle(c + new Vector2(6, 0), 2.5f, new Color(0.95f, 0.8f, 0.3f));
+                    break;
                 case "bench" when state.Bent:
                     DrawLine(c - new Vector2(16, 0), c + new Vector2(16, -10), new Color(0.9f, 0.6f, 0.9f), 3);
                     break;
@@ -98,7 +104,11 @@ public partial class LevelObjectsView : Node2D
         {
             if (!item.OnGround) continue;
             var c = Palette.ToPixels(item.Position);
-            var color = item.Id switch { "briefcase" => new Color(0.35f, 0.2f, 0.1f), "cake" => new Color(1f, 0.6f, 0.75f), _ => Colors.White };
+            var color = item.Id switch
+            {
+                "briefcase" => new Color(0.35f, 0.2f, 0.1f), "cake" => new Color(1f, 0.6f, 0.75f), "kitchen_key" => new Color(0.95f, 0.8f, 0.3f),
+                _ => Colors.White,
+            };
             DrawRect(new Rect2(c - new Vector2(7, 5), new Vector2(14, 10)), color);
             DrawRect(new Rect2(c - new Vector2(7, 5), new Vector2(14, 10)), Colors.Black, false, 1);
         }

@@ -79,6 +79,13 @@
       "tags": [
         "kiosk"
       ]
+    },
+    "cabinet": {
+      "walkable": false,
+      "opaque": false,
+      "tags": [
+        "cabinet"
+      ]
     }
   },
   "legend": {
@@ -179,18 +186,22 @@
     "a": {
       "kind": "floor",
       "zone": "service_alley"
+    },
+    "Z": {
+      "kind": "cabinet",
+      "zone": "kitchen"
     }
   },
   "rows": [
     "################################################",
     "#rrr#cccccccc#kkkkk##########ttttttttttttttttt##",
-    "#rrr#cccccccc#kkkkk#aa#######ttttttttttttttttt##",
+    "#rrr#cccccccc#kkkkZ#aa#######ttttttttttttttttt##",
     "#rrr#cccccccc#kkkkkKaa######lllllllllllllllllll#",
     "##d##cccccccc#kkkkk#aa######lllllllllllllllllll#",
     "#cccccccccccc#kkkkk#aa######lllllllllllllllllll#",
-    "#cccccccccccc##K####aa######========gg=========#",
-    "#cTcccccccccccccccc#aa######ssssssLLLLLLsssssss#",
-    "#cccccCCCCCCCcccccc#aa######ssssssLLLLLLsssssss#",
+    "#cccccccccccc##K####aa######================g==#",
+    "#cTcccccccccccccccc#aa######sssssssssssssLLLLLL#",
+    "#cccccCCCCCCCcccccc#aa######sssssssssssssLLLLLL#",
     "#ccccccqqqqqqcccTcc#aa######sssXXssssssssssssss#",
     "#cTccccqqqqqqcccccc#aa######sssssssssssssssssss#",
     "#ccccTccccccccccTcc#aa######sssssssssssssssssss#",
@@ -399,9 +410,18 @@
     {
       "id": "briefcase",
       "name": "briefcase",
-      "x": 17,
+      "x": 18,
       "y": 2,
-      "theftScore": 0.8
+      "theftScore": 0.8,
+      "lockedBy": "kitchen_cabinet"
+    },
+    {
+      "id": "kitchen_key",
+      "name": "kitchen key",
+      "x": 16,
+      "y": 3,
+      "theftScore": 0.9,
+      "carriedBy": "chef"
     },
     {
       "id": "cake",
@@ -426,7 +446,20 @@
       "y": 8,
       "interaction": "order_coffee",
       "givesItem": "coffee",
-      "givesItemName": "coffee"
+      "givesItemName": "coffee",
+      "queueZone": "cafe_queue",
+      "queueSeconds": 10,
+      "impatientAction": "cut_queue"
+    },
+    {
+      "id": "kitchen_cabinet",
+      "kind": "cabinet",
+      "x": 18,
+      "y": 2,
+      "bendable": true,
+      "locked": true,
+      "unlockItem": "kitchen_key",
+      "bendUnlocks": true
     },
     {
       "id": "lamp_west",
@@ -479,9 +512,9 @@
       "alertness": 0.75,
       "walkSpeed": 1.5,
       "routine": [
-        { "x": 16, "y": 3, "wait": 7, "activity": "cook" },
-        { "x": 14, "y": 2, "wait": 6, "activity": "cook" },
-        { "x": 11, "y": 6, "wait": 9, "activity": "chat" }
+        { "x": 16, "y": 3, "wait": 6, "activity": "cook", "faceX": 0, "faceY": -1 },
+        { "x": 14, "y": 2, "wait": 8, "activity": "cook", "faceX": -1, "faceY": 0 },
+        { "x": 15, "y": 4, "wait": 6, "activity": "watch", "faceX": 0, "faceY": 1 }
       ],
       "staff": true
     },
@@ -632,19 +665,6 @@
       ]
     },
     {
-      "id": "stroller_2",
-      "name": "Dog walker",
-      "x": 40,
-      "y": 19,
-      "alertness": 0.5,
-      "walkSpeed": 1.4,
-      "routine": [
-        { "x": 40, "y": 19, "wait": 3, "activity": "walk" },
-        { "x": 26, "y": 27, "wait": 5, "activity": "walk" },
-        { "x": 7, "y": 24, "wait": 4, "activity": "walk" }
-      ]
-    },
-    {
       "id": "kiosk_vendor",
       "name": "Kiosk vendor",
       "x": 33,
@@ -695,12 +715,12 @@
     {
       "id": "platform_waiter_2",
       "name": "Traveller",
-      "x": 44,
-      "y": 4,
+      "x": 45,
+      "y": 3,
       "alertness": 0.45,
       "walkSpeed": 1.4,
       "routine": [
-        { "x": 44, "y": 4, "wait": 25, "activity": "wait_train" }
+        { "x": 45, "y": 3, "wait": 25, "activity": "wait_train", "faceX": 0, "faceY": 1 }
       ]
     },
     {
@@ -711,19 +731,67 @@
       "alertness": 0.9,
       "walkSpeed": 1.5,
       "routine": [
-        { "x": 35, "y": 8, "wait": 10, "activity": "watch" },
-        { "x": 39, "y": 8, "wait": 10, "activity": "watch" }
+        { "x": 33, "y": 8, "wait": 12, "activity": "watch", "faceX": 0, "faceY": -1 },
+        { "x": 38, "y": 8, "wait": 12, "activity": "watch", "faceX": 0, "faceY": -1 }
+      ]
+    },
+    {
+      "id": "kitchen_porter",
+      "name": "Kitchen porter",
+      "x": 14,
+      "y": 5,
+      "alertness": 0.5,
+      "walkSpeed": 1.3,
+      "staff": true,
+      "routine": [
+        { "x": 14, "y": 5, "wait": 1000, "activity": "wash", "faceX": -1, "faceY": 0 }
+      ]
+    },
+    {
+      "id": "gate_guard",
+      "name": "Ticket inspector",
+      "x": 44,
+      "y": 6,
+      "alertness": 0.85,
+      "walkSpeed": 1.5,
+      "checksTickets": true,
+      "routine": [
+        { "x": 44, "y": 6, "wait": 1000, "activity": "check tickets", "faceX": 0, "faceY": 1 }
+      ]
+    },
+    {
+      "id": "passenger_1",
+      "name": "Passenger",
+      "x": 34,
+      "y": 1,
+      "alertness": 0.6,
+      "walkSpeed": 1.2,
+      "routine": [
+        { "x": 34, "y": 1, "wait": 5, "activity": "watch", "faceX": -1, "faceY": 0 },
+        { "x": 34, "y": 1, "wait": 7, "activity": "window", "faceX": 0, "faceY": -1 }
+      ]
+    },
+    {
+      "id": "passenger_2",
+      "name": "Passenger",
+      "x": 37,
+      "y": 1,
+      "alertness": 0.55,
+      "walkSpeed": 1.2,
+      "routine": [
+        { "x": 37, "y": 1, "wait": 6, "activity": "read", "faceX": 0, "faceY": 1 },
+        { "x": 37, "y": 1, "wait": 4, "activity": "look", "faceX": -1, "faceY": 0 }
       ]
     },
     {
       "id": "grey_coat",
       "name": "Man in the grey coat",
-      "x": 37,
+      "x": 31,
       "y": 1,
       "alertness": 0.0,
       "walkSpeed": 1.0,
       "routine": [
-        { "x": 37, "y": 1, "wait": 60, "activity": "wait" }
+        { "x": 31, "y": 1, "wait": 60, "activity": "wait", "faceX": 0, "faceY": 1 }
       ],
       "contact": true
     }

@@ -18,6 +18,8 @@ public static class ActionTypes
     public const string Bend = "bend";
     public const string Hide = "hide";
     public const string Unhide = "unhide";
+    public const string Unlock = "unlock";
+    public const string ShowTicket = "show_ticket";
 
     // World/system records (actor "world"), used by the level summary.
     public const string Anomaly = "anomaly";

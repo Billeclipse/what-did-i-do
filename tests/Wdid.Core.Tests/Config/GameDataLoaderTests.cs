@@ -13,7 +13,7 @@ public sealed class GameDataLoaderTests
         config.Level.Npcs.Should().HaveCountGreaterThanOrEqualTo(15).And.HaveCountLessThanOrEqualTo(25);
         config.Level.HidingSpots.Should().HaveCountGreaterThanOrEqualTo(5);
         config.Mission.Steps.Select(s => s.Id).Should().Equal("order_coffee", "find_briefcase", "leave_quietly", "catch_train", "hand_over");
-        config.Norms.Norms.Select(n => n.Id).Should().BeEquivalentTo("pace", "private", "theft", "conformity", "bend", "linger");
+        config.Norms.Norms.Select(n => n.Id).Should().Contain(new[] { "pace", "private", "theft", "conformity", "bend", "linger" }, "the six starter norms").And.Contain("discretion");
         ConfigValidator.Validate(config).Should().BeEmpty();
     }
 

@@ -46,8 +46,9 @@ public sealed class PlayerState
     /// <summary>Seconds the autopilot has been pushing against someone (triggers a detour).</summary>
     public float BlockedSeconds { get; set; }
 
-    /// <summary>Zone the player stood in last tick.</summary>
+    /// <summary>Zone the player stood in last tick, and for how long without leaving it.</summary>
     public string? ZoneId { get; set; }
+    public float ZoneSeconds { get; set; }
 
     public string? LingerNpcId { get; set; }
     public float LingerSeconds { get; set; }

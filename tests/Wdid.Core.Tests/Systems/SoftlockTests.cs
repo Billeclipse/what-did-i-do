@@ -177,15 +177,20 @@ public sealed class SoftlockTests
         var paths = new GridPathfinder(map);
         var street = new GridPos(10, 15);
         var briefcase = config.Level.Items.Single(i => i.Id == "briefcase");
-        var goal = new GridPos(briefcase.X, briefcase.Y);
+        var spot = new GridPos(briefcase.X, briefcase.Y).Center;
+        var range = config.Balance.Player.InteractRange;
+        var standHere = Enumerable.Range(-2, 5).SelectMany(dy => Enumerable.Range(-2, 5).Select(dx => new GridPos(briefcase.X + dx, briefcase.Y + dy)))
+            .Where(t => map.IsWalkable(t) && Vec2.Distance(t.Center, spot) <= range).ToList();
+        standHere.Should().HaveCountGreaterThan(1, "the cabinet can be opened from more than one tile");
 
         for (var y = 0; y < map.Height; y++)
         for (var x = 0; x < map.Width; x++)
         {
             var blocked = new GridPos(x, y);
-            if (blocked == street || blocked == goal || !map.IsWalkable(blocked)) continue;
-            paths.FindPath(street, goal, t => t != blocked && map.IsWalkable(t))
-                .Should().NotBeNull($"one person standing at {blocked} must not cut the kitchen off");
+            if (blocked == street || !map.IsWalkable(blocked)) continue;
+            standHere.Where(t => t != blocked)
+                .Any(t => paths.FindPath(street, t, p => p != blocked && map.IsWalkable(p)) is not null)
+                .Should().BeTrue($"one person standing at {blocked} must not cut the briefcase off");
         }
     }
 }

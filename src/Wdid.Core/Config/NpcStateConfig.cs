@@ -31,4 +31,7 @@ public sealed record NpcStateConfig
     /// <summary>Chance (× alertness) that a searching NPC checks a nearby hiding spot.</summary>
     public required float SearchCheckChance { get; init; }
     public required float InspectSeconds { get; init; }
+
+    /// <summary>How long a gatekeeper takes to check a ticket before stepping aside.</summary>
+    public required float TicketCheckSeconds { get; init; }
 }

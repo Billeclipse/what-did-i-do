@@ -175,6 +175,9 @@ public static class ConfigValidator
                 errors.Add(v.Error($"checkpoint ({checkpoint.X},{checkpoint.Y}) is in a restricted zone."));
             else if (!v.IsReachable(checkpoint)) errors.Add(v.Error($"checkpoint ({checkpoint.X},{checkpoint.Y}) cannot be reached."));
 
+            if (step.StartTrain is { } train && (train.WaitSeconds <= 0 || train.NextTrainSeconds <= 0))
+                errors.Add(v.Error("startTrain needs waitSeconds > 0 and nextTrainSeconds > 0."));
+
             if (!objectives.TryGet(step.Objective.Type, out var objective))
             {
                 errors.Add(v.Error($"has unknown objective type '{step.Objective.Type}' (known: {string.Join(", ", objectives.Types)})."));

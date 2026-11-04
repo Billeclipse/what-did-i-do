@@ -41,8 +41,8 @@ public sealed class NpcState
     /// <summary>While positive the NPC has stepped aside to let someone pass and does nothing else.</summary>
     public float GiveWayRemaining { get; set; }
 
-    /// <summary>The current give-way is for the player (keep clearing their route).</summary>
-    public bool BlockedByWasPlayer { get; set; }
+    /// <summary>Whom the current give-way is for (actor id): the NPC keeps clearing that actor's way.</summary>
+    public string? GiveWayFor { get; set; }
 
     /// <summary>Who blocked the last step (actor id), or null.</summary>
     public string? BlockedBy { get; set; }
@@ -53,6 +53,9 @@ public sealed class NpcState
     public float InspectRemaining { get; set; }
     public bool SearchPrepared { get; set; }
     public float AttackCooldown { get; set; }
+
+    /// <summary>A gatekeeper is checking the player's ticket (seconds left).</summary>
+    public float TicketCheckRemaining { get; set; }
 
     /// <summary>After the path: step straight towards this point (closing the last gap to someone off the grid).</summary>
     public Vec2? DirectTarget { get; set; }

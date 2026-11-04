@@ -93,6 +93,9 @@ public partial class Hud : CanvasLayer
             MiniGameFailed => "Not quite — no harm done. Try again.",
             TrainDeparted => "The train left without you. Another one will come.",
             TrainArrived => "A train pulls in.",
+            HintShown h => h.Text,
+            PropUnlocked { Bent: true } => "The lock twists open like soft wax.",
+            PropUnlocked => "Click. The cabinet opens.",
             _ => null,
         };
         if (text is null) return;
@@ -150,7 +153,8 @@ public partial class Hud : CanvasLayer
         var inventory = state.Player.Inventory;
         var showTrain = _world.Context.CurrentStep.Objective.Type == Wdid.Core.Missions.CatchTrainObjective.TypeId && !state.Mission.Completed && state.Mission.TrainTimer >= 0;
         var seconds = showTrain ? (int)MathF.Round(state.Mission.TrainTimer) : -1;
-        var key = HashCode.Combine(inventory.Count, inventory.Count > 0 ? inventory[^1] : null, showTrain, state.Mission.TrainPresent, seconds);
+        var queueLeft = QueueSecondsLeft(state);
+        var key = HashCode.Combine(inventory.Count, inventory.Count > 0 ? inventory[^1] : null, showTrain, state.Mission.TrainPresent, seconds, queueLeft);
         if (key == _detailsKey) return;
         _detailsKey = key;
         _builder.Clear();
@@ -163,7 +167,27 @@ public partial class Hud : CanvasLayer
                 .Append(seconds.ToString(CultureInfo.InvariantCulture)).Append(" s");
         }
 
+        if (queueLeft >= 0)
+        {
+            if (_builder.Length > 0) _builder.Append('\n');
+            _builder.Append(queueLeft > 0 ? "Waiting your turn… " + queueLeft.ToString(CultureInfo.InvariantCulture) + " s" : "Your turn — order now (E)");
+        }
+
         _details.Text = _builder.ToString();
+    }
+
+    /// <summary>Whole seconds the player still has to wait in a queue zone they are standing in (0 = their turn), or -1.</summary>
+    private int QueueSecondsLeft(Wdid.Core.State.WorldState state)
+    {
+        var props = _world!.Config.Level.Props;
+        for (var i = 0; i < props.Count; i++)
+        {
+            var prop = props[i];
+            if (prop.QueueZone is null || prop.QueueZone != state.Player.ZoneId) continue;
+            return (int)MathF.Ceiling(MathF.Max(0, prop.QueueSeconds - state.Player.ZoneSeconds));
+        }
+
+        return -1;
     }
 
     private void UpdateTension()

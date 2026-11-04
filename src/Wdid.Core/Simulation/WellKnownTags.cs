@@ -15,4 +15,7 @@ public static class WellKnownTags
     /// <summary>Jump action tags.</summary>
     public const string OverBarrier = "over_barrier";
     public const string OntoFurniture = "onto_furniture";
+
+    /// <summary>Take-item tag: taken from someone's pocket.</summary>
+    public const string Pickpocket = "pickpocket";
 }

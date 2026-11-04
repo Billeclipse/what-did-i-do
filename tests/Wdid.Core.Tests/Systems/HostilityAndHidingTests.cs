@@ -167,7 +167,9 @@ public sealed class HostilityAndHidingTests
         world.Tick();
         world.Enqueue(new InteractCommand());
         world.Tick(); // step 2 begins: checkpoint at the counter, coffee in hand
-        world.State.Player.Position = new Vec2(17.5f, 3.5f);
+        world.State.Player.Inventory.Add("kitchen_key");
+        world.State.Items.Single(i => i.Id == "kitchen_key").CarriedBy = ActorIds.Player;
+        world.State.Player.Position = new Vec2(17.5f, 2.5f);
         world.Enqueue(new TakeItemCommand("briefcase"));
         world.Tick();
         world.State.Mission.StepIndex.Should().Be(2);
@@ -180,7 +182,8 @@ public sealed class HostilityAndHidingTests
 
         events.OfType<DreamCollapsed>().Should().ContainSingle();
         world.State.Player.Position.Should().Be(checkpoint);
-        world.State.Player.Inventory.Should().BeEquivalentTo("coffee", "briefcase");
+        world.State.Player.Inventory.Should().BeEquivalentTo("coffee", "kitchen_key", "briefcase");
+        world.Map.TileAt(checkpoint).ZoneId.Should().NotBe("kitchen");
         world.State.Npcs.Should().OnlyContain(n => n.Mood == NpcMood.Friendly && n.Suspicion == 0);
         world.State.Dream.Tension.Should().Be(0);
         world.State.Mission.StepIndex.Should().Be(2, "progress is kept: the player restarts the current step");

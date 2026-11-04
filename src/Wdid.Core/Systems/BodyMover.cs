@@ -35,8 +35,11 @@ public sealed class BodyMover
         return false;
     }
 
-    /// <summary>Moves by <paramref name="delta"/>, sliding along blocked tiles. Returns the new position.</summary>
-    public Vec2 Move(Vec2 position, Vec2 delta, float radius, Func<TileInfo, bool> blocked)
+    /// <summary>
+    /// Moves by <paramref name="delta"/>, sliding along blocked tiles and (if given) refusing sub-steps that
+    /// <paramref name="bodyBlocked"/>(from, to) rejects (other actors). Returns the new position.
+    /// </summary>
+    public Vec2 Move(Vec2 position, Vec2 delta, float radius, Func<TileInfo, bool> blocked, Func<Vec2, Vec2, bool>? bodyBlocked = null)
     {
         var length = delta.Length;
         if (length <= 0) return position;
@@ -46,9 +49,9 @@ public sealed class BodyMover
         for (var i = 0; i < steps; i++)
         {
             var nx = new Vec2(p.X + step.X, p.Y);
-            if (!Overlaps(nx, radius, blocked)) p = nx;
+            if (!Overlaps(nx, radius, blocked) && bodyBlocked?.Invoke(p, nx) != true) p = nx;
             var ny = new Vec2(p.X, p.Y + step.Y);
-            if (!Overlaps(ny, radius, blocked)) p = ny;
+            if (!Overlaps(ny, radius, blocked) && bodyBlocked?.Invoke(p, ny) != true) p = ny;
         }
 
         return p;

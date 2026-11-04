@@ -16,7 +16,8 @@ Prototype milestones M1–M7 are done (see `docs/progress.md`); design decisions
 ```bash
 dotnet build WhatDidIDo.sln
 dotnet test WhatDidIDo.sln
-./scripts/godot-check.sh        # headless Godot import + C# build + smoke test
+./scripts/godot-check.sh        # headless Godot import + C# build + smoke test + 6-minute soak test (fails on ERROR/FATAL/leak)
+./scripts/godot-check.sh 1      # same with a 1-minute soak
 ```
 
 ## Headless scripted runs

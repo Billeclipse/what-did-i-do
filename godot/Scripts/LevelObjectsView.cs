@@ -4,26 +4,45 @@ using Wdid.Core.Simulation;
 
 namespace Wdid.Presentation;
 
-/// <summary>Draws dynamic level objects: hiding spots, items on the ground, props (bent or not), the train and labels.</summary>
+/// <summary>
+/// Draws dynamic level objects: hiding spots, items on the ground, props (bent or not), the train and labels.
+/// Static lookups (train area, prop state indices, label list) are computed once; a frame allocates nothing.
+/// </summary>
 public partial class LevelObjectsView : Node2D
 {
-    private World? _world;
+    private static readonly (string Text, float X, float Y)[] ZoneLabels =
+    {
+        ("THE CAFÉ", 6f, 12.6f), ("KITCHEN", 14.3f, 5.7f), ("STATION", 40.5f, 12.6f), ("PARK", 2.0f, 32.6f),
+    };
 
-    public void Bind(World world) => _world = world;
+    private World? _world;
+    private Font? _font;
+    private Rect2? _trainRect;
+    private int[] _propStateIndex = Array.Empty<int>();
+
+    public void Bind(World world)
+    {
+        _world = world;
+        _font = ThemeDB.FallbackFont;
+        _trainRect = FindTrainRect(world);
+        var props = world.Config.Level.Props;
+        _propStateIndex = new int[props.Count];
+        for (var i = 0; i < props.Count; i++) _propStateIndex[i] = world.State.Props.FindIndex(p => p.Id == props[i].Id);
+    }
 
     public override void _Process(double delta) => QueueRedraw();
 
     public override void _Draw()
     {
         if (_world is null) return;
-        var t = Palette.Tile;
-        var font = ThemeDB.FallbackFont;
+        var font = _font;
         var level = _world.Config.Level;
 
-        DrawTrain(t);
+        DrawTrain();
 
-        foreach (var spot in level.HidingSpots)
+        for (var s = 0; s < level.HidingSpots.Count; s++)
         {
+            var spot = level.HidingSpots[s];
             var c = Palette.ToPixels(new GridPos(spot.X, spot.Y).Center);
             switch (spot.Kind)
             {
@@ -49,9 +68,10 @@ public partial class LevelObjectsView : Node2D
             }
         }
 
-        foreach (var prop in level.Props)
+        for (var i = 0; i < level.Props.Count; i++)
         {
-            var state = _world.State.Props.First(p => p.Id == prop.Id);
+            var prop = level.Props[i];
+            var state = _world.State.Props[_propStateIndex[i]];
             var c = Palette.ToPixels(new GridPos(prop.X, prop.Y).Center);
             switch (prop.Kind)
             {
@@ -74,32 +94,37 @@ public partial class LevelObjectsView : Node2D
             }
         }
 
-        foreach (var item in _world.State.Items.Where(i => i.OnGround))
+        foreach (var item in _world.State.Items)
         {
+            if (!item.OnGround) continue;
             var c = Palette.ToPixels(item.Position);
             var color = item.Id switch { "briefcase" => new Color(0.35f, 0.2f, 0.1f), "cake" => new Color(1f, 0.6f, 0.75f), _ => Colors.White };
             DrawRect(new Rect2(c - new Vector2(7, 5), new Vector2(14, 10)), color);
             DrawRect(new Rect2(c - new Vector2(7, 5), new Vector2(14, 10)), Colors.Black, false, 1);
         }
 
-        foreach (var zone in new[] { ("THE CAFÉ", 6f, 12.6f), ("KITCHEN", 14.3f, 5.7f), ("STATION", 40.5f, 12.6f), ("PARK", 2.0f, 32.6f) })
-            DrawString(font, new Vector2(zone.Item2 * t, zone.Item3 * t), zone.Item1, HorizontalAlignment.Left, -1, 12, new Color(1, 1, 1, 0.55f));
+        foreach (var (text, x, y) in ZoneLabels)
+            DrawString(font, new Vector2(x * Palette.Tile, y * Palette.Tile), text, HorizontalAlignment.Left, -1, 12, new Color(1, 1, 1, 0.55f));
     }
 
-    private void DrawTrain(float t)
+    private static Rect2? FindTrainRect(World world)
     {
-        var train = _world!.Config.Level.Rows;
+        var t = Palette.Tile;
         var minX = int.MaxValue; var maxX = -1; var minY = int.MaxValue; var maxY = -1;
-        for (var y = 0; y < train.Count; y++)
-        for (var x = 0; x < train[y].Length; x++)
+        for (var y = 0; y < world.Map.Height; y++)
+        for (var x = 0; x < world.Map.Width; x++)
         {
-            if (_world.Map.TileAt(new GridPos(x, y)).ZoneId != "train") continue;
+            if (world.Map.TileAt(new GridPos(x, y)).ZoneId != "train") continue;
             minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
         }
 
-        if (maxX < 0) return;
-        var rect = new Rect2(minX * t, minY * t, (maxX - minX + 1) * t, (maxY - minY + 1) * t);
-        if (_world.State.Mission.TrainPresent)
+        return maxX < 0 ? null : new Rect2(minX * t, minY * t, (maxX - minX + 1) * t, (maxY - minY + 1) * t);
+    }
+
+    private void DrawTrain()
+    {
+        if (_trainRect is not { } rect) return;
+        if (_world!.State.Mission.TrainPresent)
         {
             DrawRect(rect.Grow(-2), new Color(0.25f, 0.35f, 0.6f, 0.55f));
             for (var x = rect.Position.X + 20; x < rect.End.X - 20; x += 48)

@@ -16,6 +16,8 @@ public sealed class PerceptionSystem : IWorldSystem
         var player = ctx.State.Player;
         foreach (var npc in ctx.State.Npcs)
         {
+            npc.EyePosition = npc.Position;
+            npc.EyeFacing = npc.Facing;
             var strength = player.Hidden ? 0f : VisionStrength(ctx, npc.Position, npc.Facing, player.Position);
             var sees = strength > 0;
             if (sees && !npc.SeesPlayer && npc.Mood is NpcMood.Hostile or NpcMood.Searching)

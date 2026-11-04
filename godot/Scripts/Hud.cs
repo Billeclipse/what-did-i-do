@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Godot;
 using Wdid.Core.Events;
 using Wdid.Core.Simulation;
@@ -7,13 +9,16 @@ namespace Wdid.Presentation;
 
 /// <summary>
 /// Heads-up display: mission step, inventory, train timer, Dream Tension meter, hidden/hostile indicators and
-/// short toasts for events ("Someone saw you run").
+/// short toasts for events ("Someone saw you run"). Every text is rebuilt only when the values behind it change and
+/// toasts use a fixed pool of labels, so an ordinary frame allocates nothing.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
     private const double ToastSeconds = 3.5;
-    private readonly List<(Label Label, double Born)> _toasts = new();
+    private const int ToastPoolSize = 6;
+    private readonly Toast[] _toasts = new Toast[ToastPoolSize];
     private readonly Dictionary<string, double> _lastToast = new();
+    private readonly StringBuilder _builder = new();
     private World? _world;
     private Label _mission = null!;
     private Label _details = null!;
@@ -22,6 +27,13 @@ public partial class Hud : CanvasLayer
     private ProgressBar _tension = null!;
     private VBoxContainer _toastBox = null!;
     private double _clock;
+    private long _toastSerial;
+
+    // Change detection keys for the cached texts.
+    private int _missionKey = int.MinValue;
+    private int _detailsKey = int.MinValue;
+    private int _statusKey = int.MinValue;
+    private int _tensionKey = int.MinValue;
 
     /// <summary>Current mission line (read by the smoke test).</summary>
     public string MissionText => _mission.Text;
@@ -30,17 +42,16 @@ public partial class Hud : CanvasLayer
     {
         _world = world;
         Layer = 2;
-        var font = 16;
+        const int font = 16;
         _mission = MakeLabel(new Vector2(16, 12), font + 2);
         _details = MakeLabel(new Vector2(16, 40), font - 2);
-        _tensionLabel = MakeLabel(new Vector2(-276, 12), font - 2, rightAnchor: true);
-        _tensionLabel.Text = "Dream Tension";
+        _tensionLabel = MakeLabel(new Vector2(-276, 12), font - 2, Control.LayoutPreset.TopRight);
         _tension = new ProgressBar { MinValue = 0, MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new Vector2(260, 18) };
         _tension.SetAnchorsPreset(Control.LayoutPreset.TopRight);
         _tension.Position = new Vector2(-276, 36);
         _tension.Size = new Vector2(260, 18);
         AddChild(_tension);
-        _status = MakeLabel(new Vector2(-200, -70), font + 2, bottomCenter: true);
+        _status = MakeLabel(new Vector2(-200, -70), font + 2, Control.LayoutPreset.CenterBottom);
         _status.HorizontalAlignment = HorizontalAlignment.Center;
         _status.Size = new Vector2(400, 30);
         _toastBox = new VBoxContainer();
@@ -49,18 +60,27 @@ public partial class Hud : CanvasLayer
         _toastBox.Size = new Vector2(520, 180);
         _toastBox.Alignment = BoxContainer.AlignmentMode.End;
         AddChild(_toastBox);
-        var help = MakeLabel(new Vector2(-470, -28), 12, bottomRight: true);
+        for (var i = 0; i < ToastPoolSize; i++)
+        {
+            var label = new Label { Visible = false };
+            label.AddThemeFontSizeOverride("font_size", 15);
+            label.AddThemeColorOverride("font_shadow_color", Colors.Black);
+            _toastBox.AddChild(label);
+            _toasts[i] = new Toast(label);
+        }
+
+        var help = MakeLabel(new Vector2(-470, -28), 12, Control.LayoutPreset.BottomRight);
         help.Text = "WASD move · Shift run · Space jump · E interact · Q bend · H hide";
         help.Modulate = new Color(1, 1, 1, 0.6f);
     }
 
-    /// <summary>Shows a toast for an event (deduplicated for a moment).</summary>
+    /// <summary>Shows a toast for an event (deduplicated while the same text is still on screen).</summary>
     public void OnEvent(IWorldEvent e)
     {
         var text = e switch
         {
             AnomalyNoticed n => n.Heard ? "Someone heard something strange…" : n.Anomaly.NoticeText,
-            MissionStepStarted s => $"New goal: {s.Text}",
+            MissionStepStarted s => "New goal: " + s.Text,
             MissionCompleted => "Mission complete!",
             HideRefused r => r.Reason,
             PlayerHidden => "You hide. Breathe… calm the dream down.",
@@ -78,57 +98,112 @@ public partial class Hud : CanvasLayer
         if (text is null) return;
         if (_lastToast.TryGetValue(text, out var at) && _clock - at < ToastSeconds) return;
         _lastToast[text] = _clock;
-        var label = new Label { Text = text };
-        label.AddThemeFontSizeOverride("font_size", 15);
-        label.AddThemeColorOverride("font_shadow_color", Colors.Black);
-        _toastBox.AddChild(label);
-        _toasts.Add((label, _clock));
+
+        // Reuse the oldest (or a free) label from the pool and move it to the bottom of the stack.
+        var slot = _toasts[0];
+        foreach (var toast in _toasts)
+        {
+            if (!toast.Label.Visible) { slot = toast; break; }
+            if (toast.Serial < slot.Serial) slot = toast;
+        }
+
+        slot.Label.Text = text;
+        slot.Label.Visible = true;
+        slot.Born = _clock;
+        slot.Serial = ++_toastSerial;
+        _toastBox.MoveChild(slot.Label, -1);
     }
 
     public override void _Process(double delta)
     {
         _clock += delta;
-        foreach (var (label, born) in _toasts.ToArray())
+        foreach (var toast in _toasts)
         {
-            var age = _clock - born;
-            label.Modulate = new Color(1, 1, 1, (float)Math.Clamp((ToastSeconds - age) / 0.8, 0, 1));
-            if (age < ToastSeconds) continue;
-            label.QueueFree();
-            _toasts.Remove((label, born));
+            if (!toast.Label.Visible) continue;
+            var age = _clock - toast.Born;
+            if (age >= ToastSeconds) toast.Label.Visible = false;
+            else toast.Label.Modulate = new Color(1, 1, 1, (float)Math.Clamp((ToastSeconds - age) / 0.8, 0, 1));
         }
 
         if (_world is null) return;
-        var state = _world.State;
-        var steps = _world.Config.Mission.Steps;
-        _mission.Text = state.Mission.Completed
-            ? $"{_world.Config.Mission.Name} — complete"
-            : $"{_world.Config.Mission.Name} · {state.Mission.StepIndex + 1}/{steps.Count}: {_world.Context.CurrentStep.Text}";
-        var details = state.Player.Inventory.Count > 0 ? $"Carrying: {string.Join(", ", state.Player.Inventory.Select(_world.Context.Lookup.NameOf))}" : "";
-        if (_world.Context.CurrentStep.Objective.Type == "catch_train" && !state.Mission.Completed && state.Mission.TrainTimer >= 0)
-            details += (details.Length > 0 ? "\n" : "") + (state.Mission.TrainPresent
-                ? $"Train departs in {state.Mission.TrainTimer:0} s"
-                : $"Next train in {state.Mission.TrainTimer:0} s");
-        _details.Text = details;
-
-        _tension.Value = state.Dream.Tension;
-        var tension = state.Dream.Tension / 100f;
-        _tension.Modulate = new Color(0.4f + (0.6f * tension), 1f - (0.7f * tension), 0.5f - (0.3f * tension));
-        _tensionLabel.Text = $"Dream Tension {state.Dream.Tension:0}";
-
-        _status.Text = state.Player.Hidden
-            ? $"HIDDEN ({_world.Context.Lookup.NameOf(state.Player.HidingSpotId ?? "")}) — H to leave"
-            : state.Dream.IsHostile ? "THE DREAM IS HOSTILE — break line of sight and hide (H)" : "";
-        _status.Modulate = state.Player.Hidden ? new Color(0.6f, 0.85f, 1f) : new Color(1f, 0.35f, 0.3f);
-        var hostile = state.Npcs.Count(n => n.Mood == NpcMood.Hostile);
-        if (!state.Player.Hidden && hostile > 0) _status.Text += $"  ({hostile} chasing)";
+        UpdateMission();
+        UpdateDetails();
+        UpdateTension();
+        UpdateStatus();
     }
 
-    private Label MakeLabel(Vector2 position, int size, bool rightAnchor = false, bool bottomCenter = false, bool bottomRight = false)
+    private void UpdateMission()
+    {
+        var m = _world!.State.Mission;
+        var key = m.Completed ? -1 : m.StepIndex;
+        if (key == _missionKey) return;
+        _missionKey = key;
+        var mission = _world.Config.Mission;
+        _mission.Text = m.Completed
+            ? mission.Name + " — complete"
+            : string.Create(CultureInfo.InvariantCulture, $"{mission.Name} · {m.StepIndex + 1}/{mission.Steps.Count}: {_world.Context.CurrentStep.Text}");
+    }
+
+    private void UpdateDetails()
+    {
+        var state = _world!.State;
+        var inventory = state.Player.Inventory;
+        var showTrain = _world.Context.CurrentStep.Objective.Type == "catch_train" && !state.Mission.Completed && state.Mission.TrainTimer >= 0;
+        var seconds = showTrain ? (int)MathF.Round(state.Mission.TrainTimer) : -1;
+        var key = HashCode.Combine(inventory.Count, inventory.Count > 0 ? inventory[^1] : null, showTrain, state.Mission.TrainPresent, seconds);
+        if (key == _detailsKey) return;
+        _detailsKey = key;
+        _builder.Clear();
+        for (var i = 0; i < inventory.Count; i++)
+            _builder.Append(i == 0 ? "Carrying: " : ", ").Append(_world.Context.Lookup.NameOf(inventory[i]));
+        if (showTrain)
+        {
+            if (_builder.Length > 0) _builder.Append('\n');
+            _builder.Append(state.Mission.TrainPresent ? "Train departs in " : "Next train in ")
+                .Append(seconds.ToString(CultureInfo.InvariantCulture)).Append(" s");
+        }
+
+        _details.Text = _builder.ToString();
+    }
+
+    private void UpdateTension()
+    {
+        var tension = _world!.State.Dream.Tension;
+        var key = (int)MathF.Round(tension);
+        if (key == _tensionKey) return;
+        _tensionKey = key;
+        _tension.Value = tension;
+        var t = tension / 100f;
+        _tension.Modulate = new Color(0.4f + (0.6f * t), 1f - (0.7f * t), 0.5f - (0.3f * t));
+        _tensionLabel.Text = "Dream Tension " + key.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateStatus()
+    {
+        var state = _world!.State;
+        var hostile = 0;
+        foreach (var npc in state.Npcs)
+            if (npc.Mood == NpcMood.Hostile) hostile++;
+        var key = HashCode.Combine(state.Player.Hidden, state.Player.HidingSpotId, state.Dream.IsHostile, hostile);
+        if (key == _statusKey) return;
+        _statusKey = key;
+        if (state.Player.Hidden)
+        {
+            _status.Text = "HIDDEN (" + _world.Context.Lookup.NameOf(state.Player.HidingSpotId ?? "") + ") — H to leave";
+            _status.Modulate = new Color(0.6f, 0.85f, 1f);
+            return;
+        }
+
+        _status.Text = !state.Dream.IsHostile ? "" : hostile > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"THE DREAM IS HOSTILE — break line of sight and hide (H)  ({hostile} chasing)")
+            : "THE DREAM IS HOSTILE — break line of sight and hide (H)";
+        _status.Modulate = new Color(1f, 0.35f, 0.3f);
+    }
+
+    private Label MakeLabel(Vector2 position, int size, Control.LayoutPreset? anchor = null)
     {
         var label = new Label();
-        if (rightAnchor) label.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        if (bottomCenter) label.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
-        if (bottomRight) label.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
+        if (anchor is { } a) label.SetAnchorsPreset(a);
         label.Position = position;
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_shadow_color", Colors.Black);
@@ -136,5 +211,14 @@ public partial class Hud : CanvasLayer
         label.AddThemeConstantOverride("shadow_offset_y", 1);
         AddChild(label);
         return label;
+    }
+
+    /// <summary>One pooled toast label.</summary>
+    private sealed class Toast
+    {
+        public Toast(Label label) => Label = label;
+        public Label Label { get; }
+        public double Born { get; set; }
+        public long Serial { get; set; }
     }
 }

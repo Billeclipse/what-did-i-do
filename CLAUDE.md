@@ -27,5 +27,6 @@
 dotnet build WhatDidIDo.sln
 dotnet test WhatDidIDo.sln
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/chaotic.json
-./scripts/godot-check.sh   # import, build Godot C#, run res://Tests/SmokeTest.tscn; fails on any ERROR: line
+./scripts/godot-check.sh   # import, build Godot C#, SmokeTest + SoakTest; fails on any ERROR/FATAL/leak line
 ```
+- Views must not allocate per frame (the soak test measures it); collision: bodies never overlap (tests enforce it).

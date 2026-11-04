@@ -71,9 +71,15 @@ Tuned with SimRunner sweeps (seeds 1–5 and 7) against the plan's targets; the 
 
 | Scenario | First hostile | Hostile episodes | Collapses | Mission |
 | --- | --- | --- | --- | --- |
-| `chaotic.json` (careless: runs in the café, stands on a table, steals cake, raids the kitchen, bends a lamp, jumps the barrier) | **14.7 s** | 1 | 0 | complete in ~75 s (after hiding twice, 3 wins / 1 failed game) |
-| `sneaky.json` (careful: walks, waits for the chef to leave, runs only for the train) | never | **0** | 0 | complete in 38.5 s |
-| `godot/Tests/smoke_script.json` (careful but spotted in the kitchen, hides, calms) | never | **0** | 0 | complete in ~30–34 s |
+| `chaotic.json` (careless: runs in the café, stands on a table, steals cake, raids the kitchen, bends a lamp, jumps the barrier) | **14.7 s** | 1 | 0 | complete in ~78–90 s on seeds 1/2/3/5/7 (hides twice, 3 wins / 1 failed game); see note on seed 4 |
+| `sneaky.json` (careful: walks, waits for the chef to leave, runs only for the train) | never | **0** | 0 | complete in 39.4 s |
+| `godot/Tests/smoke_script.json` (careful but spotted in the kitchen, hides, calms) | never | **0** | 0 | complete in ~39–43 s |
+
+*Numbers above were re-measured after the collision follow-up below.* Seed 4 of the careless script shows an emergent
+stand-off: the player barges into the 1-tile kitchen doorway while the chef is walking out of it; the chef sees it at
+point-blank, stops (Uneasy) in the doorway and escalates. The linear script cannot adapt, so it never gets the briefcase.
+That is fair behaviour, so the tests assert the plan's careless target (hostile within a minute) on all seeds and mission
+completion on the documented demo seed (7) only.
 | `run-through-cafe.json` (context demo) | never | 0 | 0 | — (4 NPCs Uneasy, calm again within ~20 s) |
 
 Main changes (see `docs/decisions.md` for the reasoning): suspicion gain 0.6 → 0.45; continuous samples cheaper
@@ -85,21 +91,22 @@ Also fixed: `moveTo` issued in the same tick as leaving a hiding spot was droppe
 counted as lingering; the summary's top list repeated the same reason.
 
 ### Sample output — `dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json --quiet --every 5`
+(regenerated after the collision follow-up)
 ```
 == sneaky (seed 7) — A careful player: walks, orders, waits for the chef to leave the kitchen, slips out, runs only for the train.
   time   tick  step             anom  seen  tension  Fr Un Su Ho Se Ca  hidden
-   5.0s    100  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
+   5.0s    100  order_coffee        0     0      0.0  22  0  0  0  0  0  no
   10.0s    200  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
   15.0s    300  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
   20.0s    400  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
   25.0s    500  find_briefcase      3     0      0.0  22  0  0  0  0  0  no
   30.0s    600  leave_quietly       5     0      0.0  22  0  0  0  0  0  no
   35.0s    700  catch_train         0     0      0.0  22  0  0  0  0  0  no
-  38.5s    769  (complete)          0     0      0.0  22  0  0  0  0  0  no
+  39.4s    787  (complete)          0     0      0.0  22  0  0  0  0  0  no
   script: [0.0s] walk into the cafe and order
-  script: [3.6s] wait at the counter until the chef comes out to chat
+  script: [7.7s] wait at the counter until the chef comes out to chat
   script: [30.5s] now running is normal: run for the train
-== end: t=38.5s, mission COMPLETE
+== end: t=39.4s, mission COMPLETE
    first hostile: never, hostile episodes: 0, collapses: 0, trains missed: 0
    anomalies: 8 (0 noticed), strangest: Walked into the staff-only kitchen (×0.8)
    hidden: 0.0s in 0 spot(s), mini-games won/failed: 0/0
@@ -116,51 +123,75 @@ counted as lingering; the summary's top list repeated the same reason.
   10.0s    200  find_briefcase      0     0     12.6  19  3  0  0  0  0  no
       14.7s THE DREAM TURNS HOSTILE
   15.0s    300  find_briefcase      9    20     31.3  18  2  1  1  0  0  no
-  20.0s    400  find_briefcase     10    23     39.8  18  0  3  1  0  0  no
-      23.7s player hides (bush_east)
-      24.6s mini-game failed (breathe)
-  25.0s    500  find_briefcase      9     1     34.5  17  1  3  0  1  0  yes
-      29.4s mini-game won (totem)
-  30.0s    600  find_briefcase      0     0     19.8  17  2  0  0  1  2  yes
-  35.0s    700  find_briefcase      0     0     17.6  21  0  0  0  1  0  yes
-      35.6s mini-game won (breathe)
-      35.7s the dream calms down
-      37.3s mini-game won (kick)
-      38.7s player leaves hiding (bush_east)
+  20.0s    400  find_briefcase     10    25     39.8  18  0  3  1  0  0  no
+      24.1s player hides (bush_east)
+      25.0s mini-game failed (breathe)
+  25.0s    500  find_briefcase     10     2     35.0  17  1  3  0  1  0  yes
+      29.8s mini-game won (totem)
+  30.0s    600  find_briefcase      0     0     20.4  17  2  0  0  1  2  yes
+  35.0s    700  find_briefcase      0     0     18.3  21  0  0  0  1  0  yes
+      36.0s mini-game won (breathe)
+      36.1s the dream calms down
+      37.7s mini-game won (kick)
+      39.1s player leaves hiding (bush_east)
   40.0s    800  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
   45.0s    900  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
   50.0s   1000  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
   55.0s   1100  find_briefcase      0     0      0.0  22  0  0  0  0  0  no
-      57.7s mission step completed: find_briefcase
-      57.7s mission step: Leave without drawing attention.
-  60.0s   1200  leave_quietly      10     6      6.6  22  0  0  0  0  0  no
-      60.3s mission step completed: leave_quietly
-      60.3s a train arrived
-      60.3s mission step: Catch the train before it departs!
-      64.1s player hides (phone_booth)
-  65.0s   1300  catch_train         3     7      7.0  21  1  0  0  0  0  yes
-      69.8s player leaves hiding (phone_booth)
-  70.0s   1400  catch_train         0     0      2.9  22  0  0  0  0  0  no
-      74.8s mission step completed: catch_train
-      74.8s mission step: Hand the briefcase to the man in the grey coat.
-  75.0s   1500  hand_over           1     0      0.0  22  0  0  0  0  0  no
-      75.2s mission step completed: hand_over
-      75.2s MISSION COMPLETE
-  75.3s   1505  (complete)          1     1      0.9  22  0  0  0  0  0  no
+      59.2s mission step completed: find_briefcase
+      59.2s mission step: Leave without drawing attention.
+  60.0s   1200  leave_quietly       7     2      4.8  22  0  0  0  0  0  no
+      61.8s mission step completed: leave_quietly
+      61.8s a train arrived
+      61.8s mission step: Catch the train before it departs!
+  65.0s   1300  catch_train         5    12     10.6  21  1  0  0  0  0  no
+      65.6s player hides (phone_booth)
+  70.0s   1400  catch_train         1     2      7.5  21  1  0  0  0  0  yes
+      71.4s mini-game won (breathe)
+      72.5s player leaves hiding (phone_booth)
+  75.0s   1500  catch_train         0     0      0.0  22  0  0  0  0  0  no
+  80.0s   1600  catch_train         1     3      1.5  22  0  0  0  0  0  no
+  85.0s   1700  catch_train         8    16     19.9  20  1  1  0  0  0  no
+      85.5s mission step completed: catch_train
+      85.5s mission step: Hand the briefcase to the man in the grey coat.
+      85.7s mission step completed: hand_over
+      85.7s MISSION COMPLETE
+  85.7s   1714  (complete)          1     2     21.3  20  1  1  0  0  0  no
   script: [0.0s] run into the cafe and around it
   script: [7.5s] jump onto a table and stand on it
   script: [13.7s] steal the cake
   script: [14.7s] the cafe turns on you: flee to the far bush in the park and hide
-  script: [23.8s] fumble the first calm-down game, then win until the town is friendly
-  script: [38.7s] walk back and raid the kitchen while the chef watches
-  script: [61.2s] bend a lamp post in front of everyone, then flee into the phone booth
-  script: [69.8s] jump the ticket barrier and catch the train
-== end: t=75.3s, mission COMPLETE
+  script: [24.2s] fumble the first calm-down game, then win until the town is friendly
+  script: [39.1s] walk back and raid the kitchen while the chef watches
+  script: [62.7s] bend a lamp post in front of everyone, then flee into the phone booth
+  script: [72.5s] jump the ticket barrier and catch the train
+== end: t=85.7s, mission COMPLETE
    first hostile: 14.7s, hostile episodes: 1, collapses: 0, trains missed: 0
-   anomalies: 53 (36 noticed), strangest: Bent the lamp (×1.0)
-   hidden: 20.7s in 2 spot(s), mini-games won/failed: 3/1
-   replay judgement: 53 findings, strongest: Bent the lamp (×1.0)
+   anomalies: 62 (46 noticed), strangest: Bent the lamp (×1.0)
+   hidden: 21.9s in 2 spot(s), mini-games won/failed: 4/1
+   replay judgement: 62 findings, strongest: Bent the lamp (×1.0)
 ```
+
+## Follow-up — performance, exact cones, collision (2026-11-04)
+- **Per-frame allocations removed** from the views: cone/triangle buffers, toast label pool (no `new Label`/`QueueFree` per
+  toast), HUD texts rebuilt only on change (no LINQ, no interpolated strings per frame), cached fonts, prop indices, train
+  rect, mini-game view (re-loaded only when the saved state changes, i.e. once per tick), cached stat strings without
+  closures, cached `StringName` for the shader uniform (pushed only on change). No Tweens are used; the only StyleBoxFlat
+  and ShaderMaterial are created once at start-up.
+- **Soak test** `godot/Tests/SoakTest.tscn` (now part of `scripts/godot-check.sh`): ~7 simulated minutes of the chaotic
+  script at 60 ticks/frame over 4 scene restarts. Result: **0 managed bytes per rendered frame** (567 measured frames, limit 256),
+  node count back to baseline after teardown, 0 orphans, and no ERROR/FATAL/leak lines at shutdown. The check script now
+  fails on any of those patterns for every Godot run (verified to catch Godot's real "ObjectDB instance was leaked" warning).
+- **Exact vision cones:** `VisionConeBuilder` (Core) builds the visibility polygon with the same ray cast as perception
+  (`LineOfSight.CastRay` shares the traversal with `IsClear`), from the eye position/facing the last perception pass used
+  (`NpcState.EyePosition/EyeFacing`). Tests: agreement with `CanSee` on > 20,000 random points around every NPC (only points within
+  0.01 tiles of the drawn edge or in the thin band where the arc is drawn as 2° chords are skipped), and with `SeesPlayer` for every
+  NPC on every tick of a chaotic run; the builder allocates nothing after warm-up.
+- **Collision:** bodies (player r = 0.3, NPCs r = 0.3) never overlap; NPCs never step into a tile another NPC stands in;
+  hostile NPCs block the player's autopilot routes; blocked actors re-plan around occupied tiles; local steering lets bodies
+  slide past each other; calm NPCs give way in 1-tile doors; respawn and hiding never place the player on someone.
+  Tests: walking into people, people walking into you, two NPCs passing in a room, giving way in a door, hostile route blocking,
+  respawn/hiding on occupied tiles, and a no-overlap invariant on every tick of scripted runs and 10,000 ticks of random commands.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
@@ -179,7 +210,8 @@ counted as lingering; the summary's top list repeated the same reason.
 - Open `godot/project.godot`; let the first import finish, then **Build** (hammer icon) once before pressing Play.
 - The editor may rewrite `project.godot` formatting and add `.import`/`.uid` files; that is expected (commit new `.uid` files).
 - Keyboard uses physical key positions (WASD works on any layout). No audio, no network.
-- Known limitations: no audio; Projections do not collide with each other or the player; vision cones on screen are a
-  visual approximation of Core's line of sight; the screen-space distortion shader was verified with software OpenGL only.
+- Known limitations: no audio; bodies are interpolated between ticks while cones are drawn from the tick position (the
+  exact data perception used), so a fast-moving NPC's cone can trail its body by up to one tick (~0.2 tiles); the
+  screen-space distortion shader was verified with software OpenGL only.
 
 Known issues: none blocking. Godot prints an ALSA warning when no sound device exists (harmless, headless runs use the dummy driver).

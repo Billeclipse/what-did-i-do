@@ -18,6 +18,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         foreach (var npc in ctx.State.Npcs)
         {
             var config = ctx.Lookup.Npcs[npc.Id];
+            if (Detour(ctx, npc, config.Staff)) continue;
             if (config.Contact)
             {
                 RoutineBehaviour.Update(ctx, npc);
@@ -32,6 +33,98 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         }
 
         TrackDreamHostility(ctx);
+    }
+
+    /// <summary>
+    /// Blocked by someone for a while: re-plan around occupied tiles. If there is no way round (a 1-wide door), a calm NPC
+    /// gives way — the player always, another calm NPC by a fixed id order — by stepping aside for a moment.
+    /// Returns true while the NPC is busy giving way (its normal behaviour is skipped).
+    /// </summary>
+    private static bool Detour(WorldContext ctx, NpcState npc, bool staff)
+    {
+        var cfg = ctx.Balance.Collision;
+        if (npc.GiveWayRemaining > 0)
+        {
+            npc.GiveWayRemaining -= ctx.Dt;
+            // Reached the side tile but still standing on the player's route: keep making room.
+            if (!npc.HasPath && npc.BlockedByWasPlayer && OnPlayerRoute(ctx, GridPos.FromWorld(npc.Position)) &&
+                StepAsideTile(ctx, npc, ctx.State.Player.Position) is { } further)
+            {
+                npc.Path = new List<GridPos> { further };
+                npc.PathIndex = 0;
+            }
+
+            if (npc.GiveWayRemaining <= 0) npc.PathGoal = null; // re-plan the real leg afterwards
+            return true;
+        }
+
+        var pursuing = npc.Mood is not (NpcMood.Friendly or NpcMood.Calming);
+        var patience = !pursuing && npc.BlockedBy == ActorIds.Player ? 4f : 1f;
+        if (npc.BlockedSeconds < cfg.BlockedRepathSeconds * patience || npc.PathGoal is not { } goal) return false;
+        npc.BlockedSeconds = 0;
+
+        // Two NPCs blocking each other must not both swerve the same way forever: exactly one of them moves
+        // (a calm one before a pursuer, otherwise by a fixed id order); the other keeps its path and waits.
+        if (npc.BlockedBy is { } blockerId && ctx.State.Npcs.FirstOrDefault(n => n.Id == blockerId) is { BlockedBy: var back } mutual &&
+            back == npc.Id)
+        {
+            var otherPursuing = mutual.Mood is not (NpcMood.Friendly or NpcMood.Calming);
+            var iGo = pursuing != otherPursuing ? !pursuing : string.CompareOrdinal(npc.Id, mutual.Id) > 0;
+            if (!iGo) return false;
+        }
+
+        if (NpcNavigator.TryDetour(ctx, npc, goal, allowRestricted: staff || pursuing) || pursuing) return false;
+
+        var yields = npc.BlockedBy == ActorIds.Player ||
+                     (npc.BlockedBy is { } other && ctx.State.Npcs.FirstOrDefault(n => n.Id == other) is { } blocker &&
+                      blocker.Mood is NpcMood.Friendly or NpcMood.Calming && string.CompareOrdinal(npc.Id, other) > 0);
+        var away = npc.BlockedBy == ActorIds.Player ? ctx.State.Player.Position : ctx.State.Npcs.First(n => n.Id == npc.BlockedBy).Position;
+        if (!yields || StepAsideTile(ctx, npc, away) is not { } aside) return false;
+        npc.BlockedByWasPlayer = npc.BlockedBy == ActorIds.Player;
+        npc.Path = new List<GridPos> { aside };
+        npc.PathIndex = 0;
+        npc.Speed = ctx.Lookup.Npcs[npc.Id].WalkSpeed;
+        npc.GiveWayRemaining = cfg.GiveWaySeconds;
+        return true;
+    }
+
+    /// <summary>
+    /// A free neighbouring tile to step into, preferring tiles off the player's upcoming route, then the one farthest
+    /// from whoever is in the way (deterministic). Null if boxed in.
+    /// </summary>
+    private static GridPos? StepAsideTile(WorldContext ctx, NpcState npc, Vec2 away)
+    {
+        var here = GridPos.FromWorld(npc.Position);
+        GridPos? best = null;
+        var bestScore = float.NegativeInfinity;
+        for (var dy = -1; dy <= 1; dy++)
+        for (var dx = -1; dx <= 1; dx++)
+        {
+            if (dx == 0 && dy == 0) continue;
+            var tile = new GridPos(here.X + dx, here.Y + dy);
+            if (!ctx.Map.IsWalkable(tile) || Bodies.Overlaps(ctx, tile.Center, ctx.Balance.Collision.NpcRadius, npc.Id)) continue;
+            if (dx != 0 && dy != 0 && (!ctx.Map.IsWalkable(new GridPos(here.X + dx, here.Y)) || !ctx.Map.IsWalkable(new GridPos(here.X, here.Y + dy)))) continue;
+            var distance = Vec2.Distance(tile.Center, away);
+            if (distance <= Vec2.Distance(npc.Position, away) - 0.25f) continue; // never step towards them
+            var score = distance + (OnPlayerRoute(ctx, tile) ? 0f : 10f);
+            if (score > bestScore + 1e-4f)
+            {
+                best = tile;
+                bestScore = score;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>True if the tile is one of the next few tiles of the player's autopilot route.</summary>
+    private static bool OnPlayerRoute(WorldContext ctx, GridPos tile)
+    {
+        var p = ctx.State.Player;
+        if (p.AutoPath is not { } path) return false;
+        for (var i = p.AutoPathIndex; i < Math.Min(path.Count, p.AutoPathIndex + 4); i++)
+            if (path[i] == tile) return true;
+        return false;
     }
 
     /// <summary>Switches mood, publishes the event and resets per-state data.</summary>

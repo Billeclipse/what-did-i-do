@@ -17,7 +17,7 @@ public static class DreamCollapse
         var player = state.Player;
         var mission = state.Mission;
 
-        player.Position = mission.Checkpoint;
+        player.Position = Bodies.FreeSpotNear(ctx, mission.Checkpoint, ctx.Balance.Player.Radius, ActorIds.Player);
         player.Velocity = Vec2.Zero;
         player.MoveIntent = Vec2.Zero;
         player.AutoPath = null;

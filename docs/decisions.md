@@ -146,3 +146,28 @@ Format: date — decision. *Reason.* Alternatives considered.
   but makes versioning implicit; **NuGet is preferred** because both games can pin and upgrade independently.
 - Things to keep stable for that: no dependency beyond the BCL, JSON-friendly records (both games save logs), and the rule signature
   (`Evaluate(JudgmentInput<TContext>) → IEnumerable<JudgmentResult>`).
+
+## 2026-11-04 — Follow-up: allocations, exact cones, collision
+- **"No allocation per frame" is measured, not assumed.** The soak test pauses the simulation and reads
+  `GC.GetAllocatedBytesForCurrentThread()` across rendered frames (limit 256 B, measured 0). Per-*tick* work in the views (cone
+  rebuild, mini-game view reload, HUD text on change) is allowed but kept minimal. Interface `foreach` (e.g. over `IReadOnlyList`)
+  is avoided in draw code because it boxes the enumerator; closures and interpolated strings are kept out of per-frame paths.
+- **Toasts use a fixed pool of 6 labels** (oldest reused) instead of creating/freeing nodes.
+- **Cones are drawn as triangle fans with `DrawPrimitive`** and cached 3-element arrays, instead of `DrawColoredPolygon`, which
+  needs an exact-length array (allocation whenever the vertex count changes) and can fail triangulation on collinear points.
+- **Exact cone algorithm:** rays at every critical angle — cone edges, each nearby occluder corner ±1e-4 rad, every point where an
+  occluder edge crosses the range circle — plus 2° arc samples. Between two adjacent critical angles the boundary is one straight
+  wall edge, so the fan equals the true visible region except for the arc drawn as chords. Cones use the *perception* pose
+  (`EyePosition/EyeFacing`, recorded by `PerceptionSystem`), because behaviour may turn an NPC after perception within the same tick.
+- **Collision model:** circles with a "never push closer while overlapping" rule (so actors that start overlapped can always
+  separate), plus the grid rule "never head into another NPC's tile". NPC movement is sub-stepped (0.05 tiles) so chasers can close
+  in to contact, which keeps attacks (range 0.75 > 0.6 contact) working.
+- **Getting unstuck, in order:** local steering (slide ±60°/±90°, wall-aware) → re-plan around occupied tiles after
+  `blockedRepathSeconds` (calm NPCs blocked by the player wait 4× longer: the player detours first) → in a mutual block only one side
+  re-plans (calm before pursuer, else fixed id order; avoids symmetric "dances") → if no detour exists, a calm NPC gives way: it
+  steps to a free neighbour tile off the player's route for `giveWaySeconds`, retreating further if still in the way. A failed detour
+  never clears a path (an empty path would read as "arrived" and park the NPC in a doorway). Pursuers never give way.
+- **Hostile NPCs block the player's autopilot routes** (their tiles are impassable for planning); friendly NPCs are planned through and
+  handled physically. The autopilot stops next to a goal tile someone is standing on instead of circling them.
+- **Searching NPCs inspect from within `inspectRange`** (1.3) instead of walking onto the spot, since the hidden player's body is there.
+  Hiding is refused if someone stands in the spot; respawn picks the nearest free tile to the checkpoint.

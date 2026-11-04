@@ -67,13 +67,23 @@ public static class SearchBehaviour
 
     private static void Inspect(WorldContext ctx, NpcState npc, string spotId, float speed)
     {
-        if (npc.HasPath)
+        var spot = ctx.Lookup.HidingSpots[spotId];
+        var spotCenter = new GridPos(spot.X, spot.Y).Center;
+        if (Vec2.Distance(npc.Position, spotCenter) > ctx.Balance.Collision.InspectRange)
         {
-            npc.Speed = speed;
+            if (npc.HasPath)
+            {
+                npc.Speed = speed;
+                return;
+            }
+
+            npc.InspectingSpotId = null; // could not get close (someone in the way): move on to the next spot
             return;
         }
 
-        npc.Speed = 0;
+        NpcBehaviourSystem.StopMoving(npc);
+        var look = (spotCenter - npc.Position).Normalized();
+        if (!look.IsZero) npc.Facing = look;
         npc.InspectRemaining -= ctx.Dt;
         if (npc.InspectRemaining > 0) return;
         npc.InspectingSpotId = null;

@@ -61,8 +61,10 @@ public sealed class InputSystem : IWorldSystem
 
     private static void StartAutopilot(WorldContext ctx, PlayerState player, MoveToCommand cmd)
     {
-        var path = ctx.Paths.FindPath(GridPos.FromWorld(player.Position), new GridPos(cmd.X, cmd.Y), ctx.Map.IsWalkable);
-        player.AutoPath = path?.ToList();
+        var goal = new GridPos(cmd.X, cmd.Y);
+        player.AutoPath = PlayerPathing.Plan(ctx, goal, avoidEveryone: false);
+        player.AutoGoal = goal;
+        player.BlockedSeconds = 0;
         player.AutoPathIndex = 0;
         player.AutoRun = cmd.Run;
         player.MoveIntent = Vec2.Zero;

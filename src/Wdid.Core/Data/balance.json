@@ -7,6 +7,7 @@
     "interactRange": 1.4, "bendRange": 2.5,
     "knockbackSpeed": 7.0, "knockbackSeconds": 0.2
   },
+  "collision": { "npcRadius": 0.3, "blockedRepathSeconds": 0.8, "giveWaySeconds": 2.0, "inspectRange": 1.3 },
   "npc": { "arriveDistance": 0.08, "chaseSpeed": 4.4, "followSpeed": 2.2, "searchSpeed": 2.6, "repathSeconds": 0.5 },
   "actions": { "sampleSeconds": 0.5, "lingerRadius": 1.6, "lingerFacingDot": 0.5, "lingerSeconds": 4.0, "againstFlowDot": -0.5, "sampledZoneTags": ["restricted"] },
   "perception": {

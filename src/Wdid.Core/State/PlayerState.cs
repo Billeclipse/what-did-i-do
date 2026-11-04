@@ -37,6 +37,10 @@ public sealed class PlayerState
     public List<GridPos>? AutoPath { get; set; }
     public int AutoPathIndex { get; set; }
     public bool AutoRun { get; set; }
+    public GridPos? AutoGoal { get; set; }
+
+    /// <summary>Seconds the autopilot has been pushing against someone (triggers a detour).</summary>
+    public float BlockedSeconds { get; set; }
 
     /// <summary>Zone the player stood in last tick.</summary>
     public string? ZoneId { get; set; }

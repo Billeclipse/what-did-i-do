@@ -40,6 +40,12 @@ public sealed class HidingSystem : IWorldSystem
             return;
         }
 
+        if (Bodies.Overlaps(ctx, new GridPos(spot.X, spot.Y).Center, ctx.Balance.Player.Radius, ActorIds.Player))
+        {
+            ctx.Events.Publish(new HideRefused(ctx.Tick, "Someone is standing in the way."));
+            return;
+        }
+
         if (ctx.State.Npcs.Any(n => n.Mood == NpcMood.Hostile && n.SeesPlayer))
         {
             ctx.Events.Publish(new HideRefused(ctx.Tick, "They are watching you — break line of sight first!"));

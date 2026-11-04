@@ -8,6 +8,7 @@ public sealed record BalanceConfig
     public required SimulationConfig Simulation { get; init; }
     public required PlayerConfig Player { get; init; }
     public required NpcMovementConfig Npc { get; init; }
+    public required CollisionConfig Collision { get; init; }
     public required ActionSamplingConfig Actions { get; init; }
     public required PerceptionConfig Perception { get; init; }
     public required SuspicionConfig Suspicion { get; init; }

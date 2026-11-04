@@ -11,6 +11,8 @@ namespace Wdid.Core.Systems;
 /// </summary>
 public sealed class MovementSystem : IWorldSystem
 {
+    private const float NpcSubStep = 0.05f;
+
     /// <inheritdoc />
     public void Update(WorldContext ctx)
     {
@@ -78,12 +80,16 @@ public sealed class MovementSystem : IWorldSystem
         var jumping = p.IsJumping;
         var elevated = p.Elevated;
         bool Blocked(TileInfo t) => !t.Walkable && !(t.Jumpable && (jumping || elevated));
-        var newPos = mover.Move(p.Position, velocity * dt, cfg.Radius, Blocked);
+        var oldPos = p.Position;
+        bool BodyBlocked(Vec2 a, Vec2 b) => Bodies.WouldCollide(ctx, ActorIds.Player, a, b);
+        var newPos = mover.Move(p.Position, velocity * dt, cfg.Radius, Blocked, BodyBlocked);
+        if (!knockedBack) newPos = SlideAroundBodies(ctx, p, mover, velocity * dt, newPos, cfg.Radius, Blocked, BodyBlocked);
         var actual = (newPos - p.Position) / dt;
         p.Position = newPos;
         p.Velocity = actual.LengthSquared < 1e-6f ? Vec2.Zero : actual;
         if (!knockedBack && !velocity.IsZero) p.Facing = velocity.Normalized();
 
+        UpdateAutopilotDetour(ctx, p, velocity, oldPos, newPos);
         if (jumping) UpdateJump(ctx, p, mover);
         else if (p.Elevated && !mover.Overlaps(p.Position, cfg.Radius, t => t.Jumpable)) p.Elevated = false;
 
@@ -91,6 +97,103 @@ public sealed class MovementSystem : IWorldSystem
         UpdateZone(ctx, p);
         UpdateLinger(ctx, p);
         if (ctx.Tick % ctx.SampleTicks == 0) SampleBehaviour(ctx, p);
+    }
+
+    private static readonly float[] SlideAngles = { 60f, -60f, 90f, -90f };
+
+    /// <summary>
+    /// Local steering for an NPC whose straight step hits a body: side-step at an angle (never into walls or another NPC's
+    /// tile) and keep the path; the next tick heads for the path node again. Returns true if it moved.
+    /// </summary>
+    private static bool SlideNpc(WorldContext ctx, NpcState npc, Vec2 forward, float stepLength)
+    {
+        var mover = new BodyMover(ctx.Map);
+        var radius = ctx.Balance.Collision.NpcRadius;
+        var here = GridPos.FromWorld(npc.Position);
+        foreach (var degrees in SlideAngles)
+        {
+            var dir = Vec2.FromAngle(forward.Angle + (degrees * MathF.PI / 180f));
+            var candidate = npc.Position + (dir * stepLength);
+            var tile = GridPos.FromWorld(candidate);
+            if (!ctx.Map.IsWalkable(tile) || mover.Overlaps(candidate, radius, t => !t.Walkable)) continue;
+            if (tile != here && Bodies.NpcInTile(ctx, tile, npc.Id) is not null) continue;
+            if (Bodies.WouldCollide(ctx, npc.Id, npc.Position, candidate)) continue;
+            npc.Position = candidate;
+            npc.BlockedSeconds += ctx.Dt * 0.5f; // still counts as being held up, so a detour comes eventually
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Local steering: if another body stopped most of the step, try sliding past it at an angle
+    /// (deterministic order), keeping the variant that gets furthest without going backwards.
+    /// </summary>
+    private static Vec2 SlideAroundBodies(WorldContext ctx, PlayerState p, BodyMover mover, Vec2 delta, Vec2 reached,
+        float radius, Func<TileInfo, bool> blocked, Func<Vec2, Vec2, bool> bodyBlocked)
+    {
+        var wanted = delta.Length;
+        if (wanted <= 1e-6f || Vec2.Distance(reached, p.Position) >= wanted * 0.5f) return reached;
+        if (Bodies.BlockerOf(ctx, ActorIds.Player, p.Position, p.Position + delta) is null) return reached;
+
+        var best = reached;
+        var bestGain = Vec2.Distance(reached, p.Position);
+        var forward = delta / wanted;
+        foreach (var degrees in SlideAngles)
+        {
+            var angle = forward.Angle + (degrees * MathF.PI / 180f);
+            var candidate = mover.Move(p.Position, Vec2.FromAngle(angle) * wanted, radius, blocked, bodyBlocked);
+            var moved = candidate - p.Position;
+            if (Vec2.Dot(moved, forward) < -1e-4f) continue;
+            if (moved.Length > bestGain + 1e-4f)
+            {
+                best = candidate;
+                bestGain = moved.Length;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Stuck behind someone on autopilot: detour around occupied tiles, or give up when the goal is right there.</summary>
+    private static void UpdateAutopilotDetour(WorldContext ctx, PlayerState p, Vec2 wanted, Vec2 from, Vec2 reached)
+    {
+        if (p.AutoPath is null || p.AutoGoal is not { } goal || wanted.IsZero)
+        {
+            p.BlockedSeconds = 0;
+            return;
+        }
+
+        if (Bodies.NpcInTile(ctx, goal) is not null && Vec2.Distance(p.Position, goal.Center) <= 1.5f)
+        {
+            p.AutoPath = null; // someone stands on the goal: stop next to them instead of circling
+            p.BlockedSeconds = 0;
+            return;
+        }
+
+        var achieved = Vec2.Distance(reached, from);
+        if (achieved >= wanted.Length * ctx.Dt * 0.2f)
+        {
+            p.BlockedSeconds = 0;
+            return;
+        }
+
+        p.BlockedSeconds += ctx.Dt;
+        if (p.BlockedSeconds < ctx.Balance.Collision.BlockedRepathSeconds) return;
+        p.BlockedSeconds = 0;
+        if (Vec2.Distance(p.Position, goal.Center) <= 1.5f)
+        {
+            p.AutoPath = null; // the goal is right there but taken: stop next to it
+            return;
+        }
+
+        // Walk around whoever is in the way; with no way round, keep waiting (calm NPCs step aside).
+        if (PlayerPathing.Plan(ctx, goal, avoidEveryone: true) is { } detour)
+        {
+            p.AutoPath = detour;
+            p.AutoPathIndex = 0;
+        }
     }
 
     private static void UpdateJump(WorldContext ctx, PlayerState p, BodyMover mover)
@@ -169,20 +272,59 @@ public sealed class MovementSystem : IWorldSystem
 
     private static void MoveNpc(WorldContext ctx, NpcState npc)
     {
-        if (!npc.HasPath || npc.Speed <= 0) return;
-        var target = npc.Path[npc.PathIndex].Center;
+        if (!npc.HasPath || npc.Speed <= 0)
+        {
+            npc.BlockedSeconds = 0;
+            npc.BlockedBy = null;
+            return;
+        }
+
+        var next = npc.Path[npc.PathIndex];
+        var target = next.Center;
         var to = target - npc.Position;
         var distance = to.Length;
-        var stepLength = npc.Speed * ctx.Dt;
         if (distance > 1e-4f) npc.Facing = to / distance;
-        if (distance <= stepLength)
+        var stepLength = MathF.Min(npc.Speed * ctx.Dt, distance);
+
+        // Grid rule: never head into a tile another NPC stands in. Body rule: never push into anyone
+        // (sub-stepped so an NPC can close in right up to contact, which is what makes attacks possible).
+        var currentTile = GridPos.FromWorld(npc.Position);
+        var moved = 0f;
+        var occupant = next == currentTile ? null : Bodies.NpcInTile(ctx, next, npc.Id);
+        npc.BlockedBy = occupant?.Id;
+        if (occupant is null)
+        {
+            var dir = distance > 1e-4f ? to / distance : Vec2.Zero;
+            while (moved < stepLength - 1e-6f)
+            {
+                var piece = MathF.Min(NpcSubStep, stepLength - moved);
+                var candidate = npc.Position + (dir * piece);
+                var blocker = Bodies.BlockerOf(ctx, npc.Id, npc.Position, candidate);
+                if (blocker is not null)
+                {
+                    npc.BlockedBy = blocker;
+                    break;
+                }
+
+                npc.Position = candidate;
+                moved += piece;
+            }
+        }
+
+        if (moved <= 1e-6f && distance > 1e-4f)
+        {
+            if (occupant is null && SlideNpc(ctx, npc, to / distance, stepLength)) return;
+            npc.BlockedSeconds += ctx.Dt;
+            return;
+        }
+
+        if (moved >= distance - 1e-5f)
         {
             npc.Position = target;
             npc.PathIndex++;
         }
-        else
-        {
-            npc.Position += to / distance * stepLength;
-        }
+
+        npc.BlockedSeconds = 0;
+        npc.BlockedBy = null;
     }
 }

@@ -30,6 +30,22 @@ public sealed class NpcState
     public float Speed { get; set; }
 
     public bool SeesPlayer { get; set; }
+
+    /// <summary>Where the NPC looked from in the last perception pass (the drawn cone uses exactly this).</summary>
+    public Vec2 EyePosition { get; set; }
+    public Vec2 EyeFacing { get; set; }
+
+    /// <summary>Seconds the NPC has been unable to take its next step because someone is in the way.</summary>
+    public float BlockedSeconds { get; set; }
+
+    /// <summary>While positive the NPC has stepped aside to let someone pass and does nothing else.</summary>
+    public float GiveWayRemaining { get; set; }
+
+    /// <summary>The current give-way is for the player (keep clearing their route).</summary>
+    public bool BlockedByWasPlayer { get; set; }
+
+    /// <summary>Who blocked the last step (actor id), or null.</summary>
+    public string? BlockedBy { get; set; }
     public float UnseenSeconds { get; set; }
     public Vec2? LastKnownPlayerPosition { get; set; }
     public List<string> SearchQueue { get; set; } = new();

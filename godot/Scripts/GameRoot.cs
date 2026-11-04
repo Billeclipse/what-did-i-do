@@ -18,6 +18,9 @@ public partial class GameRoot : Node2D
     /// <summary>When true (smoke test), the keyboard and real-time clock are ignored; call <see cref="Step"/> instead.</summary>
     public bool ScriptedMode { get; set; }
 
+    /// <summary>Interpolation alpha used in scripted mode (1 = draw the latest tick; recorders set the tick fraction).</summary>
+    public float ScriptedAlpha { get; set; } = 1f;
+
     /// <summary>Seed for the run (0 = derive from the clock).</summary>
     public ulong Seed { get; set; }
 
@@ -81,7 +84,7 @@ public partial class GameRoot : Node2D
 
     public override void _Process(double delta)
     {
-        Actors.Alpha = ScriptedMode || _clock is null ? 1f : (float)_clock.Alpha;
+        Actors.Alpha = ScriptedMode || _clock is null ? ScriptedAlpha : (float)_clock.Alpha;
         if (!ScriptedMode && World.State.Mission.Completed && Input.IsActionJustPressed(InputSetup.Restart))
             GetTree().ReloadCurrentScene();
     }

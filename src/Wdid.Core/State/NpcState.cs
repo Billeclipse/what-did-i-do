@@ -1,0 +1,43 @@
+using System.Text.Json.Serialization;
+using Wdid.Core.Geometry;
+
+namespace Wdid.Core.State;
+
+/// <summary>Dynamic data of one Projection (static traits stay in <c>NpcConfig</c>).</summary>
+public sealed class NpcState
+{
+    public required string Id { get; set; }
+    public Vec2 Position { get; set; }
+    public Vec2 Facing { get; set; } = new(0, 1);
+    public NpcMood Mood { get; set; } = NpcMood.Friendly;
+    public float MoodSeconds { get; set; }
+    public float Suspicion { get; set; }
+
+    /// <summary>Seconds since this NPC last perceived an anomaly (drives decay delay).</summary>
+    public float QuietSeconds { get; set; }
+
+    public int RoutineIndex { get; set; }
+    public bool Waiting { get; set; }
+    public float WaitRemaining { get; set; }
+    public string Activity { get; set; } = "idle";
+
+    public List<GridPos> Path { get; set; } = new();
+    public int PathIndex { get; set; }
+    public GridPos? PathGoal { get; set; }
+    public float RepathCooldown { get; set; }
+
+    /// <summary>Current movement speed (set by behaviour, applied by movement).</summary>
+    public float Speed { get; set; }
+
+    public bool SeesPlayer { get; set; }
+    public float UnseenSeconds { get; set; }
+    public Vec2? LastKnownPlayerPosition { get; set; }
+    public List<string> SearchQueue { get; set; } = new();
+    public string? InspectingSpotId { get; set; }
+    public float InspectRemaining { get; set; }
+    public bool SearchPrepared { get; set; }
+    public float AttackCooldown { get; set; }
+
+    [JsonIgnore]
+    public bool HasPath => PathIndex < Path.Count;
+}

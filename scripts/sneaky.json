@@ -1,0 +1,27 @@
+{
+  "name": "sneaky",
+  "description": "A careful player: walks, orders, waits for the chef to leave the kitchen, slips out, runs only for the train.",
+  "maxSeconds": 400,
+  "steps": [
+    { "do": "note", "text": "walk into the cafe and order" },
+    { "do": "moveTo", "x": 9, "y": 9 },
+    { "wait": "arrived", "timeout": 60 },
+    { "do": "interact" },
+    { "wait": "step", "value": "find_briefcase", "timeout": 5 },
+    { "do": "note", "text": "wait at the counter until the chef comes out to chat" },
+    { "wait": "npcAt", "value": "chef", "x": 11, "y": 6, "timeout": 60 },
+    { "do": "moveTo", "x": 17, "y": 3 },
+    { "wait": "arrived", "timeout": 30 },
+    { "do": "interact" },
+    { "wait": "step", "value": "leave_quietly", "timeout": 5 },
+    { "do": "moveTo", "x": 8, "y": 14 },
+    { "wait": "step", "value": "catch_train", "timeout": 60 },
+    { "do": "note", "text": "now running is normal: run for the train" },
+    { "do": "moveTo", "x": 36, "y": 4, "run": true },
+    { "wait": "arrived", "timeout": 60 },
+    { "do": "moveTo", "x": 37, "y": 2 },
+    { "wait": "step", "value": "hand_over", "timeout": 60 },
+    { "do": "interact" },
+    { "wait": "missionComplete", "timeout": 10 }
+  ]
+}

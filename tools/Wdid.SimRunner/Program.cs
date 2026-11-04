@@ -1,1 +1,3 @@
-Console.WriteLine("Wdid.SimRunner: scaffold only (implemented in M2).");
+using Wdid.SimRunner;
+
+return SimRunnerApp.Run(args, Console.Out);

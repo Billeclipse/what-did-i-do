@@ -1,0 +1,31 @@
+namespace Wdid.Core.Simulation;
+
+/// <summary>
+/// Action type ids written to the action log. Norms in <c>norms.json</c> refer to these strings.
+/// </summary>
+public static class ActionTypes
+{
+    public const string Run = "run";
+    public const string Jump = "jump";
+    public const string OnFurniture = "on_furniture";
+    public const string AgainstFlow = "against_flow";
+    public const string EnterZone = "enter_zone";
+    public const string InZone = "in_zone";
+    public const string Linger = "linger";
+    public const string TakeItem = "take_item";
+    public const string GiveItem = "give_item";
+    public const string Talk = "talk";
+    public const string Bend = "bend";
+    public const string Hide = "hide";
+    public const string Unhide = "unhide";
+
+    // World/system records (actor "world"), used by the level summary.
+    public const string Anomaly = "anomaly";
+    public const string AnomalyNoticed = "anomaly_noticed";
+    public const string HostileEpisode = "hostile_episode";
+    public const string DreamCollapse = "dream_collapse";
+    public const string MiniGameWon = "minigame_won";
+    public const string MiniGameLost = "minigame_lost";
+    public const string MissionStep = "mission_step";
+    public const string MissionComplete = "mission_complete";
+}

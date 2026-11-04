@@ -16,5 +16,12 @@ dotnet test WhatDidIDo.sln
 ./scripts/godot-check.sh        # headless Godot import + C# build + smoke test
 ```
 
+## Headless scripted runs
+```bash
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/chaotic.json --every 2
+```
+Options: `--seed N`, `--script file.json`, `--every seconds` (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
+
 ## Play
 Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.

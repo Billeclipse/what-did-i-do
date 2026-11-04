@@ -1,0 +1,18 @@
+namespace Wdid.Core.Simulation;
+
+/// <summary>Tile/zone/action tags with built-in meaning in the simulation (everything else is free data).</summary>
+public static class WellKnownTags
+{
+    /// <summary>Zone tag: only staff may path here.</summary>
+    public const string Restricted = "restricted";
+
+    /// <summary>Tile tag: standing on it counts as standing on furniture.</summary>
+    public const string Furniture = "furniture";
+
+    /// <summary>Tile tag: jumping across it counts as jumping the barrier.</summary>
+    public const string Barrier = "barrier";
+
+    /// <summary>Jump action tags.</summary>
+    public const string OverBarrier = "over_barrier";
+    public const string OntoFurniture = "onto_furniture";
+}

@@ -1,0 +1,30 @@
+{
+  "name": "chaotic",
+  "description": "A careless player: sprints through the cafe, jumps on tables, raids the kitchen in plain sight, bends lamps.",
+  "maxSeconds": 400,
+  "steps": [
+    { "do": "note", "text": "sprint into the cafe" },
+    { "do": "moveTo", "x": 9, "y": 9, "run": true },
+    { "wait": "arrived", "timeout": 60 },
+    { "do": "interact" },
+    { "do": "note", "text": "jump onto a table and stand there" },
+    { "do": "moveTo", "x": 14, "y": 9, "run": true },
+    { "wait": "arrived", "timeout": 30 },
+    { "do": "move", "dx": 1, "dy": 0 },
+    { "do": "stop" },
+    { "do": "jump" },
+    { "wait": "seconds", "seconds": 3 },
+    { "do": "note", "text": "grab the cake and run into the kitchen while the chef is there" },
+    { "do": "moveTo", "x": 15, "y": 10, "run": true },
+    { "wait": "arrived", "timeout": 20 },
+    { "do": "take" },
+    { "do": "moveTo", "x": 17, "y": 3, "run": true },
+    { "wait": "arrived", "timeout": 30 },
+    { "do": "interact" },
+    { "do": "moveTo", "x": 12, "y": 15, "run": true },
+    { "wait": "arrived", "timeout": 60 },
+    { "do": "note", "text": "bend a lamp post in front of everyone" },
+    { "do": "bend" },
+    { "wait": "seconds", "seconds": 20 }
+  ]
+}

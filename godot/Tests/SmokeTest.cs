@@ -22,7 +22,12 @@ public partial class SmokeTest : Node
     {
         _frames++;
         if (_frames < 3) return;
-        if (_root is { IsReady: true })
+        if (_root is { IsReady: true, World: { } world })
+        {
+            world.Run(200);
+        }
+
+        if (_root is { IsReady: true, World.State.Tick: >= 200 })
         {
             GD.Print("SMOKE TEST PASSED");
             GetTree().Quit(0);

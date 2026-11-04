@@ -1,0 +1,53 @@
+using System.Text.Json.Serialization;
+using Wdid.Core.Geometry;
+
+namespace Wdid.Core.State;
+
+/// <summary>Dynamic player data. Plain mutable data: systems change it, nothing else.</summary>
+public sealed class PlayerState
+{
+    public Vec2 Position { get; set; }
+    public Vec2 Facing { get; set; } = new(0, -1);
+
+    /// <summary>Requested movement direction (from MoveCommand), persists until changed.</summary>
+    public Vec2 MoveIntent { get; set; }
+    public bool RunHeld { get; set; }
+
+    /// <summary>True if the player actually moved at running speed last tick.</summary>
+    public bool Running { get; set; }
+
+    /// <summary>Actual velocity applied last tick.</summary>
+    public Vec2 Velocity { get; set; }
+
+    /// <summary>Standing on furniture/barrier (after a jump).</summary>
+    public bool Elevated { get; set; }
+    public float JumpRemaining { get; set; }
+    public Vec2 JumpDirection { get; set; }
+    public bool JumpCrossedBarrier { get; set; }
+    public float KnockbackRemaining { get; set; }
+    public Vec2 KnockbackVelocity { get; set; }
+
+    public bool Hidden { get; set; }
+    public string? HidingSpotId { get; set; }
+    public float HiddenSeconds { get; set; }
+
+    public List<string> Inventory { get; set; } = new();
+
+    /// <summary>Autopilot path (MoveToCommand), null when inactive.</summary>
+    public List<GridPos>? AutoPath { get; set; }
+    public int AutoPathIndex { get; set; }
+    public bool AutoRun { get; set; }
+
+    /// <summary>Zone the player stood in last tick.</summary>
+    public string? ZoneId { get; set; }
+
+    public string? LingerNpcId { get; set; }
+    public float LingerSeconds { get; set; }
+
+    [JsonIgnore]
+    public bool IsJumping => JumpRemaining > 0;
+    [JsonIgnore]
+    public bool IsMoving => !Velocity.IsZero;
+    [JsonIgnore]
+    public bool IsRunning => Running;
+}

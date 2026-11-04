@@ -1,0 +1,37 @@
+namespace Wdid.Core.Scripting;
+
+/// <summary>
+/// One line of a command script: either an action (<see cref="Do"/>) or a wait (<see cref="Wait"/>).
+/// Scripts drive SimRunner, tests and the Godot smoke test with the exact same commands a player would send.
+/// </summary>
+public sealed record ScriptStep
+{
+    /// <summary>
+    /// Action: move (dx, dy), stop, run (on), moveTo (x, y, run), interact, take, jump, bend, hide,
+    /// autoMiniGames (mode = win | lose | off), note (text, printed only).
+    /// </summary>
+    public string? Do { get; init; }
+
+    /// <summary>
+    /// Wait condition: seconds, arrived, hidden, notHidden, step (value = step id), missionComplete,
+    /// anyHostile, noHostile, allFriendly, miniGameActive, noMiniGame, miniGamesWon (count), tensionBelow (amount), trainPresent, npcAt (value = NPC id, x, y).
+    /// </summary>
+    public string? Wait { get; init; }
+
+    public float Seconds { get; init; }
+    public float Timeout { get; init; } = 120;
+    public int X { get; init; }
+    public int Y { get; init; }
+    public float Dx { get; init; }
+    public float Dy { get; init; }
+    public bool Run { get; init; }
+    public bool On { get; init; }
+    public string? Mode { get; init; }
+    public string? Value { get; init; }
+    public float Amount { get; init; }
+    public int Count { get; init; }
+    public string? Text { get; init; }
+
+    /// <summary>Short description for logs.</summary>
+    public string Describe() => Do is not null ? $"do {Do}{(Text is null ? "" : $" \"{Text}\"")}" : $"wait {Wait} {Value}{(Seconds > 0 ? $" {Seconds}s" : "")}";
+}

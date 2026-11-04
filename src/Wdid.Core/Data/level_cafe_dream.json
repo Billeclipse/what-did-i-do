@@ -1,0 +1,717 @@
+{
+  "id": "cafe_dream",
+  "name": "The Café Dream",
+  "tileKinds": {
+    "floor": {
+      "walkable": true,
+      "opaque": false
+    },
+    "wall": {
+      "walkable": false,
+      "opaque": true,
+      "tags": [
+        "wall"
+      ]
+    },
+    "door": {
+      "walkable": true,
+      "opaque": false,
+      "tags": [
+        "door"
+      ]
+    },
+    "furniture": {
+      "walkable": false,
+      "opaque": false,
+      "jumpable": true,
+      "tags": [
+        "furniture"
+      ]
+    },
+    "counter": {
+      "walkable": false,
+      "opaque": false,
+      "jumpable": true,
+      "tags": [
+        "furniture",
+        "counter"
+      ]
+    },
+    "barrier": {
+      "walkable": false,
+      "opaque": false,
+      "jumpable": true,
+      "tags": [
+        "barrier"
+      ]
+    },
+    "gate": {
+      "walkable": true,
+      "opaque": false,
+      "tags": [
+        "gate"
+      ]
+    },
+    "water": {
+      "walkable": false,
+      "opaque": false,
+      "tags": [
+        "water"
+      ]
+    },
+    "tree": {
+      "walkable": false,
+      "opaque": true,
+      "tags": [
+        "tree"
+      ]
+    },
+    "hedge": {
+      "walkable": false,
+      "opaque": true,
+      "tags": [
+        "hedge"
+      ]
+    },
+    "kiosk": {
+      "walkable": false,
+      "opaque": true,
+      "tags": [
+        "kiosk"
+      ]
+    }
+  },
+  "legend": {
+    "#": {
+      "kind": "wall"
+    },
+    "h": {
+      "kind": "hedge"
+    },
+    ".": {
+      "kind": "floor",
+      "zone": "street"
+    },
+    "c": {
+      "kind": "floor",
+      "zone": "cafe"
+    },
+    "q": {
+      "kind": "floor",
+      "zone": "cafe_queue"
+    },
+    "k": {
+      "kind": "floor",
+      "zone": "kitchen"
+    },
+    "r": {
+      "kind": "floor",
+      "zone": "restroom"
+    },
+    "D": {
+      "kind": "door",
+      "zone": "cafe"
+    },
+    "d": {
+      "kind": "door",
+      "zone": "restroom"
+    },
+    "K": {
+      "kind": "door",
+      "zone": "kitchen"
+    },
+    "S": {
+      "kind": "door",
+      "zone": "station"
+    },
+    "T": {
+      "kind": "furniture",
+      "zone": "cafe"
+    },
+    "C": {
+      "kind": "counter",
+      "zone": "cafe"
+    },
+    "p": {
+      "kind": "floor",
+      "zone": "park"
+    },
+    "B": {
+      "kind": "furniture",
+      "zone": "park"
+    },
+    "w": {
+      "kind": "water",
+      "zone": "park"
+    },
+    "Y": {
+      "kind": "tree",
+      "zone": "park"
+    },
+    "s": {
+      "kind": "floor",
+      "zone": "station"
+    },
+    "L": {
+      "kind": "floor",
+      "zone": "station_gates"
+    },
+    "=": {
+      "kind": "barrier",
+      "zone": "station"
+    },
+    "g": {
+      "kind": "gate",
+      "zone": "station_gates"
+    },
+    "X": {
+      "kind": "kiosk",
+      "zone": "station"
+    },
+    "l": {
+      "kind": "floor",
+      "zone": "platform"
+    },
+    "t": {
+      "kind": "floor",
+      "zone": "train"
+    }
+  },
+  "rows": [
+    "################################################",
+    "#rrr#cccccccc#kkkkk##########ttttttttttttttttt##",
+    "#rrr#cccccccc#kkkkk##########ttttttttttttttttt##",
+    "#rrr#cccccccc#kkkkk#########lllllllllllllllllll#",
+    "##d##cccccccc#kkkkk#########lllllllllllllllllll#",
+    "#cccccccccccc#kkkkk#########lllllllllllllllllll#",
+    "#cccccccccccc##K############========gg=========#",
+    "#cTcccccccccccccccc#########ssssssLLLLLLsssssss#",
+    "#cccccCCCCCCCcccccc#########ssssssLLLLLLsssssss#",
+    "#ccccccqqqqqqcccTcc#########sssXXssssssssssssss#",
+    "#cTccccqqqqqqcccccc#########sssssssssssssssssss#",
+    "#ccccTccccccccccTcc#########sssssssssssssssssss#",
+    "#cccccccccccccccccc#########sssssssssssssssssss#",
+    "########DD#######################SS#####SS######",
+    "#..............................................#",
+    "#..............................................#",
+    "#..............................................#",
+    "#..............................................#",
+    "hhhhhhppphhhhhhhhhhhhhppphhhhhhhhhhhhhppphhhhhhh",
+    "#pppppppppppppppppppppppppppppppppppppppppppppp#",
+    "#pppppppppppppppppppppppppppYpppppppppppppppppp#",
+    "#pppppppppppppppppppppppppppppppppppppppppppppp#",
+    "#ppppppppBBpppppppppppppppppppppppppppppppppYpp#",
+    "#pppppppppppppwwwwwwwpppppppppppppppppppppppppp#",
+    "#pppppppppppppwwwwwwwpppppppppppppppppppppppppp#",
+    "#pppppppppppppwwwwwwwpppppppppBBppppppppppppppp#",
+    "#pppppppppppppwwwwwwwpppppppppppppppppppppppppp#",
+    "#pppppppppppppppppppppppppppppppppppppppppppppp#",
+    "#pppppppppppppppppppppppppppppppppppppppppppppp#",
+    "#pppppppppppppppppBBpppppppppppppppYppppppppppp#",
+    "#pppppYpppppppppppppppppppppppppppppppppppppppp#",
+    "#pppppppppppppppppppppppppppppppppppppppppppppp#",
+    "#pppppppppppppppppppppppppppppppppppppppppppppp#",
+    "################################################"
+  ],
+  "zones": [
+    {
+      "id": "street",
+      "name": "the street",
+      "tags": [
+        "outdoor"
+      ],
+      "normWeights": {
+        "pace": 0.7
+      }
+    },
+    {
+      "id": "cafe",
+      "name": "a quiet café",
+      "tags": [
+        "indoor",
+        "calm"
+      ],
+      "normWeights": {
+        "pace": 1.2,
+        "conformity": 1.2
+      }
+    },
+    {
+      "id": "cafe_queue",
+      "name": "the café queue",
+      "tags": [
+        "indoor",
+        "calm",
+        "queue"
+      ],
+      "normWeights": {
+        "pace": 1.2,
+        "linger": 0.0
+      }
+    },
+    {
+      "id": "kitchen",
+      "name": "the staff-only kitchen",
+      "tags": [
+        "indoor",
+        "restricted"
+      ],
+      "normWeights": {
+        "pace": 1.3
+      }
+    },
+    {
+      "id": "restroom",
+      "name": "the restroom",
+      "tags": [
+        "indoor",
+        "private"
+      ],
+      "normWeights": {
+        "linger": 0.0
+      }
+    },
+    {
+      "id": "park",
+      "name": "the park",
+      "tags": [
+        "outdoor"
+      ],
+      "normWeights": {
+        "pace": 0.35,
+        "conformity": 0.6
+      }
+    },
+    {
+      "id": "station",
+      "name": "the station hall",
+      "tags": [
+        "indoor"
+      ],
+      "normWeights": {
+        "pace": 0.8
+      }
+    },
+    {
+      "id": "station_gates",
+      "name": "the ticket gates",
+      "tags": [
+        "indoor",
+        "gates"
+      ],
+      "normWeights": {
+        "pace": 0.8
+      },
+      "flowX": 0,
+      "flowY": -1
+    },
+    {
+      "id": "platform",
+      "name": "the platform",
+      "tags": [
+        "outdoor"
+      ],
+      "normWeights": {
+        "pace": 0.8,
+        "linger": 0.3
+      }
+    },
+    {
+      "id": "train",
+      "name": "the train",
+      "tags": [
+        "indoor"
+      ],
+      "normWeights": {
+        "pace": 1.0,
+        "linger": 0.2
+      }
+    }
+  ],
+  "playerStartX": 4,
+  "playerStartY": 15,
+  "hidingSpots": [
+    {
+      "id": "restroom",
+      "kind": "restroom",
+      "x": 2,
+      "y": 2,
+      "hideAnomaly": 0.0
+    },
+    {
+      "id": "phone_booth",
+      "kind": "phone_booth",
+      "x": 24,
+      "y": 14,
+      "hideAnomaly": 0.05
+    },
+    {
+      "id": "bush_west",
+      "kind": "bush",
+      "x": 4,
+      "y": 26,
+      "hideAnomaly": 0.35
+    },
+    {
+      "id": "bush_center",
+      "kind": "bush",
+      "x": 25,
+      "y": 21,
+      "hideAnomaly": 0.35
+    },
+    {
+      "id": "bush_east",
+      "kind": "bush",
+      "x": 41,
+      "y": 30,
+      "hideAnomaly": 0.35
+    },
+    {
+      "id": "kiosk_back",
+      "kind": "kiosk",
+      "x": 31,
+      "y": 8,
+      "hideAnomaly": 0.2
+    },
+    {
+      "id": "platform_crowd",
+      "kind": "crowd",
+      "x": 43,
+      "y": 4,
+      "hideAnomaly": 0.1
+    }
+  ],
+  "items": [
+    {
+      "id": "briefcase",
+      "name": "briefcase",
+      "x": 17,
+      "y": 2,
+      "theftScore": 0.8
+    },
+    {
+      "id": "cake",
+      "name": "slice of cake",
+      "x": 16,
+      "y": 9,
+      "theftScore": 0.5
+    },
+    {
+      "id": "newspaper",
+      "name": "newspaper",
+      "x": 21,
+      "y": 17,
+      "theftScore": 0.4
+    }
+  ],
+  "props": [
+    {
+      "id": "counter",
+      "kind": "counter",
+      "x": 9,
+      "y": 8,
+      "interaction": "order_coffee",
+      "givesItem": "coffee",
+      "givesItemName": "coffee"
+    },
+    {
+      "id": "lamp_west",
+      "kind": "lamp",
+      "x": 12,
+      "y": 16,
+      "bendable": true
+    },
+    {
+      "id": "lamp_east",
+      "kind": "lamp",
+      "x": 36,
+      "y": 16,
+      "bendable": true
+    },
+    {
+      "id": "bench_park",
+      "kind": "bench",
+      "x": 9,
+      "y": 22,
+      "bendable": true
+    },
+    {
+      "id": "clock_station",
+      "kind": "clock",
+      "x": 40,
+      "y": 7,
+      "bendable": true
+    }
+  ],
+  "npcs": [
+    {
+      "id": "barista",
+      "name": "Barista",
+      "x": 9,
+      "y": 7,
+      "alertness": 0.6,
+      "walkSpeed": 1.6,
+      "routine": [
+        { "x": 9, "y": 7, "wait": 8, "activity": "work" },
+        { "x": 6, "y": 6, "wait": 4, "activity": "work" }
+      ],
+      "staff": true
+    },
+    {
+      "id": "chef",
+      "name": "Chef",
+      "x": 16,
+      "y": 3,
+      "alertness": 0.75,
+      "walkSpeed": 1.5,
+      "routine": [
+        { "x": 16, "y": 3, "wait": 7, "activity": "cook" },
+        { "x": 14, "y": 2, "wait": 6, "activity": "cook" },
+        { "x": 11, "y": 6, "wait": 9, "activity": "chat" }
+      ],
+      "staff": true
+    },
+    {
+      "id": "cafe_reader",
+      "name": "Man with newspaper",
+      "x": 3,
+      "y": 7,
+      "alertness": 0.4,
+      "walkSpeed": 1.4,
+      "routine": [
+        { "x": 3, "y": 7, "wait": 30, "activity": "read" }
+      ]
+    },
+    {
+      "id": "cafe_sitter",
+      "name": "Woman with tea",
+      "x": 3,
+      "y": 10,
+      "alertness": 0.5,
+      "walkSpeed": 1.4,
+      "routine": [
+        { "x": 3, "y": 10, "wait": 25, "activity": "sit" }
+      ]
+    },
+    {
+      "id": "cafe_customer_1",
+      "name": "Customer",
+      "x": 9,
+      "y": 10,
+      "alertness": 0.5,
+      "walkSpeed": 1.7,
+      "routine": [
+        { "x": 9, "y": 10, "wait": 6, "activity": "queue" },
+        { "x": 15, "y": 9, "wait": 20, "activity": "sit" },
+        { "x": 8, "y": 12, "wait": 2, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "cafe_customer_2",
+      "name": "Customer",
+      "x": 11,
+      "y": 10,
+      "alertness": 0.45,
+      "walkSpeed": 1.6,
+      "routine": [
+        { "x": 11, "y": 10, "wait": 6, "activity": "queue" },
+        { "x": 17, "y": 11, "wait": 18, "activity": "sit" }
+      ]
+    },
+    {
+      "id": "cafe_customer_3",
+      "name": "Student",
+      "x": 10,
+      "y": 9,
+      "alertness": 0.35,
+      "walkSpeed": 1.8,
+      "routine": [
+        { "x": 10, "y": 9, "wait": 8, "activity": "queue" },
+        { "x": 6, "y": 11, "wait": 15, "activity": "sit" }
+      ]
+    },
+    {
+      "id": "street_walker_1",
+      "name": "Passer-by",
+      "x": 2,
+      "y": 15,
+      "alertness": 0.4,
+      "walkSpeed": 1.9,
+      "routine": [
+        { "x": 2, "y": 15, "wait": 1, "activity": "walk" },
+        { "x": 45, "y": 15, "wait": 1, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "street_walker_2",
+      "name": "Passer-by",
+      "x": 44,
+      "y": 16,
+      "alertness": 0.45,
+      "walkSpeed": 1.8,
+      "routine": [
+        { "x": 44, "y": 16, "wait": 2, "activity": "walk" },
+        { "x": 3, "y": 16, "wait": 2, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "street_shopper",
+      "name": "Window shopper",
+      "x": 10,
+      "y": 14,
+      "alertness": 0.5,
+      "walkSpeed": 1.5,
+      "routine": [
+        { "x": 10, "y": 14, "wait": 4, "activity": "look" },
+        { "x": 30, "y": 14, "wait": 4, "activity": "look" },
+        { "x": 18, "y": 17, "wait": 3, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "paper_seller",
+      "name": "Newspaper seller",
+      "x": 20,
+      "y": 16,
+      "alertness": 0.65,
+      "walkSpeed": 1.2,
+      "routine": [
+        { "x": 20, "y": 16, "wait": 30, "activity": "sell" }
+      ]
+    },
+    {
+      "id": "jogger",
+      "name": "Jogger",
+      "x": 3,
+      "y": 20,
+      "alertness": 0.3,
+      "walkSpeed": 3.2,
+      "routine": [
+        { "x": 3, "y": 20, "wait": 0, "activity": "jog" },
+        { "x": 44, "y": 20, "wait": 0, "activity": "jog" },
+        { "x": 44, "y": 31, "wait": 0, "activity": "jog" },
+        { "x": 3, "y": 31, "wait": 0, "activity": "jog" }
+      ]
+    },
+    {
+      "id": "bench_reader",
+      "name": "Reader on bench",
+      "x": 9,
+      "y": 23,
+      "alertness": 0.45,
+      "walkSpeed": 1.3,
+      "routine": [
+        { "x": 9, "y": 23, "wait": 40, "activity": "read" }
+      ]
+    },
+    {
+      "id": "stroller_1",
+      "name": "Stroller",
+      "x": 23,
+      "y": 19,
+      "alertness": 0.5,
+      "walkSpeed": 1.5,
+      "routine": [
+        { "x": 23, "y": 19, "wait": 2, "activity": "walk" },
+        { "x": 12, "y": 28, "wait": 3, "activity": "walk" },
+        { "x": 30, "y": 30, "wait": 3, "activity": "walk" },
+        { "x": 36, "y": 22, "wait": 2, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "stroller_2",
+      "name": "Dog walker",
+      "x": 40,
+      "y": 19,
+      "alertness": 0.5,
+      "walkSpeed": 1.4,
+      "routine": [
+        { "x": 40, "y": 19, "wait": 3, "activity": "walk" },
+        { "x": 26, "y": 27, "wait": 5, "activity": "walk" },
+        { "x": 7, "y": 24, "wait": 4, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "kiosk_vendor",
+      "name": "Kiosk vendor",
+      "x": 33,
+      "y": 9,
+      "alertness": 0.6,
+      "walkSpeed": 1.2,
+      "routine": [
+        { "x": 33, "y": 9, "wait": 30, "activity": "sell" }
+      ]
+    },
+    {
+      "id": "commuter_1",
+      "name": "Commuter",
+      "x": 33,
+      "y": 12,
+      "alertness": 0.5,
+      "walkSpeed": 1.9,
+      "routine": [
+        { "x": 33, "y": 12, "wait": 1, "activity": "walk" },
+        { "x": 36, "y": 4, "wait": 15, "activity": "wait_train" },
+        { "x": 34, "y": 15, "wait": 3, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "commuter_2",
+      "name": "Commuter",
+      "x": 41,
+      "y": 12,
+      "alertness": 0.5,
+      "walkSpeed": 1.8,
+      "routine": [
+        { "x": 41, "y": 12, "wait": 1, "activity": "walk" },
+        { "x": 42, "y": 4, "wait": 20, "activity": "wait_train" },
+        { "x": 41, "y": 16, "wait": 4, "activity": "walk" }
+      ]
+    },
+    {
+      "id": "platform_waiter_1",
+      "name": "Traveller",
+      "x": 30,
+      "y": 4,
+      "alertness": 0.45,
+      "walkSpeed": 1.4,
+      "routine": [
+        { "x": 30, "y": 4, "wait": 30, "activity": "wait_train" }
+      ]
+    },
+    {
+      "id": "platform_waiter_2",
+      "name": "Traveller",
+      "x": 44,
+      "y": 4,
+      "alertness": 0.45,
+      "walkSpeed": 1.4,
+      "routine": [
+        { "x": 44, "y": 4, "wait": 25, "activity": "wait_train" }
+      ]
+    },
+    {
+      "id": "station_guard",
+      "name": "Station guard",
+      "x": 35,
+      "y": 8,
+      "alertness": 0.9,
+      "walkSpeed": 1.5,
+      "routine": [
+        { "x": 35, "y": 8, "wait": 10, "activity": "watch" },
+        { "x": 39, "y": 8, "wait": 10, "activity": "watch" }
+      ]
+    },
+    {
+      "id": "grey_coat",
+      "name": "Man in the grey coat",
+      "x": 37,
+      "y": 1,
+      "alertness": 0.0,
+      "walkSpeed": 1.0,
+      "routine": [
+        { "x": 37, "y": 1, "wait": 60, "activity": "wait" }
+      ],
+      "contact": true
+    }
+  ]
+}

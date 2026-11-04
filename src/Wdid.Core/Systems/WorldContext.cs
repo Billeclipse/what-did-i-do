@@ -1,0 +1,94 @@
+using System.Globalization;
+using Wdid.Core.Commands;
+using Wdid.Core.Config;
+using Wdid.Core.Events;
+using Wdid.Core.Judging;
+using Wdid.Core.Map;
+using Wdid.Core.Randomness;
+using Wdid.Core.Simulation;
+using Wdid.Core.State;
+using Wdid.Judgment;
+
+namespace Wdid.Core.Systems;
+
+/// <summary>
+/// Everything a system may touch during a tick: static config and map services, the mutable state,
+/// the injected RNG and event bus, this tick's commands and the per-tick scratch frame.
+/// </summary>
+public sealed class WorldContext
+{
+    public WorldContext(GameConfig config, WorldMap map, WorldState state, IRandom random, IEventBus events)
+    {
+        Config = config;
+        Map = map;
+        State = state;
+        Random = random;
+        Events = events;
+        Sight = new LineOfSight(map);
+        Paths = new GridPathfinder(map);
+        Lookup = new LevelLookup(config.Level);
+        Judge = DreamJudge.Create(config.Norms);
+    }
+
+    public GameConfig Config { get; }
+    public BalanceConfig Balance => Config.Balance;
+    public WorldMap Map { get; }
+    public LineOfSight Sight { get; }
+    public GridPathfinder Paths { get; }
+    public LevelLookup Lookup { get; }
+    public WorldState State { get; }
+    public IRandom Random { get; }
+    public IEventBus Events { get; }
+
+    /// <summary>The dream's judge: norms as judgment rules.</summary>
+    public Judge<DreamContext> Judge { get; }
+
+    /// <summary>Seconds per tick.</summary>
+    public float Dt => Balance.Simulation.TickSeconds;
+    public long Tick => State.Tick;
+    public ActionLog Log => State.Log;
+    public IReadOnlyList<ICommand> Commands { get; internal set; } = Array.Empty<ICommand>();
+    public TickFrame Frame { get; } = new();
+
+    /// <summary>Number of ticks per continuous-behaviour sample.</summary>
+    public int SampleTicks => Math.Max(1, (int)MathF.Round(Balance.Actions.SampleSeconds / Dt));
+
+    /// <summary>The mission step currently in progress (the last one once the mission is complete).</summary>
+    public MissionStepConfig CurrentStep =>
+        Config.Mission.Steps[Math.Min(State.Mission.StepIndex, Config.Mission.Steps.Count - 1)];
+
+    /// <summary>
+    /// Records a player action in the log, queues it for norm evaluation and publishes <see cref="ActionPerformed"/>.
+    /// </summary>
+    public ActionRecord RecordPlayerAction(string actionType, IEnumerable<string>? tags = null,
+        IReadOnlyDictionary<string, string>? properties = null)
+    {
+        var p = State.Player;
+        var props = new Dictionary<string, string>(properties ?? new Dictionary<string, string>())
+        {
+            ["step"] = CurrentStep.Id,
+        };
+        var record = ActionRecord.Create(Tick, ActorIds.Player, actionType, p.ZoneId,
+            new ActionPosition(p.Position.X, p.Position.Y), tags, props);
+        Log.Append(record);
+        Frame.NewActions.Add(record);
+        Events.Publish(new ActionPerformed(Tick, record));
+        return record;
+    }
+
+    /// <summary>Records a world/system event in the log (for summaries); not judged.</summary>
+    public ActionRecord RecordWorld(string actionType, string actorId = ActorIds.World,
+        IReadOnlyDictionary<string, string>? properties = null, IEnumerable<string>? tags = null)
+    {
+        var record = ActionRecord.Create(Tick, actorId, actionType, State.Player.ZoneId,
+            new ActionPosition(State.Player.Position.X, State.Player.Position.Y), tags, properties);
+        Log.Append(record);
+        return record;
+    }
+
+    /// <summary>Invariant number formatting for action properties.</summary>
+    public static string Num(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+
+    /// <summary>The NPC state with this id.</summary>
+    public NpcState Npc(string id) => State.Npcs.First(n => n.Id == id);
+}

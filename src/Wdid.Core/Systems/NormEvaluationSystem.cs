@@ -14,15 +14,18 @@ public sealed class NormEvaluationSystem : IWorldSystem
     /// <inheritdoc />
     public void Update(WorldContext ctx)
     {
-        foreach (var action in ctx.Frame.NewActions)
-        {
-            var context = DreamJudge.ContextFor(action, ctx.Config, ctx.CurrentStep, ctx.Lookup.NameOf);
-            var report = ctx.Judge.Evaluate(action, ctx.Log, context);
-            foreach (var result in report.Results) Commit(ctx, action, result);
-        }
+        foreach (var action in ctx.Frame.NewActions.ToArray()) Judge(ctx, action);
     }
 
-    private static void Commit(WorldContext ctx, ActionRecord action, JudgmentResult result)
+    /// <summary>Judges one action now and returns (and commits) the resulting anomalies.</summary>
+    public static IReadOnlyList<Anomaly> Judge(WorldContext ctx, ActionRecord action)
+    {
+        var context = DreamJudge.ContextFor(action, ctx.Config, ctx.CurrentStep, ctx.Lookup.NameOf);
+        var report = ctx.Judge.Evaluate(action, ctx.Log, context);
+        return report.Results.Select(r => Commit(ctx, action, r)).ToList();
+    }
+
+    private static Anomaly Commit(WorldContext ctx, ActionRecord action, JudgmentResult result)
     {
         var loudness = double.TryParse(result.Get(NormRule.LoudnessKey), System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture, out var l) ? l : 0;
@@ -38,5 +41,6 @@ public sealed class NormEvaluationSystem : IWorldSystem
             ["action"] = action.ActionType,
         });
         ctx.Events.Publish(new AnomalyCommitted(ctx.Tick, anomaly));
+        return anomaly;
     }
 }

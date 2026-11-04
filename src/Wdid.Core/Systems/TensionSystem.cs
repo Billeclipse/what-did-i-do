@@ -15,6 +15,7 @@ public sealed class TensionSystem : IWorldSystem
         var dream = ctx.State.Dream;
         dream.AttackPressure = MathF.Max(0, dream.AttackPressure - (cfg.PressureDecayPerSecond * ctx.Dt));
         dream.Tension = Compute(ctx);
+        if (dream.Tension >= cfg.CollapseAt) DreamCollapse.Apply(ctx);
     }
 
     /// <summary>Tension for the current state (pure).</summary>

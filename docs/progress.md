@@ -5,8 +5,8 @@
 | M1 – Scaffold | ✅ done |
 | M2 – World & judgment foundation | ✅ done |
 | M3 – Norms, perception & suspicion | ✅ done |
-| M4 – NPC hostility & hiding | ⏳ next |
-| M5 – Calm-down mini-games | — |
+| M4 – NPC hostility & hiding | ✅ done |
+| M5 – Calm-down mini-games | ⏳ next |
 | M6 – Godot presentation | — |
 | M7 – Balance & polish | — |
 
@@ -40,4 +40,12 @@ Known issues: none.
 - Tests: context matters (run in café step 1 vs train step 4), silent anomaly behind a wall = no suspicion, loud one is heard,
   alertness scaling, hidden player unseen, decay delay, gossip visibility, tension formula, norm reasons/weights/tags.
 
-Next: NPC state machine with hysteresis, chase/attack/push-back, dream collapse + respawn, hiding, searching.
+## M4 – NPC hostility & hiding
+- Full state machine with hysteresis + minimum dwell; behaviours: routine, stare (Uneasy), follow at a distance (Suspicious),
+  chase + push-back attacks (Hostile), search last known position and nearby hiding spots (Searching), back to routine (Calming).
+- Hostile episodes, dream collapse + respawn at the step checkpoint, hiding spots (refused while a hostile NPC watches),
+  being seen hiding is judged, searching NPCs can find and flush out the player.
+- Tests: transitions in order, config thresholds, hysteresis band, no flicker, dwell time, hostile → searching → calming → friendly,
+  hidden player unseen, hide refusal, attack push-back + pressure, searching finds/doesn't find, collapse + respawn.
+
+Next: mini-game interface + registry, Breathe/Totem/Kick, calming effects, no-penalty-on-failure guarantee.

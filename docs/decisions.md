@@ -49,3 +49,22 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Dream Tension** = average suspicion × 40 + max suspicion × 30 + 6 per hostile NPC + attack pressure (decays 0.8/s), clamped to 0..100.
   *A pure average would ignore one furious NPC among 21 calm ones; a pure max would ignore a town-wide mood. Both terms are tunable.*
 - **Mission contacts** (`contact: true`, the man in the grey coat) never gain suspicion and are excluded from Tension.
+
+## 2026-11-04 — M4 hostility & hiding
+- **State machine as a pure function** (`NpcStateMachine.Next`), one transition per tick, minimum time in state (`minStateSeconds`),
+  enter/exit threshold pairs. Falling states: Suspicious → Uneasy → Calming → Friendly; Hostile → Searching (lost sight for
+  `loseSightSeconds`, or suspicion below `searchingExit`) → Calming. Searching → Hostile again if it sees the player while still suspicious.
+- **A hostile episode** lasts from the first NPC turning Hostile until no NPC is Hostile *or* Searching. *A chaser re-spotting the
+  player must not inflate "how many times you turned the dream hostile".*
+- **Attack** = contact within `attackRange`: push-back (knock-back velocity for 0.2 s, collision-checked), `attackPressure` added to
+  Tension, per-NPC cooldown. No health/death.
+- **Dream collapse** (Tension ≥ 100): player back to the step checkpoint with the step-start inventory (items taken since then go back
+  to their spots), every NPC Friendly with 0 suspicion, Tension and pressure 0. Mission progress is kept.
+- **Hiding:** H toggles. Refused if no spot within `hideRange` or any *hostile* NPC currently sees the player. The act of hiding is
+  judged while the player is still visible (a bush in front of people is strange, a restroom is not); anyone who saw it knows
+  exactly which spot to search. While hidden the player can't move or act (except leaving and mini-game input).
+- **Searching:** go to the last known position, then queue hiding spots within `searchRadius` (nearest first, each kept with
+  chance alertness × `searchCheckChance`, rolled once through the world RNG), walk to each and inspect for `inspectSeconds`.
+  Finding the player forces them out and makes the finder Hostile. With nothing left to check the NPC stands and looks around
+  until its suspicion fades.
+- **Pursuers may enter restricted zones**; routine customers still avoid them.

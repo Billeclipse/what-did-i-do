@@ -45,7 +45,8 @@ public sealed class SuspicionSystem : IWorldSystem
         return seen >= heard ? (seen, false) : (heard, true);
     }
 
-    private static void Perceive(WorldContext ctx, Anomaly anomaly)
+    /// <summary>Lets every NPC perceive one anomaly (adds suspicion, records and publishes who noticed).</summary>
+    public static void Perceive(WorldContext ctx, Anomaly anomaly)
     {
         var gain = ctx.Balance.Suspicion.Gain;
         foreach (var npc in ctx.State.Npcs)

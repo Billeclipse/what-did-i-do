@@ -7,7 +7,7 @@ public sealed class DreamState
     public float Tension { get; set; }
     public float AttackPressure { get; set; }
 
-    /// <summary>True while at least one Projection is hostile.</summary>
+    /// <summary>True during a hostile episode: from the first Projection turning hostile until none is hostile or searching.</summary>
     public bool IsHostile { get; set; }
     public int HostileEpisodes { get; set; }
     public int Collapses { get; set; }

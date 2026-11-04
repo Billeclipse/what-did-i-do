@@ -1,4 +1,4 @@
 namespace Wdid.Core.Events;
 
-/// <summary>The last hostile Projection stopped being hostile.</summary>
+/// <summary>The hostile episode ended: no Projection is hostile or searching any more.</summary>
 public sealed record DreamCalmed(long Tick) : IWorldEvent;

@@ -64,6 +64,7 @@ public sealed class World
         new SuspicionSystem(),
         new NpcBehaviourSystem(),
         new TensionSystem(),
+        new HidingSystem(),
         new MissionSystem(),
     };
 

@@ -1,0 +1,87 @@
+using Wdid.Core.Events;
+using Wdid.Core.Geometry;
+using Wdid.Core.Simulation;
+using Wdid.Core.State;
+
+namespace Wdid.Core.Systems;
+
+/// <summary>
+/// Enters/leaves hiding spots on request. Hiding is refused when no spot is in reach or a hostile NPC is watching.
+/// Diving into a bush in front of people is itself judged (it happens before the player disappears from view).
+/// </summary>
+public sealed class HidingSystem : IWorldSystem
+{
+    /// <inheritdoc />
+    public void Update(WorldContext ctx)
+    {
+        if (!ctx.Frame.HideRequested) return;
+        var player = ctx.State.Player;
+        if (player.Hidden) Leave(ctx, forced: false);
+        else TryHide(ctx, player);
+    }
+
+    /// <summary>A searching NPC found the player: they are pushed out of the spot.</summary>
+    public static void ForceOut(WorldContext ctx, string spotId)
+    {
+        if (ctx.State.Player.Hidden && ctx.State.Player.HidingSpotId == spotId) Leave(ctx, forced: true);
+    }
+
+    private static void TryHide(WorldContext ctx, PlayerState player)
+    {
+        var spot = ctx.Config.Level.HidingSpots
+            .Select(s => (Spot: s, Distance: Vec2.Distance(new GridPos(s.X, s.Y).Center, player.Position)))
+            .Where(x => x.Distance <= ctx.Balance.Hiding.HideRange)
+            .OrderBy(x => x.Distance)
+            .Select(x => x.Spot)
+            .FirstOrDefault();
+        if (spot is null)
+        {
+            ctx.Events.Publish(new HideRefused(ctx.Tick, "There is nowhere to hide here."));
+            return;
+        }
+
+        if (ctx.State.Npcs.Any(n => n.Mood == NpcMood.Hostile && n.SeesPlayer))
+        {
+            ctx.Events.Publish(new HideRefused(ctx.Tick, "They are watching you — break line of sight first!"));
+            return;
+        }
+
+        // Judge the act of hiding while the player is still visible: whoever sees it, notices it.
+        var record = ctx.RecordPlayerAction(ActionTypes.Hide, properties: new Dictionary<string, string>
+        {
+            ["target"] = spot.Id, ["targetName"] = spot.Kind.Replace('_', ' '), ["hideAnomaly"] = WorldContext.Num(spot.HideAnomaly),
+        });
+        foreach (var anomaly in NormEvaluationSystem.Judge(ctx, record)) SuspicionSystem.Perceive(ctx, anomaly);
+
+        player.Hidden = true;
+        player.HidingSpotId = spot.Id;
+        player.Position = new GridPos(spot.X, spot.Y).Center;
+        player.AutoPath = null;
+        player.MoveIntent = Vec2.Zero;
+        player.JumpRemaining = 0;
+        player.KnockbackRemaining = 0;
+        player.Elevated = false;
+        player.Velocity = Vec2.Zero;
+        foreach (var npc in ctx.State.Npcs.Where(n => ctx.Frame.SightOfPlayer.GetValueOrDefault(n.Id) > 0))
+            npc.LastKnownPlayerPosition = player.Position; // anyone watching knows exactly where you went
+        ctx.State.MiniGames.SessionSuccesses = 0;
+        ctx.State.MiniGames.Cooldown = ctx.Balance.Calming.StartDelaySeconds;
+        ctx.Events.Publish(new PlayerHidden(ctx.Tick, spot.Id));
+    }
+
+    private static void Leave(WorldContext ctx, bool forced)
+    {
+        var player = ctx.State.Player;
+        var spotId = player.HidingSpotId ?? "";
+        player.Hidden = false;
+        player.HidingSpotId = null;
+        ctx.State.MiniGames.SessionSuccesses = 0;
+        ctx.State.MiniGames.ActiveGameId = null;
+        ctx.State.MiniGames.ActiveGameState = null;
+        ctx.RecordWorld(ActionTypes.Unhide, ActorIds.Player, new Dictionary<string, string>
+        {
+            ["spot"] = spotId, ["forced"] = forced ? "true" : "false",
+        });
+        ctx.Events.Publish(new PlayerLeftHiding(ctx.Tick, spotId, forced));
+    }
+}

@@ -20,6 +20,7 @@ public sealed class SuspicionSystem : IWorldSystem
         var cfg = ctx.Balance.Suspicion;
         foreach (var npc in ctx.State.Npcs) npc.QuietSeconds += ctx.Dt;
         foreach (var anomaly in ctx.Frame.Anomalies) Perceive(ctx, anomaly);
+        ctx.Frame.AnomaliesPerceived = true;
         Gossip(ctx);
         foreach (var npc in ctx.State.Npcs)
         {

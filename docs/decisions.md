@@ -196,3 +196,23 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **The autopilot stops beside a goal only if someone stands *still* on it** (someone just walking through no longer ends the move).
 - **Scripts use `enterHiding` / `leaveHiding`** (only act if needed) instead of the `hide` toggle, so one refused hide can no longer
   invert every later hide step of a script.
+
+## 2026-11-04 — Review fixes, group B: mission safety
+- **Checkpoint tile per mission step** (`checkpointX/Y` in the mission JSON, required) instead of "wherever the player stood when the
+  step began". The validator requires it to be walkable, reachable and outside restricted zones, so a collapse can never respawn the
+  player in the staff-only kitchen (or on a table, in a doorway…). The inventory snapshot is still taken at step start.
+- **Actions are judged where they are recorded.** Before the norm pass they are queued for it; after it, `RecordPlayerAction` judges
+  them immediately, and after the perception pass also lets NPCs perceive them immediately (`TickFrame.NormsEvaluated /
+  AnomaliesPerceived`). The hand-over (recorded by the mission system) and hiding are therefore judged live exactly as a replay
+  judges them; hiding no longer needs its own special case. *Carrying unjudged actions to the next tick was the alternative, but
+  the player may have moved by then and the pending list would have to be saved with the world.*
+- **Objective registry** (`Missions/ObjectiveRegistry`, like `MiniGameRegistry`): each objective type implements
+  `Validate / OnStart / Tick / IsMet / PriorityInteractionTarget`. The mission system, the interact priority and the validator no longer
+  switch on type names; the train schedule lives in `CatchTrainObjective`. Tests register a `NeverObjective` through the same API.
+- **Validator now also checks:** per-objective required fields and value ranges, item ids (level items or items handed out by props),
+  that give_item targets a `contact`, that interact targets exist and are interactable, reachability from the player start
+  (walking only — objective targets, items, props with an interaction, hiding spots, zones, checkpoints), that every `normWeights` key
+  is a real norm (steps and zones), the threshold/hysteresis order (friendlyBelow < uneasyExit < uneasyEnter < suspiciousEnter <
+  hostileEnter, uneasyExit < suspiciousExit < suspiciousEnter, friendlyBelow < searchingExit < hostileEnter), and duplicate step ids.
+- **`JsonUnmappedMemberHandling.Disallow`** for all JSON (config, scripts, saves): a misspelt key fails at load with the file name
+  instead of silently falling back to a default.

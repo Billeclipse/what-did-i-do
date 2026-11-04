@@ -3,6 +3,7 @@ using Wdid.Core.Config;
 using Wdid.Core.Events;
 using Wdid.Core.Map;
 using Wdid.Core.MiniGames;
+using Wdid.Core.Missions;
 using Wdid.Core.Randomness;
 using Wdid.Core.State;
 using Wdid.Core.Systems;
@@ -21,7 +22,8 @@ public sealed class World
     private readonly IReadOnlyList<IWorldSystem> _systems;
 
     /// <summary>Wraps an existing state (new or loaded). The RNG continues from <see cref="WorldState.RngState"/>.</summary>
-    public World(GameConfig config, WorldState state, IRandom random, IEventBus events, MiniGameRegistry? registry = null)
+    public World(GameConfig config, WorldState state, IRandom random, IEventBus events, MiniGameRegistry? registry = null,
+        ObjectiveRegistry? objectives = null)
     {
         Config = config;
         State = state;
@@ -29,7 +31,7 @@ public sealed class World
         _random = random;
         _random.Restore(state.RngState);
         Map = new WorldMap(config.Level);
-        Context = new WorldContext(config, Map, state, random, events);
+        Context = new WorldContext(config, Map, state, random, events, objectives ?? ObjectiveRegistry.CreateDefault());
         MiniGames = new MiniGameSystem(registry ?? MiniGameRegistry.CreateDefault(config.Balance.MiniGames));
         _systems = DefaultSystems(MiniGames);
         events.Subscribe(_tickEvents.Add);
@@ -59,8 +61,12 @@ public sealed class World
     public double TimeSeconds => State.TimeSeconds(TickSeconds);
 
     /// <summary>Creates a fresh run of the configured level.</summary>
-    public static World CreateNew(GameConfig config, ulong seed, IEventBus? events = null) =>
-        new(config, WorldStateFactory.Create(config, seed), new SplitMix64Random(seed), events ?? new EventBus());
+    public static World CreateNew(GameConfig config, ulong seed, IEventBus? events = null, ObjectiveRegistry? objectives = null)
+    {
+        objectives ??= ObjectiveRegistry.CreateDefault();
+        return new World(config, WorldStateFactory.Create(config, seed, objectives), new SplitMix64Random(seed), events ?? new EventBus(),
+            objectives: objectives);
+    }
 
     /// <summary>The system pipeline, in the order defined by the plan (§3.2).</summary>
     public static IReadOnlyList<IWorldSystem> DefaultSystems(MiniGameSystem miniGames) => new IWorldSystem[]

@@ -9,7 +9,7 @@ namespace Wdid.Core.Config;
 /// </summary>
 public static class WdidJson
 {
-    /// <summary>Creates options: camelCase, comments and trailing commas allowed, enums as strings.</summary>
+    /// <summary>Creates options: camelCase, comments and trailing commas allowed, enums as strings, unknown keys rejected.</summary>
     public static JsonSerializerOptions CreateOptions(bool indented = false)
     {
         var options = new JsonSerializerOptions
@@ -20,6 +20,8 @@ public static class WdidJson
             AllowTrailingCommas = true,
             WriteIndented = indented,
             NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+            // A misspelt key in a data file must fail loudly instead of silently using a default.
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         };
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
         options.MakeReadOnly(populateMissingResolver: true);

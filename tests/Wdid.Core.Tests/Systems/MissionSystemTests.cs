@@ -48,14 +48,24 @@ public sealed class MissionSystemTests
     }
 
     [Fact]
-    public void CheckpointMovesToWherePlayerStartedTheStep()
+    public void EachStepUsesItsConfiguredCheckpoint_AndRemembersTheInventory()
     {
         var (world, _) = TestWorlds.Create(TestWorlds.DefaultConfig);
 
         TeleportAndInteract(world, 9.5f, 9.5f);
 
-        world.State.Mission.Checkpoint.Should().Be(new Vec2(9.5f, 9.5f));
+        var step = world.Config.Mission.Steps[1];
+        world.State.Mission.Checkpoint.Should().Be(new GridPos(step.CheckpointX, step.CheckpointY).Center);
         world.State.Mission.CheckpointInventory.Should().Contain("coffee");
+    }
+
+    [Fact]
+    public void Checkpoints_AreNeverInsideTheKitchen()
+    {
+        var map = new Wdid.Core.Map.WorldMap(TestWorlds.DefaultConfig.Level);
+        foreach (var step in TestWorlds.DefaultConfig.Mission.Steps)
+            map.ZoneHasTag(map.TileAt(new GridPos(step.CheckpointX, step.CheckpointY)).ZoneId, WellKnownTags.Restricted)
+                .Should().BeFalse(step.Id);
     }
 
     [Fact]

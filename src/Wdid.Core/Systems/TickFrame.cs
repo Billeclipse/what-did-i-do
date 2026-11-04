@@ -9,6 +9,12 @@ namespace Wdid.Core.Systems;
 /// </summary>
 public sealed class TickFrame
 {
+    /// <summary>The norm pass has run: actions recorded from now on are judged the moment they are recorded.</summary>
+    public bool NormsEvaluated { get; set; }
+
+    /// <summary>The perception-of-anomalies pass has run: later anomalies are perceived the moment they are judged.</summary>
+    public bool AnomaliesPerceived { get; set; }
+
     /// <summary>Player actions recorded this tick, waiting to be judged.</summary>
     public List<ActionRecord> NewActions { get; } = new();
 
@@ -30,6 +36,8 @@ public sealed class TickFrame
     public void Clear()
     {
         NewActions.Clear();
+        NormsEvaluated = false;
+        AnomaliesPerceived = false;
         SightOfPlayer.Clear();
         Anomalies.Clear();
         Interactions.Clear();

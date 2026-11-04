@@ -1,3 +1,8 @@
+using Wdid.Core.Geometry;
+using Wdid.Core.Map;
+using Wdid.Core.Missions;
+using Wdid.Core.Simulation;
+
 namespace Wdid.Core.Config;
 
 /// <summary>
@@ -7,16 +12,95 @@ namespace Wdid.Core.Config;
 public static class ConfigValidator
 {
     /// <summary>Returns a list of human-readable problems (empty = valid).</summary>
-    public static IReadOnlyList<string> Validate(GameConfig config)
+    public static IReadOnlyList<string> Validate(GameConfig config, ObjectiveRegistry? objectives = null)
     {
+        objectives ??= ObjectiveRegistry.CreateDefault();
         var errors = new List<string>();
+        ValidateBalance(config.Balance, errors);
+        ValidateNorms(config, errors);
         ValidateLevel(config.Level, errors);
-        ValidateMission(config, errors);
-        if (config.Balance.Simulation.TickSeconds <= 0) errors.Add("balance: simulation.tickSeconds must be > 0.");
+        if (errors.Count > 0) return errors; // the checks below need a well-formed map
+
+        var reachable = Reachability(config.Level, out var width, out var height);
+        var validation = new ObjectiveValidation(config, reachable, width, height);
+        ValidateReachability(config, validation, errors);
+        ValidateMission(config, objectives, validation, errors);
+        return errors;
+    }
+
+    private static void ValidateBalance(BalanceConfig b, List<string> errors)
+    {
+        if (b.Simulation.TickSeconds <= 0) errors.Add("balance: simulation.tickSeconds must be > 0.");
+        var s = b.States;
+        void Order(string what, params (string Name, float Value)[] ascending)
+        {
+            for (var i = 1; i < ascending.Length; i++)
+                if (!(ascending[i - 1].Value < ascending[i].Value))
+                    errors.Add($"balance: states.{ascending[i - 1].Name} ({ascending[i - 1].Value}) must be below states.{ascending[i].Name} ({ascending[i].Value}) — {what}.");
+        }
+
+        Order("thresholds must rise Friendly → Uneasy → Suspicious → Hostile",
+            ("friendlyBelow", s.FriendlyBelow), ("uneasyExit", s.UneasyExit), ("uneasyEnter", s.UneasyEnter),
+            ("suspiciousEnter", s.SuspiciousEnter), ("hostileEnter", s.HostileEnter));
+        Order("hysteresis: leaving Suspicious must land in the Uneasy band",
+            ("uneasyExit", s.UneasyExit), ("suspiciousExit", s.SuspiciousExit), ("suspiciousEnter", s.SuspiciousEnter));
+        Order("searchers must calm down below the hostile threshold",
+            ("friendlyBelow", s.FriendlyBelow), ("searchingExit", s.SearchingExit), ("hostileEnter", s.HostileEnter));
+        if (s.HostileEnter > 1) errors.Add("balance: states.hostileEnter must be ≤ 1 (suspicion is 0..1).");
+        if (s.MinStateSeconds < 0) errors.Add("balance: states.minStateSeconds must be ≥ 0.");
+    }
+
+    private static void ValidateNorms(GameConfig config, List<string> errors)
+    {
         var normIds = new HashSet<string>();
         foreach (var norm in config.Norms.Norms)
             if (!normIds.Add(norm.Id)) errors.Add($"norms: duplicate norm id '{norm.Id}'.");
-        return errors;
+        foreach (var zone in config.Level.Zones)
+            foreach (var key in zone.NormWeights.Keys.Where(k => !normIds.Contains(k)))
+                errors.Add($"level: zone '{zone.Id}' weights unknown norm '{key}'.");
+        foreach (var step in config.Mission.Steps)
+            foreach (var key in step.NormWeights.Keys.Where(k => !normIds.Contains(k)))
+                errors.Add($"mission: step '{step.Id}' weights unknown norm '{key}'.");
+    }
+
+    /// <summary>Tiles the player can walk to from the start (8 directions, no corner cutting — like the A* planner).</summary>
+    private static bool[] Reachability(LevelConfig level, out int width, out int height)
+    {
+        var map = new WorldMap(level);
+        width = map.Width;
+        height = map.Height;
+        var reachable = new bool[width * height];
+        var queue = new Queue<GridPos>();
+        var start = new GridPos(level.PlayerStartX, level.PlayerStartY);
+        reachable[(start.Y * width) + start.X] = true;
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            for (var dy = -1; dy <= 1; dy++)
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                var n = new GridPos(p.X + dx, p.Y + dy);
+                if (!map.IsWalkable(n) || reachable[(n.Y * width) + n.X]) continue;
+                if (dx != 0 && dy != 0 && (!map.IsWalkable(new GridPos(p.X + dx, p.Y)) || !map.IsWalkable(new GridPos(p.X, p.Y + dy)))) continue;
+                reachable[(n.Y * width) + n.X] = true;
+                queue.Enqueue(n);
+            }
+        }
+
+        return reachable;
+    }
+
+    private static void ValidateReachability(GameConfig config, ObjectiveValidation v, List<string> errors)
+    {
+        var range = config.Balance.Player.InteractRange;
+        foreach (var spot in config.Level.HidingSpots.Where(s => !v.IsReachable(new GridPos(s.X, s.Y))))
+            errors.Add($"level: hiding spot '{spot.Id}' cannot be reached from the player start.");
+        foreach (var item in config.Level.Items.Where(i => !v.CanGetWithin(i.X, i.Y, range)))
+            errors.Add($"level: item '{item.Id}' cannot be reached from the player start.");
+        foreach (var prop in config.Level.Props.Where(p => p.Interaction is not null && !v.CanGetWithin(p.X, p.Y, range)))
+            errors.Add($"level: prop '{prop.Id}' cannot be reached from the player start.");
     }
 
     private static void ValidateLevel(LevelConfig level, List<string> errors)
@@ -75,18 +159,29 @@ public static class ConfigValidator
         }
     }
 
-    private static void ValidateMission(GameConfig config, List<string> errors)
+    private static void ValidateMission(GameConfig config, ObjectiveRegistry objectives, ObjectiveValidation v, List<string> errors)
     {
         if (config.Mission.Steps.Count == 0) errors.Add("mission: no steps.");
-        var known = config.Level.Npcs.Select(n => n.Id).Concat(config.Level.Props.Select(p => p.Id)).ToHashSet();
-        var zones = config.Level.Zones.Select(z => z.Id).ToHashSet();
-        var validTypes = new HashSet<string> { "interact", "hold_item", "reach_zone", "catch_train", "give_item" };
+        var stepIds = new HashSet<string>();
+        var map = new WorldMap(config.Level);
         foreach (var step in config.Mission.Steps)
         {
-            var o = step.Objective;
-            if (!validTypes.Contains(o.Type)) errors.Add($"mission: step '{step.Id}' has unknown objective type '{o.Type}'.");
-            if (o.Target is not null && !known.Contains(o.Target)) errors.Add($"mission: step '{step.Id}' targets unknown '{o.Target}'.");
-            if (o.Zone is not null && !zones.Contains(o.Zone)) errors.Add($"mission: step '{step.Id}' uses unknown zone '{o.Zone}'.");
+            v.StepId = step.Id;
+            if (!stepIds.Add(step.Id)) errors.Add($"mission: duplicate step id '{step.Id}'.");
+
+            var checkpoint = new GridPos(step.CheckpointX, step.CheckpointY);
+            if (!map.IsWalkable(checkpoint)) errors.Add(v.Error($"checkpoint ({checkpoint.X},{checkpoint.Y}) is not walkable."));
+            else if (map.ZoneHasTag(map.TileAt(checkpoint).ZoneId, WellKnownTags.Restricted))
+                errors.Add(v.Error($"checkpoint ({checkpoint.X},{checkpoint.Y}) is in a restricted zone."));
+            else if (!v.IsReachable(checkpoint)) errors.Add(v.Error($"checkpoint ({checkpoint.X},{checkpoint.Y}) cannot be reached."));
+
+            if (!objectives.TryGet(step.Objective.Type, out var objective))
+            {
+                errors.Add(v.Error($"has unknown objective type '{step.Objective.Type}' (known: {string.Join(", ", objectives.Types)})."));
+                continue;
+            }
+
+            errors.AddRange(objective.Validate(step.Objective, v));
         }
     }
 }

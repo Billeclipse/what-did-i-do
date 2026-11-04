@@ -75,8 +75,8 @@ public sealed class InputSystem : IWorldSystem
         var range = ctx.Balance.Player.InteractRange;
         var step = ctx.CurrentStep.Objective;
 
-        // 1. Mission hand-over target first, so a crowd around the contact never steals the interaction.
-        if (step.Type == "give_item" && step.Target is { } contactId &&
+        // 1. The current objective's priority target (the hand-over contact) first, so a crowd never steals the interaction.
+        if (ctx.Objectives.Get(step.Type).PriorityInteractionTarget(step) is { } contactId &&
             ctx.State.Npcs.FirstOrDefault(n => n.Id == contactId) is { } contact &&
             Vec2.Distance(contact.Position, player.Position) <= range)
         {

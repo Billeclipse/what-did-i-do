@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Missions;
 using Wdid.Core.Simulation;
 
 namespace Wdid.Core.Tests.Support;
@@ -50,16 +51,26 @@ public static class TestWorlds
         {
             Balance = balance is null ? DefaultConfig.Balance : balance(DefaultConfig.Balance),
             Norms = DefaultConfig.Norms,
-            Mission = mission ?? SingleStepMission(),
+            Mission = mission ?? SingleStepMission(startX, startY),
             Level = level,
         };
-        var errors = ConfigValidator.Validate(config);
+        var errors = ConfigValidator.Validate(config, Objectives);
         if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
         return config;
     }
 
-    /// <summary>A mission with one step that never completes (interact with a non-existent target is not allowed, so use hold_item).</summary>
-    public static MissionConfig SingleStepMission(IReadOnlyDictionary<string, double>? weights = null) => new()
+    /// <summary>The default objectives plus the test-only <see cref="NeverObjective"/>.</summary>
+    public static ObjectiveRegistry Objectives { get; } = CreateObjectives();
+
+    private static ObjectiveRegistry CreateObjectives()
+    {
+        var registry = ObjectiveRegistry.CreateDefault();
+        registry.Register(new NeverObjective());
+        return registry;
+    }
+
+    /// <summary>A mission with one step that never completes (so tests can run any length on a small map).</summary>
+    public static MissionConfig SingleStepMission(int checkpointX, int checkpointY, IReadOnlyDictionary<string, double>? weights = null) => new()
     {
         Id = "test", Name = "Test",
         Steps = new[]
@@ -67,7 +78,8 @@ public static class TestWorlds
             new MissionStepConfig
             {
                 Id = "test_step", Text = "Test",
-                Objective = new ObjectiveConfig { Type = "hold_item", Item = "nothing" },
+                Objective = new ObjectiveConfig { Type = NeverObjective.TypeId },
+                CheckpointX = checkpointX, CheckpointY = checkpointY,
                 NormWeights = weights ?? new Dictionary<string, double>(),
             },
         },
@@ -87,6 +99,6 @@ public static class TestWorlds
         var bus = new EventBus();
         var events = new List<IWorldEvent>();
         bus.Subscribe(events.Add);
-        return (World.CreateNew(config, seed, bus), events);
+        return (World.CreateNew(config, seed, bus, Objectives), events);
     }
 }

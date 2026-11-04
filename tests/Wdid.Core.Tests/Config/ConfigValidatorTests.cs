@@ -1,0 +1,145 @@
+using Wdid.Core.Config;
+using Wdid.Core.Missions;
+using Wdid.Core.Tests.Support;
+
+namespace Wdid.Core.Tests.Config;
+
+public sealed class ConfigValidatorTests
+{
+    private static readonly GameConfig Good = TestWorlds.DefaultConfig;
+
+    private static GameConfig WithStep(int index, Func<MissionStepConfig, MissionStepConfig> change)
+    {
+        var steps = Good.Mission.Steps.ToList();
+        steps[index] = change(steps[index]);
+        return Good with { Mission = Good.Mission with { Steps = steps } };
+    }
+
+    private static GameConfig WithObjective(int index, Func<ObjectiveConfig, ObjectiveConfig> change) =>
+        WithStep(index, s => s with { Objective = change(s.Objective) });
+
+    private static IReadOnlyList<string> Errors(GameConfig config) => ConfigValidator.Validate(config);
+
+    [Fact]
+    public void DefaultData_IsValid() => Errors(Good).Should().BeEmpty();
+
+    [Theory]
+    [InlineData(0, "target")]  // interact
+    [InlineData(1, "item")]    // hold_item
+    [InlineData(2, "zone")]    // reach_zone
+    [InlineData(3, "zone")]    // catch_train
+    [InlineData(4, "item")]    // give_item
+    public void MissingRequiredObjectiveFields_AreReported(int step, string field)
+    {
+        var config = WithObjective(step, o => o with { Target = field == "target" ? null : o.Target, Item = field == "item" ? null : o.Item,
+            Zone = field == "zone" ? null : o.Zone });
+
+        Errors(config).Should().Contain(e => e.Contains($"needs objective.{field}"));
+    }
+
+    [Fact]
+    public void CatchTrain_NeedsPositiveTimings()
+    {
+        var config = WithObjective(3, o => o with { TrainWaitSeconds = 0, NextTrainSeconds = -1 });
+
+        Errors(config).Should().Contain(e => e.Contains("trainWaitSeconds")).And.Contain(e => e.Contains("nextTrainSeconds"));
+    }
+
+    [Fact]
+    public void UnknownItems_AreReported_ButItemsHandedOutByPropsAreKnown()
+    {
+        Errors(WithObjective(1, o => o with { Item = "golden_goose" })).Should().Contain(e => e.Contains("unknown item 'golden_goose'"));
+        Errors(WithObjective(1, o => o with { Item = "coffee" })).Should().BeEmpty("the counter hands out coffee");
+    }
+
+    [Fact]
+    public void GiveItem_TargetMustBeAContact()
+    {
+        Errors(WithObjective(4, o => o with { Target = "barista" })).Should().Contain(e => e.Contains("not a contact"));
+        Errors(WithObjective(4, o => o with { Target = "nobody" })).Should().Contain(e => e.Contains("unknown NPC 'nobody'"));
+    }
+
+    [Fact]
+    public void Interact_TargetMustExistAndBeInteractable()
+    {
+        Errors(WithObjective(0, o => o with { Target = "lamp_west" })).Should().Contain(e => e.Contains("has no interaction"));
+        Errors(WithObjective(0, o => o with { Target = "ghost" })).Should().Contain(e => e.Contains("unknown 'ghost'"));
+    }
+
+    [Fact]
+    public void UnknownObjectiveType_IsReported()
+    {
+        Errors(WithObjective(0, o => o with { Type = "dance" })).Should().Contain(e => e.Contains("unknown objective type 'dance'"));
+    }
+
+    [Fact]
+    public void Checkpoints_MustBeWalkable_Reachable_AndNotRestricted()
+    {
+        Errors(WithStep(0, s => s with { CheckpointX = 0, CheckpointY = 0 })).Should().Contain(e => e.Contains("not walkable"));
+        Errors(WithStep(0, s => s with { CheckpointX = 16, CheckpointY = 3 })).Should().Contain(e => e.Contains("restricted zone"));
+    }
+
+    [Fact]
+    public void DuplicateStepIds_AreReported()
+    {
+        Errors(WithStep(1, s => s with { Id = "order_coffee" })).Should().Contain(e => e.Contains("duplicate step id 'order_coffee'"));
+    }
+
+    [Fact]
+    public void NormWeightKeys_MustBeRealNorms()
+    {
+        Errors(WithStep(0, s => s with { NormWeights = new Dictionary<string, double> { ["pase"] = 1 } }))
+            .Should().Contain(e => e.Contains("unknown norm 'pase'"));
+        var zones = Good.Level.Zones.Select(z => z.Id == "park" ? z with { NormWeights = new Dictionary<string, double> { ["joy"] = 2 } } : z).ToList();
+        Errors(Good with { Level = Good.Level with { Zones = zones } }).Should().Contain(e => e.Contains("zone 'park' weights unknown norm 'joy'"));
+    }
+
+    [Fact]
+    public void Thresholds_MustBeOrderedWithHysteresis()
+    {
+        var states = Good.Balance.States;
+        GameConfig With(NpcStateConfig s) => Good with { Balance = Good.Balance with { States = s } };
+
+        Errors(With(states with { UneasyExit = states.UneasyEnter + 0.01f })).Should().Contain(e => e.Contains("uneasyExit"));
+        Errors(With(states with { SuspiciousExit = states.SuspiciousEnter })).Should().Contain(e => e.Contains("suspiciousExit"));
+        Errors(With(states with { HostileEnter = states.SuspiciousEnter - 0.01f })).Should().Contain(e => e.Contains("hostileEnter"));
+        Errors(With(states with { SearchingExit = states.HostileEnter + 0.1f })).Should().Contain(e => e.Contains("searchingExit"));
+    }
+
+    [Fact]
+    public void UnreachableHidingSpotsItemsAndTargets_AreReported()
+    {
+        var walledIn = new[] { "#########", "#...#...#", "#...#...#", "#########" };
+        var level = TestWorlds.Custom(walledIn, 1, 1).Level with
+        {
+            HidingSpots = new[] { new HidingSpotConfig { Id = "far_bush", Kind = "bush", X = 6, Y = 1, HideAnomaly = 0 } },
+            Items = new[] { new ItemConfig { Id = "far_gem", Name = "gem", X = 6, Y = 2, TheftScore = 0 } },
+        };
+        var mission = TestWorlds.SingleStepMission(1, 1) with
+        {
+            Steps = new[]
+            {
+                new MissionStepConfig
+                {
+                    Id = "s", Text = "s", CheckpointX = 1, CheckpointY = 1,
+                    Objective = new ObjectiveConfig { Type = HoldItemObjective.TypeId, Item = "far_gem" },
+                },
+            },
+        };
+
+        var errors = ConfigValidator.Validate(Good with { Level = level, Mission = mission });
+
+        errors.Should().Contain(e => e.Contains("hiding spot 'far_bush' cannot be reached"))
+            .And.Contain(e => e.Contains("item 'far_gem' cannot be reached"));
+    }
+
+    [Fact]
+    public void UnknownJsonKeys_AreRejected()
+    {
+        var json = GameDataLoader.ReadEmbedded(GameDataLoader.BalanceFile).Replace("\"hiding\": {", "\"hidding\": { \"x\": 1 }, \"hiding\": {");
+
+        var act = () => GameDataLoader.Parse<BalanceConfig>(json, "balance.json");
+
+        act.Should().Throw<InvalidDataException>().WithMessage("*hidding*");
+    }
+}

@@ -201,6 +201,14 @@ counted as lingering; the summary's top list repeated the same reason.
   unless elevated on / jumping over a jumpable one, and never inside anything solid.
 - The careless script now finishes on every swept seed (1–5, 7), including seed 4's former doorway stand-off.
 
+## Review fixes — group B: mission safety (2026-11-04)
+- Per-step checkpoint tiles in `mission_briefcase.json` (validated); late actions (hand-over, hiding) judged and perceived live;
+  objective registry; much stricter validator; unknown JSON keys rejected.
+- New tests: configured checkpoints and none in the kitchen, 15 validator cases (missing fields per objective type, train timings,
+  unknown/handed-out items, non-contact give target, non-interactable target, unknown type, bad checkpoints, duplicate steps, unknown
+  norm keys in steps and zones, threshold order, unreachable spot/item, unknown JSON key), registry behaviour, a late-recorded
+  hand-over judged and noticed in the same tick, and live judgement == replay for the chaotic and smoke scripts.
+
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
    merge `Wdid.Judgment` with STOP PLAYING GOD!'s module into one shared package (see decisions).

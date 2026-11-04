@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Geometry;
+using Wdid.Core.Missions;
 using Wdid.Core.State;
 using Wdid.Core.Systems;
 
@@ -8,7 +9,7 @@ namespace Wdid.Core.Simulation;
 /// <summary>Creates the initial <see cref="WorldState"/> of a level from its config and a seed.</summary>
 public static class WorldStateFactory
 {
-    public static WorldState Create(GameConfig config, ulong seed)
+    public static WorldState Create(GameConfig config, ulong seed, ObjectiveRegistry? objectives = null)
     {
         var level = config.Level;
         var map = new Map.WorldMap(level);
@@ -21,7 +22,7 @@ public static class WorldStateFactory
             Items = level.Items.Select(i => new ItemState { Id = i.Id, Position = new GridPos(i.X, i.Y).Center }).ToList(),
             Props = level.Props.Select(p => new PropState { Id = p.Id }).ToList(),
         };
-        MissionSystem.Begin(config, state);
+        MissionSystem.Begin(config, state, objectives ?? ObjectiveRegistry.CreateDefault());
         return state;
     }
 }

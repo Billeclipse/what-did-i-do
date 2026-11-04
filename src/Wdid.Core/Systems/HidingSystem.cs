@@ -52,12 +52,11 @@ public sealed class HidingSystem : IWorldSystem
             return;
         }
 
-        // Judge the act of hiding while the player is still visible: whoever sees it, notices it.
-        var record = ctx.RecordPlayerAction(ActionTypes.Hide, properties: new Dictionary<string, string>
+        // Recorded (and therefore judged and perceived) while the player is still visible: whoever sees it, notices it.
+        ctx.RecordPlayerAction(ActionTypes.Hide, properties: new Dictionary<string, string>
         {
             ["target"] = spot.Id, ["targetName"] = spot.Kind.Replace('_', ' '), ["hideAnomaly"] = WorldContext.Num(spot.HideAnomaly),
         });
-        foreach (var anomaly in NormEvaluationSystem.Judge(ctx, record)) SuspicionSystem.Perceive(ctx, anomaly);
 
         player.Hidden = true;
         player.HidingSpotId = spot.Id;

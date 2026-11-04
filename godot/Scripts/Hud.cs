@@ -148,7 +148,7 @@ public partial class Hud : CanvasLayer
     {
         var state = _world!.State;
         var inventory = state.Player.Inventory;
-        var showTrain = _world.Context.CurrentStep.Objective.Type == "catch_train" && !state.Mission.Completed && state.Mission.TrainTimer >= 0;
+        var showTrain = _world.Context.CurrentStep.Objective.Type == Wdid.Core.Missions.CatchTrainObjective.TypeId && !state.Mission.Completed && state.Mission.TrainTimer >= 0;
         var seconds = showTrain ? (int)MathF.Round(state.Mission.TrainTimer) : -1;
         var key = HashCode.Combine(inventory.Count, inventory.Count > 0 ? inventory[^1] : null, showTrain, state.Mission.TrainPresent, seconds);
         if (key == _detailsKey) return;

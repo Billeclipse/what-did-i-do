@@ -1,9 +1,8 @@
 namespace Wdid.Core.Config;
 
 /// <summary>
-/// What completes a mission step. <see cref="Type"/> is one of: "interact" (with prop/NPC <see cref="Target"/>),
-/// "hold_item" (<see cref="Item"/> in inventory), "reach_zone" (<see cref="Zone"/>, optionally holding <see cref="Item"/>),
-/// "catch_train" (reach <see cref="Zone"/> while the train is there), "give_item" (<see cref="Item"/> to NPC <see cref="Target"/>).
+/// What completes a mission step: <see cref="Type"/> names an objective registered in <c>Missions.ObjectiveRegistry</c>
+/// (interact, hold_item, reach_zone, catch_train, give_item), which also defines which of the other fields it needs.
 /// </summary>
 public sealed record ObjectiveConfig
 {

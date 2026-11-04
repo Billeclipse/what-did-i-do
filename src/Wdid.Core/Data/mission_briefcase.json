@@ -1,34 +1,40 @@
 {
   // "The Briefcase". Each step's normWeights redefine what is normal (missing norm = weight 1).
+  // checkpointX/Y: respawn tile if the dream collapses during the step (walkable, reachable, never restricted).
   "id": "the_briefcase",
   "name": "The Briefcase",
   "steps": [
     {
       "id": "order_coffee",
+      "checkpointX": 4, "checkpointY": 15,
       "text": "Enter the café and order a coffee.",
       "objective": { "type": "interact", "target": "counter" },
       "normWeights": { "pace": 1.0, "private": 1.0, "theft": 1.0, "conformity": 1.0, "bend": 1.0, "linger": 1.0 }
     },
     {
       "id": "find_briefcase",
+      "checkpointX": 12, "checkpointY": 11,
       "text": "Find the briefcase hidden in the staff-only kitchen.",
       "objective": { "type": "hold_item", "item": "briefcase" },
       "normWeights": { "private": 1.0, "theft": 0.8 }
     },
     {
       "id": "leave_quietly",
+      "checkpointX": 6, "checkpointY": 12,
       "text": "Leave without drawing attention.",
       "objective": { "type": "reach_zone", "zone": "street", "item": "briefcase" },
       "normWeights": { "pace": 1.3 }
     },
     {
       "id": "catch_train",
+      "checkpointX": 10, "checkpointY": 15,
       "text": "Catch the train before it departs!",
       "objective": { "type": "catch_train", "zone": "train", "trainWaitSeconds": 75, "nextTrainSeconds": 25 },
       "normWeights": { "pace": 0.0, "linger": 0.5 }
     },
     {
       "id": "hand_over",
+      "checkpointX": 38, "checkpointY": 4,
       "text": "Hand the briefcase to the man in the grey coat.",
       "objective": { "type": "give_item", "item": "briefcase", "target": "grey_coat" },
       "normWeights": { "pace": 0.6 }

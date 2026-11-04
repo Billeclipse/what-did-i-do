@@ -7,6 +7,10 @@ public sealed record MissionStepConfig
     public required string Text { get; init; }
     public required ObjectiveConfig Objective { get; init; }
 
+    /// <summary>Respawn tile if the dream collapses during this step (walkable, reachable, never in a restricted zone).</summary>
+    public required int CheckpointX { get; init; }
+    public required int CheckpointY { get; init; }
+
     /// <summary>Norm id → weight. Missing norms weigh 1 (neutral); 0 makes the norm irrelevant in this step.</summary>
     public IReadOnlyDictionary<string, double> NormWeights { get; init; } = new Dictionary<string, double>();
 }

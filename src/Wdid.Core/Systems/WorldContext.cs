@@ -4,6 +4,7 @@ using Wdid.Core.Config;
 using Wdid.Core.Events;
 using Wdid.Core.Judging;
 using Wdid.Core.Map;
+using Wdid.Core.Missions;
 using Wdid.Core.Randomness;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
@@ -17,8 +18,9 @@ namespace Wdid.Core.Systems;
 /// </summary>
 public sealed class WorldContext
 {
-    public WorldContext(GameConfig config, WorldMap map, WorldState state, IRandom random, IEventBus events)
+    public WorldContext(GameConfig config, WorldMap map, WorldState state, IRandom random, IEventBus events, ObjectiveRegistry objectives)
     {
+        Objectives = objectives;
         Config = config;
         Map = map;
         State = state;
@@ -40,6 +42,9 @@ public sealed class WorldContext
     public IRandom Random { get; }
     public IEventBus Events { get; }
 
+    /// <summary>Mission objective implementations by type.</summary>
+    public ObjectiveRegistry Objectives { get; }
+
     /// <summary>The dream's judge: norms as judgment rules.</summary>
     public Judge<DreamContext> Judge { get; }
 
@@ -58,7 +63,8 @@ public sealed class WorldContext
         Config.Mission.Steps[Math.Min(State.Mission.StepIndex, Config.Mission.Steps.Count - 1)];
 
     /// <summary>
-    /// Records a player action in the log, queues it for norm evaluation and publishes <see cref="ActionPerformed"/>.
+    /// Records a player action in the log, publishes <see cref="ActionPerformed"/> and makes sure it is judged this tick
+    /// (queued for the norm pass, or judged and perceived immediately if those passes already ran).
     /// </summary>
     public ActionRecord RecordPlayerAction(string actionType, IEnumerable<string>? tags = null,
         IReadOnlyDictionary<string, string>? properties = null)
@@ -71,8 +77,17 @@ public sealed class WorldContext
         var record = ActionRecord.Create(Tick, ActorIds.Player, actionType, p.ZoneId,
             new ActionPosition(p.Position.X, p.Position.Y), tags, props);
         Log.Append(record);
-        Frame.NewActions.Add(record);
         Events.Publish(new ActionPerformed(Tick, record));
+        if (!Frame.NormsEvaluated)
+        {
+            Frame.NewActions.Add(record); // judged by the norm pass later this tick
+            return record;
+        }
+
+        // Recorded after the norm pass: judge now (and let NPCs perceive it now if that pass is over too),
+        // while the player is still where the action happened.
+        foreach (var anomaly in NormEvaluationSystem.Judge(this, record))
+            if (Frame.AnomaliesPerceived) SuspicionSystem.Perceive(this, anomaly);
         return record;
     }
 

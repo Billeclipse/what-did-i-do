@@ -7,7 +7,9 @@ namespace Wdid.Core.Systems;
 
 /// <summary>
 /// Judges every player action recorded this tick against the norms of the current context (mission step × zone).
-/// Each finding becomes an <see cref="Anomaly"/>; whether it matters is decided later by perception.
+/// Each finding becomes an <see cref="Anomaly"/>; whether it matters is decided by perception. Actions recorded by later
+/// systems (hiding, the hand-over…) are judged on the spot by <see cref="WorldContext.RecordPlayerAction"/>, so the live
+/// judgement always equals a replay of the log.
 /// </summary>
 public sealed class NormEvaluationSystem : IWorldSystem
 {
@@ -15,6 +17,7 @@ public sealed class NormEvaluationSystem : IWorldSystem
     public void Update(WorldContext ctx)
     {
         foreach (var action in ctx.Frame.NewActions.ToArray()) Judge(ctx, action);
+        ctx.Frame.NormsEvaluated = true;
     }
 
     /// <summary>Judges one action now and returns (and commits) the resulting anomalies.</summary>

@@ -68,3 +68,22 @@ Format: date — decision. *Reason.* Alternatives considered.
   Finding the player forces them out and makes the finder Hostile. With nothing left to check the NPC stands and looks around
   until its suspicion fades.
 - **Pursuers may enter restricted zones**; routine customers still avoid them.
+
+## 2026-11-04 — M5 calm-down mini-games
+- **`IMiniGame` = the plan's interface plus** `Id`, `Instructions`, `SaveState/LoadState` (each game serializes its own private
+  state class to a JSON string stored in `MiniGameSessionState.ActiveGameState`) and `SuggestInput(aimToWin)` (built-in auto-player
+  used by scripts, tests and the Godot smoke test). *Saving the state as an opaque blob keeps `WorldState` serializable without a
+  polymorphic type list, so new games need no change outside their own file + one `Register` call.*
+- **The active game is rebuilt from its JSON every tick** (and on demand for views via `World.ActiveMiniGame`). *One source of truth,
+  trivially save-safe; the cost is negligible at this size.* If it ever matters, cache the instance keyed by the state string.
+- **Mini-games start automatically** `startDelaySeconds` after hiding and `restSeconds` after the previous one, but only while the dream is
+  unsettled (Tension ≥ 1 or any NPC not Friendly). The next game is picked with the world RNG among registered ids except the last one.
+- **Inputs:** one device-independent `MiniGameInput` (Press / Release / Symbol n). Breathe uses Press/Release, Kick uses Press, Totem uses Symbol.
+- **Win/lose rules:** Breathe — 3 releases inside the ring; 3 mistakes (release outside the ring or holding until full) or 20 s lose.
+  Totem — 4–6 symbols out of 4; one wrong symbol or 10 s lose; input during the show phase is ignored. Kick — 3 hits in a row,
+  zone shrinks and moves after each hit; a miss resets the streak; 3 misses or 20 s lose.
+- **Success effect** (`CalmingEffect`): −0.3 suspicion for every NPC, −15 attack pressure; after `successesToStopChase` wins in one
+  hiding session all Hostile NPCs switch to Searching (then Calming/Friendly as suspicion keeps dropping).
+- **Failure effect: none** besides `Failed++`, a `minigame_lost` log record (for the summary) and the rest pause before the next game.
+  Proven by a test that compares a world where the player fails against an identical world that just idles for the same ticks.
+- **Leaving the hiding spot aborts the active game without counting a failure.**

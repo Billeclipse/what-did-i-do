@@ -25,6 +25,21 @@
     { "wait": "arrived", "timeout": 60 },
     { "do": "note", "text": "bend a lamp post in front of everyone" },
     { "do": "bend" },
-    { "wait": "seconds", "seconds": 20 }
+    { "wait": "seconds", "seconds": 1 },
+    { "do": "note", "text": "flee to the park bush and hide" },
+    { "do": "moveTo", "x": 25, "y": 21, "run": true },
+    { "wait": "arrived", "timeout": 40 },
+    { "do": "hide" },
+    { "wait": "hidden", "timeout": 2 },
+    { "do": "note", "text": "fumble the first calm-down game, then win the rest" },
+    { "do": "autoMiniGames", "mode": "lose" },
+    { "wait": "miniGameActive", "timeout": 10 },
+    { "wait": "noMiniGame", "timeout": 30 },
+    { "do": "autoMiniGames", "mode": "win" },
+    { "wait": "allFriendly", "timeout": 120 },
+    { "do": "autoMiniGames", "mode": "off" },
+    { "do": "hide" },
+    { "do": "note", "text": "calm again: walk to the station" },
+    { "wait": "seconds", "seconds": 1 }
   ]
 }

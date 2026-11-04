@@ -23,7 +23,7 @@ public sealed class DeterminismTests
                 4 => new BendCommand(),
                 5 => new HideCommand(),
                 6 => new MoveToCommand(rng.Next(1, 47), rng.Next(1, 33), rng.Next(2) == 0),
-                7 => new MiniGameInputCommand(rng.Next(2) == 0 ? MiniGames.MiniGameInput.Press : MiniGames.MiniGameInput.Release),
+                7 => new MiniGameInputCommand(rng.Next(2) == 0 ? Wdid.Core.MiniGames.MiniGameInput.Press : Wdid.Core.MiniGames.MiniGameInput.Release),
                 _ => new MoveCommand(Vec2.Zero),
             };
             script[t] = new[] { c };

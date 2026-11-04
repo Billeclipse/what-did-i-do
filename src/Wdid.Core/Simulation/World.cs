@@ -2,6 +2,7 @@ using Wdid.Core.Commands;
 using Wdid.Core.Config;
 using Wdid.Core.Events;
 using Wdid.Core.Map;
+using Wdid.Core.MiniGames;
 using Wdid.Core.Randomness;
 using Wdid.Core.State;
 using Wdid.Core.Systems;
@@ -20,7 +21,7 @@ public sealed class World
     private readonly IReadOnlyList<IWorldSystem> _systems;
 
     /// <summary>Wraps an existing state (new or loaded). The RNG continues from <see cref="WorldState.RngState"/>.</summary>
-    public World(GameConfig config, WorldState state, IRandom random, IEventBus events)
+    public World(GameConfig config, WorldState state, IRandom random, IEventBus events, MiniGameRegistry? registry = null)
     {
         Config = config;
         State = state;
@@ -29,7 +30,8 @@ public sealed class World
         _random.Restore(state.RngState);
         Map = new WorldMap(config.Level);
         Context = new WorldContext(config, Map, state, random, events);
-        _systems = DefaultSystems();
+        MiniGames = new MiniGameSystem(registry ?? MiniGameRegistry.CreateDefault(config.Balance.MiniGames));
+        _systems = DefaultSystems(MiniGames);
         events.Subscribe(_tickEvents.Add);
     }
 
@@ -40,6 +42,12 @@ public sealed class World
 
     /// <summary>Read-only access to services (line of sight, lookups) for adapters and tests.</summary>
     public WorldContext Context { get; }
+
+    /// <summary>The mini-game runner (and its registry).</summary>
+    public MiniGameSystem MiniGames { get; }
+
+    /// <summary>The mini-game being played right now (a fresh view rebuilt from state), or null.</summary>
+    public IMiniGame? ActiveMiniGame => MiniGames.Restore(State.MiniGames);
 
     /// <summary>Events published during the most recent tick.</summary>
     public IReadOnlyList<IWorldEvent> LastTickEvents => _tickEvents;
@@ -55,7 +63,7 @@ public sealed class World
         new(config, WorldStateFactory.Create(config, seed), new SplitMix64Random(seed), events ?? new EventBus());
 
     /// <summary>The system pipeline, in the order defined by the plan (§3.2).</summary>
-    public static IReadOnlyList<IWorldSystem> DefaultSystems() => new IWorldSystem[]
+    public static IReadOnlyList<IWorldSystem> DefaultSystems(MiniGameSystem miniGames) => new IWorldSystem[]
     {
         new InputSystem(),
         new MovementSystem(),
@@ -65,6 +73,7 @@ public sealed class World
         new NpcBehaviourSystem(),
         new TensionSystem(),
         new HidingSystem(),
+        miniGames,
         new MissionSystem(),
     };
 

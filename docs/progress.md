@@ -6,8 +6,8 @@
 | M2 – World & judgment foundation | ✅ done |
 | M3 – Norms, perception & suspicion | ✅ done |
 | M4 – NPC hostility & hiding | ✅ done |
-| M5 – Calm-down mini-games | ⏳ next |
-| M6 – Godot presentation | — |
+| M5 – Calm-down mini-games | ✅ done |
+| M6 – Godot presentation | ⏳ next |
 | M7 – Balance & polish | — |
 
 ## M1 – Scaffold
@@ -48,4 +48,12 @@ Known issues: none.
 - Tests: transitions in order, config thresholds, hysteresis band, no flicker, dwell time, hostile → searching → calming → friendly,
   hidden player unseen, hide refusal, attack push-back + pressure, searching finds/doesn't find, collapse + respawn.
 
-Next: mini-game interface + registry, Breathe/Totem/Kick, calming effects, no-penalty-on-failure guarantee.
+## M5 – Calm-down mini-games
+- `IMiniGame` + `MiniGameRegistry`; `BreatheGame`, `TotemGame`, `KickGame` (pure, seeded, serializable, with auto-players);
+  `MiniGameSystem` (auto-start while hidden and unsettled, never the same game twice in a row); `CalmingEffect`.
+- `ScriptRunner` `autoMiniGames` mode (win/lose) uses the games' own auto-players; `chaotic.json` now flees, hides, fails one game and wins the rest.
+- Tests: each game wins with correct input, loses with wrong input and on time; save/load mid-game; seeds; edge rules;
+  registry; **failing = idling** (world comparison); no immediate repeats; success relief; enough successes → all Friendly;
+  leaving aborts without a failure; active game survives world serialization.
+
+Next: Godot presentation (level view, colours, cones, HUD, distortion, overlays, mission flow, summary, full SmokeTest).

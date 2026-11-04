@@ -1,6 +1,5 @@
 using Wdid.Core.Commands;
 using Wdid.Core.Geometry;
-using Wdid.Core.MiniGames;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
 
@@ -34,9 +33,6 @@ public sealed class ScriptRunner
 
     /// <summary>Number of waits that timed out.</summary>
     public int Timeouts { get; private set; }
-
-    /// <summary>Optional auto-player for mini-games (set by the host so Core stays decoupled from game types).</summary>
-    public Func<World, bool, MiniGameInput?>? MiniGameAutoPlayer { get; set; }
 
     /// <summary>Enqueues due commands and advances past satisfied waits.</summary>
     public void BeforeTick()
@@ -127,8 +123,8 @@ public sealed class ScriptRunner
 
     private void AutoPlayMiniGame()
     {
-        if (_autoMode == "off" || MiniGameAutoPlayer is null || _world.State.MiniGames.ActiveGameId is null) return;
-        var input = MiniGameAutoPlayer(_world, _autoMode == "win");
+        if (_autoMode == "off") return;
+        var input = _world.ActiveMiniGame?.SuggestInput(_autoMode == "win");
         if (input is not null) _world.Enqueue(new MiniGameInputCommand(input));
     }
 }

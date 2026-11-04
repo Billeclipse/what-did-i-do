@@ -14,12 +14,18 @@ public sealed record ScriptStep
 
     /// <summary>
     /// Wait condition: seconds, arrived, hidden, notHidden, step (value = step id), missionComplete,
-    /// anyHostile, noHostile, allFriendly, miniGameActive, noMiniGame, miniGamesWon (count), tensionBelow (amount), trainPresent, npcAt (value = NPC id, x, y; amount = seconds they must still stay there), unseen (no townsperson sees the player), nearNpc (value = NPC id, amount = distance, default 1.3).
+    /// anyHostile, noHostile, allFriendly, miniGameActive, noMiniGame, miniGamesWon (count), tensionBelow (amount), collapsed (count, default 1: the dream collapsed at least that often), trainPresent, npcAt (value = NPC id, x, y; amount = seconds they must still stay there), unseen (no townsperson sees the player), nearNpc (value = NPC id, amount = distance, default 1.3).
     /// </summary>
     public string? Wait { get; init; }
 
     public float Seconds { get; init; }
     public float Timeout { get; init; } = 120;
+
+    /// <summary>
+    /// A wait that may legitimately not happen on some seeds (e.g. a hide that a chase can pre-empt). Timing out on it is
+    /// logged as skipped and does not fail the run; any other timeout does.
+    /// </summary>
+    public bool Optional { get; init; }
     public int X { get; init; }
     public int Y { get; init; }
     public float Dx { get; init; }
@@ -33,5 +39,7 @@ public sealed record ScriptStep
     public string? Text { get; init; }
 
     /// <summary>Short description for logs.</summary>
-    public string Describe() => Do is not null ? $"do {Do}{(Text is null ? "" : $" \"{Text}\"")}" : $"wait {Wait} {Value}{(Seconds > 0 ? $" {Seconds}s" : "")}";
+    public string Describe() => Do is not null
+        ? $"do {Do}{(Text is null ? "" : $" \"{Text}\"")}"
+        : $"wait {Wait}{(Value is null ? "" : $" {Value}")}{(Seconds > 0 ? $" {Seconds}s" : "")}{(Optional ? " (optional)" : "")}";
 }

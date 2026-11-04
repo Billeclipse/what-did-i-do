@@ -176,6 +176,7 @@ public sealed class CollisionTests
             worst = MathF.Min(worst, WorstClearance(world));
         }
 
+        runner.ShouldHaveNoRequiredTimeouts();
         worst.Should().BeGreaterThan(-1e-3f);
     }
 

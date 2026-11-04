@@ -136,6 +136,7 @@ public sealed class VisionConeBuilderTests
             }
         }
 
+        runner.ShouldHaveNoRequiredTimeouts();
         compared.Should().BeGreaterThan(3_000);
         seenCount.Should().BeGreaterThan(100);
     }

@@ -9,7 +9,8 @@ namespace Wdid.SimRunner;
 
 /// <summary>
 /// Replays a command script headless and prints a timeline (tick, anomalies, tension, NPCs per state)
-/// so balance changes can be judged from numbers instead of play sessions.
+/// so balance changes can be judged from numbers instead of play sessions. Exits with 1 when a required script wait
+/// timed out, so scripted scenarios cannot pass silently.
 /// </summary>
 internal static class SimRunnerApp
 {
@@ -71,7 +72,11 @@ internal static class SimRunnerApp
         output.WriteLine(TimelineLine(world, anomaliesSinceLine, noticedSinceLine));
         foreach (var m in runner.Messages) output.WriteLine($"  script: {m}");
         SummaryPrinter.Print(world, firstHostile, output);
-        return 0;
+        if (!runner.Failed) return 0;
+
+        // A scenario that no longer happens as written must not look like a pass (exit 1, like a failing test).
+        output.WriteLine($"== SCRIPT FAILED: {runner.Timeouts} required wait(s) timed out (mark a step \"optional\": true if it may legitimately not happen)");
+        return 1;
     }
 
     private static string Time(World w) => string.Create(CultureInfo.InvariantCulture, $"{w.TimeSeconds,6:0.0}s");

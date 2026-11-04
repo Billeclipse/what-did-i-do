@@ -60,7 +60,7 @@ public partial class SmokeTest : Node
         var world = _root.World;
         var checks = new List<(string Name, bool Ok)>
         {
-            ("script finished without timeouts", _runner!.Timeouts == 0),
+            ("script finished without required timeouts", !_runner!.Failed),
             ("ran through the café (pace anomaly in the café)", _events.OfType<AnomalyCommitted>().Any(a => a.Anomaly.NormId == "pace" && a.Anomaly.ZoneId == "cafe")),
             ("entered the staff-only kitchen (private anomaly)", _events.OfType<AnomalyCommitted>().Any(a => a.Anomaly.NormId == "private")),
             ("got spotted (an NPC noticed an anomaly)", _events.OfType<AnomalyNoticed>().Any()),

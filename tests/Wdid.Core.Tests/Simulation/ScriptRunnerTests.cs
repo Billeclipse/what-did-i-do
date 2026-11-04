@@ -38,7 +38,56 @@ public sealed class ScriptRunnerTests
         while (!runner.Finished) { runner.BeforeTick(); world.Tick(); }
 
         runner.Timeouts.Should().Be(1);
+        runner.Failed.Should().BeTrue("a required wait that times out fails the run");
+        runner.Messages.Should().ContainSingle(m => m.Contains("TIMEOUT"));
         world.TimeSeconds.Should().BeApproximately(2, 0.1);
+    }
+
+    [Fact]
+    public void OptionalWait_TimingOut_IsLoggedButDoesNotFailTheRun()
+    {
+        var script = CommandScript.Parse("""
+            { "name": "t", "steps": [
+              { "wait": "hidden", "timeout": 1, "optional": true },
+              { "wait": "seconds", "seconds": 0.5 }
+            ] }
+            """);
+        var world = World.CreateNew(TestWorlds.DefaultConfig, 1);
+        var runner = new ScriptRunner(world, script);
+
+        while (!runner.Finished) { runner.BeforeTick(); world.Tick(); }
+
+        runner.Failed.Should().BeFalse(runner.Report);
+        runner.OptionalTimeouts.Should().Be(1);
+        runner.Messages.Should().ContainSingle(m => m.Contains("skipped") && m.Contains("(optional)"));
+    }
+
+    [Fact]
+    public void ScriptTimeLimit_ReachedBeforeTheLastStep_FailsTheRun()
+    {
+        var script = CommandScript.Parse("""
+            { "name": "t", "maxSeconds": 2, "steps": [ { "wait": "missionComplete", "timeout": 60 } ] }
+            """);
+        var world = World.CreateNew(TestWorlds.DefaultConfig, 1);
+        var runner = new ScriptRunner(world, script);
+
+        while (!runner.Finished) { runner.BeforeTick(); world.Tick(); }
+
+        runner.Failed.Should().BeTrue();
+        runner.Messages.Should().ContainSingle(m => m.Contains("script time limit"));
+        world.TimeSeconds.Should().BeApproximately(2, 0.1);
+    }
+
+    [Fact]
+    public void ScriptThatEndsExactlyAtItsTimeLimit_DoesNotFail()
+    {
+        var script = CommandScript.Parse("""{ "name": "t", "maxSeconds": 2, "steps": [ { "wait": "seconds", "seconds": 2 } ] }""");
+        var world = World.CreateNew(TestWorlds.DefaultConfig, 1);
+        var runner = new ScriptRunner(world, script);
+
+        while (!runner.Finished) { runner.BeforeTick(); world.Tick(); }
+
+        runner.Failed.Should().BeFalse(runner.Report);
     }
 
     [Fact]

@@ -84,6 +84,7 @@ public sealed class ObjectiveAndJudgingTests
         var (world, _) = TestWorlds.Create(TestWorlds.DefaultConfig, 7);
         var runner = new ScriptRunner(world, CommandScript.Load(RepoPaths.File(script.Split('/'))));
         while (!runner.Finished && !world.State.Mission.Completed) { runner.BeforeTick(); world.Tick(); }
+        runner.ShouldHaveNoRequiredTimeouts();
 
         var live = world.State.Log.Query(new() { ActorId = ActorIds.World, ActionType = ActionTypes.Anomaly })
             .Select(r => (r.Tick, Norm: r.Tags[0])).OrderBy(x => x.Tick).ThenBy(x => x.Norm).ToList();

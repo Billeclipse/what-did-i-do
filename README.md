@@ -25,9 +25,16 @@ dotnet test WhatDidIDo.sln
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/chaotic.json --every 2
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/run-through-cafe.json
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/fail-minigame.json
 ```
-Scripts: `sneaky.json` (careful player), `chaotic.json` (careless player who flees and hides), `run-through-cafe.json`
-(context demo), `idle.json`. The Godot smoke scenario lives in `godot/Tests/smoke_script.json` and is also replayed by `dotnet test`.
+Scripts: `sneaky.json` (careful player), `human.json` (normal, not careful), `chaotic.json` (careless player who gets caught:
+the dream collapses, then they finish from the checkpoint), `fail-minigame.json` (spotted, hides, fails one calm-down game,
+wins one), `run-through-cafe.json` (context demo), `idle.json`. The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
+and is also replayed by `dotnet test`.
+
+**Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot
+smoke/soak tests fail), and so does hitting the script's `maxSeconds` before the last step. Mark a wait `"optional": true`
+only when it may legitimately not happen on some seeds; it is then logged as `skipped` instead.
 Options: `--seed N`, `--script file.json`, `--every seconds` (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
 
 ## Play

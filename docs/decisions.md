@@ -258,3 +258,21 @@ Format: date — decision. *Reason.* Alternatives considered.
   the inspector takes 2.5 s and makes passing normal.
 - **Auto-walk robustness found by the new scripts:** route nodes count as reached only after arriving; nodes already passed or held by
   someone standing still are skipped; knock-back pauses the route and re-plans it instead of cancelling it.
+
+## 2026-11-05 — Scripted runs must not pass silently
+- **A timed-out wait fails the run** unless the step is marked `"optional": true`; optional timeouts are logged as `skipped`.
+  *The chaotic script had been "passing" on every seed while two of its steps never happened; nobody noticed because timeouts
+  were only printed.* Alternatives: fail only in tests (SimRunner sweeps would still hide it), or make waits branch (scripts
+  stay linear and readable instead).
+- **Hitting `maxSeconds` before the last step also fails** — it is the same "the scenario didn't happen" signal. A script whose
+  last wait ends exactly at the limit still passes (the steps are processed before the limit is checked).
+- **SimRunner exits with 1** on a failed script, so a seed sweep in a shell loop sees it; the Godot soak test adds it to its
+  failures (it plays seeds beyond the swept ones — `chaotic.json` was checked clean on seeds 1–20).
+- **`chaotic.json` = "careless player gets caught".** Both hides were removed rather than marked optional: the bush was never
+  reached (collapse first) and the phone-booth hide was refused on every seed, so an "optional" step would only ever be skipped.
+  A new `collapsed` wait makes the collapse itself the asserted beat. Hiding, failing and winning moved to `fail-minigame.json`.
+- **"Failure costs only time" is tested against a twin run**, not by checking that nothing rose on the failure tick: tension
+  is still rising for a moment after the player hides, so a per-tick check would be flaky. Both twins play the same script up
+  to the game start; then A fumbles the game and B sits hidden with it untouched, and their states (minus mini-game counters
+  and the log) must be identical at A's failure tick — the same comparison as the M5 unit test, on the real level.
+- No balance or norm values were changed to make scripts pass.

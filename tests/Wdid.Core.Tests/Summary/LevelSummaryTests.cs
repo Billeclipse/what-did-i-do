@@ -13,6 +13,7 @@ public sealed class LevelSummaryTests
         var world = World.CreateNew(TestWorlds.DefaultConfig, seed);
         var runner = new ScriptRunner(world, CommandScript.Load(RepoPaths.File("scripts", name)));
         while (!runner.Finished && !world.State.Mission.Completed) { runner.BeforeTick(); world.Tick(); }
+        runner.ShouldHaveNoRequiredTimeouts();
         return world;
     }
 

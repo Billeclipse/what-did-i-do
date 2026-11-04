@@ -8,6 +8,9 @@ namespace Wdid.Core.Scripting;
 /// <summary>
 /// Plays a <see cref="CommandScript"/> against a <see cref="World"/>: call <see cref="BeforeTick"/> before each
 /// <c>World.Tick()</c>. Waits time out instead of hanging, and every timeout is reported in <see cref="Messages"/>.
+/// A timeout on a step not marked <see cref="ScriptStep.Optional"/>, or hitting the script's time limit before the last
+/// step, makes the run <see cref="Failed"/>: SimRunner, the tests and the Godot checks treat that as a failure, so a
+/// scenario that stopped happening as written can never pass silently.
 /// </summary>
 public sealed class ScriptRunner
 {
@@ -17,6 +20,7 @@ public sealed class ScriptRunner
     private double _stepStartedAt;
     private string _autoMode = "off";
     private long _lastCommandTick = -1;
+    private bool _stoppedByTimeLimit;
 
     public ScriptRunner(World world, CommandScript script)
     {
@@ -26,13 +30,22 @@ public sealed class ScriptRunner
     }
 
     /// <summary>True when all steps ran or the script's time limit was hit.</summary>
-    public bool Finished => _index >= _script.Steps.Count || _world.TimeSeconds >= _script.MaxSeconds;
+    public bool Finished => _index >= _script.Steps.Count || _stoppedByTimeLimit;
 
     /// <summary>Notes, timeouts and step progress, in order.</summary>
     public List<string> Messages { get; } = new();
 
-    /// <summary>Number of waits that timed out.</summary>
+    /// <summary>Number of required waits that timed out (the script time limit counts as one).</summary>
     public int Timeouts { get; private set; }
+
+    /// <summary>Number of optional waits that timed out; these are logged but do not fail the run.</summary>
+    public int OptionalTimeouts { get; private set; }
+
+    /// <summary>True when a required wait timed out or the script ran out of time.</summary>
+    public bool Failed => Timeouts > 0;
+
+    /// <summary>All messages as one block, for assertion failures and console reports.</summary>
+    public string Report => string.Join(Environment.NewLine, Messages);
 
     /// <summary>Enqueues due commands and advances past satisfied waits.</summary>
     public void BeforeTick()
@@ -59,13 +72,29 @@ public sealed class ScriptRunner
 
             if (step.Wait != "seconds" && elapsed >= step.Timeout)
             {
-                Timeouts++;
-                Messages.Add($"[{_world.TimeSeconds:0.0}s] TIMEOUT: {step.Describe()}");
+                if (step.Optional)
+                {
+                    OptionalTimeouts++;
+                    Messages.Add($"[{_world.TimeSeconds:0.0}s] skipped: {step.Describe()}");
+                }
+                else
+                {
+                    Timeouts++;
+                    Messages.Add($"[{_world.TimeSeconds:0.0}s] TIMEOUT: {step.Describe()}");
+                }
+
                 Advance();
                 continue;
             }
 
             break;
+        }
+
+        if (!Finished && _world.TimeSeconds >= _script.MaxSeconds)
+        {
+            _stoppedByTimeLimit = true;
+            Timeouts++;
+            Messages.Add($"[{_world.TimeSeconds:0.0}s] TIMEOUT: script time limit ({_script.MaxSeconds:0}s) reached at step {_index + 1}: {_script.Steps[_index].Describe()}");
         }
 
         AutoPlayMiniGame();
@@ -121,6 +150,7 @@ public sealed class ScriptRunner
             "noMiniGame" => st.MiniGames.ActiveGameId is null,
             "miniGamesWon" => st.MiniGames.Won >= s.Count,
             "tensionBelow" => st.Dream.Tension < s.Amount,
+            "collapsed" => st.Dream.Collapses >= Math.Max(1, s.Count),
             "trainPresent" => st.Mission.TrainPresent,
             "nearNpc" => st.Npcs.Any(n => n.Id == s.Value && Vec2.Distance(n.Position, st.Player.Position) <= (s.Amount > 0 ? s.Amount : 1.3f)),
             "unseen" => st.Npcs.All(n => !n.SeesPlayer || _world.Context.Lookup.Npcs[n.Id].Contact),

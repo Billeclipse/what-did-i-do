@@ -9,7 +9,8 @@ namespace Wdid.Presentation.Tests;
 /// run (new seed), until <c>--minutes</c> (default 6) of game time have been simulated. Every few hundred ticks the
 /// simulation is paused for a while and the managed bytes allocated per rendered frame are measured (the views must not
 /// allocate). At the end the scene is freed and the node count must return to the baseline. Prints SOAK TEST PASSED
-/// (exit 0) or the failures (exit 1); godot-check.sh additionally fails on any leak/ERROR/FATAL line at shutdown.
+/// (exit 0) or the failures (exit 1) — including any run whose script had a required wait time out; godot-check.sh
+/// additionally fails on any leak/ERROR/FATAL line at shutdown.
 /// Args (after --): --minutes N, --script path/to/script.json.
 /// </summary>
 public partial class SoakTest : Node
@@ -115,8 +116,12 @@ public partial class SoakTest : Node
     private void EndRun()
     {
         _draws += _root!.Actors.DrawCount;
-        if (!_root.World.State.Mission.Completed && _runner!.Timeouts > 0)
-            GD.Print($"  run {_runs} (seed {_root.Seed}) ended at step '{_root.World.Context.CurrentStep.Id}' after {_runner.Timeouts} timeout(s)");
+        if (_runner!.Failed)
+        {
+            // Same rule as SimRunner and the tests: a required script wait that timed out is a failure, not a footnote.
+            _failures.Add($"run {_runs} (seed {_root.Seed}) had {_runner.Timeouts} required script timeout(s), ended at step '{_root.World.Context.CurrentStep.Id}'");
+            foreach (var m in _runner.Messages) GD.Print($"  script: {m}");
+        }
         RemoveChild(_root);
         _root.QueueFree();
         _root = null;

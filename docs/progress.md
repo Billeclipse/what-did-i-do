@@ -51,7 +51,7 @@ Known issues: none.
 ## M5 – Calm-down mini-games
 - `IMiniGame` + `MiniGameRegistry`; `BreatheGame`, `TotemGame`, `KickGame` (pure, seeded, serializable, with auto-players);
   `MiniGameSystem` (auto-start while hidden and unsettled, never the same game twice in a row); `CalmingEffect`.
-- `ScriptRunner` `autoMiniGames` mode (win/lose) uses the games' own auto-players; `chaotic.json` now flees, hides, fails one game and wins the rest.
+- `ScriptRunner` `autoMiniGames` mode (win/lose) uses the games' own auto-players; `chaotic.json` then fled, hid, failed one game and won the rest (that role moved to `fail-minigame.json` on 2026-11-05).
 - Tests: each game wins with correct input, loses with wrong input and on time; save/load mid-game; seeds; edge rules;
   registry; **failing = idling** (world comparison); no immediate repeats; success relief; enough successes → all Friendly;
   leaving aborts without a failure; active game survives world serialization.
@@ -229,6 +229,29 @@ counted as lingering; the summary's top list repeated the same reason.
 | `run-through-cafe.json` (runs and cuts the queue) | 7.9 s | 1 | — |
 - Added wariness (repeated distinct acts), zone vision scales, watchers near the queue and the alley exit, `dodge_fare` at a 2-wide
   gate, auto-walk fixes; balance tests now assert the human/careful/careless targets.
+
+## Scripted runs can't pass silently (2026-11-05)
+- `ScriptRunner`: a timed-out wait fails the run (`Failed`) unless the step is `"optional": true` (logged as `skipped`); reaching
+  the script's `maxSeconds` before the last step fails too. New wait `collapsed` (count). SimRunner exits with 1 on a failed
+  script; every test that plays a repository script asserts it (`ShouldHaveNoRequiredTimeouts`); the Godot smoke and soak
+  tests fail on it.
+- `chaotic.json` now does what it is for — a careless player gets caught: no more flight to the bush or phone booth (on every
+  seed the dream collapsed before the bush was reached, and the phone-booth hide was refused while the chef watched); it stays
+  put with the cake until the collapse, then finishes carelessly from the checkpoint.
+- New `fail-minigame.json`: spotted running in the café, hides in the restroom, fails one game on purpose, wins one, leaves.
+  `FailMiniGameScenarioTests` (seeds 1–5, 7): the failure tick is identical to a twin run that just sat hidden (suspicion, moods,
+  tension, pressure, player, mission, RNG), no collapse; after the win everyone's suspicion drops by the configured relief and
+  the town is all Friendly again within 15 s. Checked by mutation: a +0.05 suspicion penalty on failure fails all six seeds.
+- No balance or norm data changed.
+
+| Scenario (seeds 1–5, 7) | First hostile | Hostile episodes | Collapses | Mission | Timeouts |
+| --- | --- | --- | --- | --- | --- |
+| `chaotic.json` | 10.1 s | 2 | 1 (at 18.6–18.9 s) | complete in 35.9–38.0 s | 0 (also seeds 6, 8–20) |
+| `fail-minigame.json` | never | 0 | 0 | — (1 failed, 1 won; all Friendly by 12.9–17.1 s) | 0 |
+| `human.json`, `sneaky.json`, `smoke_script.json`, `run-through-cafe.json`, `idle.json` | unchanged | | | | 0 |
+
+Observation, not changed: the careless run now finishes faster (≈ 37 s) than the careful one (53.6 s) — the collapse respawns
+the player at the step checkpoint, and the hostile chase then ends with the collapse. Worth a look in the next balance pass.
 
 **Not done from playtest 1:** item 3 (three dream layers) and item 4 (noir look, closer camera) — stopped on request; no video recorded.
 

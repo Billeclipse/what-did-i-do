@@ -1,0 +1,31 @@
+# Agent rules for this repo (summary of docs/plan.md §0, §3, §6)
+
+`docs/plan.md` is the single source of truth. Read it before changing anything.
+
+## How to work
+- Work autonomously; when unsure, decide, log it in `docs/decisions.md` (date, decision, reason, alternatives) and continue.
+- One milestone at a time. After each: `dotnet build` + `dotnet test` green, headless Godot checks green,
+  update `README.md` and `docs/progress.md`, then one commit per milestone.
+- Small, readable classes. This is a long-lived base, not a jam.
+- No paid assets, binary art, external services, runtime network calls or telemetry. Placeholder visuals only.
+
+## Architecture
+- `src/Wdid.Core`: pure C# simulation, **never** references Godot. Owns all state and rules.
+- `src/Wdid.Judgment`: generic action log + judgment rules; no game-specific types.
+- `godot/`: thin presentation adapters only (draw Core state, forward input as `ICommand`s).
+- Deterministic: all randomness through the injected `IRandom`; fixed tick `World.Tick()`; same seed + same commands = same state.
+- World is a tile grid in Core (own line of sight + A*). Commands in, events out (`IEventBus`).
+- Systems (`IWorldSystem`) run in a fixed order: Input → Movement → Perception → NormEvaluation → Suspicion →
+  NpcBehaviour → Tension → Hiding → MiniGame → Mission.
+- Every tunable number, norm and mission lives in JSON (`src/Wdid.Core/Data`) loaded into typed `*Config` records.
+- `WorldState` must round-trip through System.Text.Json.
+- Style: one public type per file, file-scoped namespaces, `sealed` by default, records for immutable data,
+  XML doc comment on every public type explaining *why* it exists, no static mutable state, no singletons in Core.
+
+## Verify (must pass headless)
+```bash
+dotnet build WhatDidIDo.sln
+dotnet test WhatDidIDo.sln
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/chaotic.json
+./scripts/godot-check.sh   # import, build Godot C#, run res://Tests/SmokeTest.tscn; fails on any ERROR: line
+```

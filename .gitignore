@@ -1,0 +1,20 @@
+# Godot
+.godot/
+godot/.godot/
+*.import.tmp
+export_presets.cfg.bak
+/build/
+/export/
+*.pck
+*.exe
+*.x86_64
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+*.binlog

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Headless scripted runs: prints suspicion/hostility timelines. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Wdid.SimRunner</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Wdid.Core\Wdid.Core.csproj" />
+    <ProjectReference Include="..\..\src\Wdid.Judgment\Wdid.Judgment.csproj" />
+  </ItemGroup>
+</Project>

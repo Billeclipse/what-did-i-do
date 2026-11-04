@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WhatDidIDo.Godot", "WhatDidIDo.Godot.csproj", "{F45668F9-32F3-4F65-A9AD-3C7E5DFB528F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wdid.Core", "..\src\Wdid.Core\Wdid.Core.csproj", "{9E95DBAB-C265-499C-9439-70CC65854985}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wdid.Judgment", "..\src\Wdid.Judgment\Wdid.Judgment.csproj", "{B11112E5-575B-47D2-944D-53FCFDCC953D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F45668F9-32F3-4F65-A9AD-3C7E5DFB528F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F45668F9-32F3-4F65-A9AD-3C7E5DFB528F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F45668F9-32F3-4F65-A9AD-3C7E5DFB528F}.Release|Any CPU.ActiveCfg = Debug|Any CPU
+		{F45668F9-32F3-4F65-A9AD-3C7E5DFB528F}.Release|Any CPU.Build.0 = Debug|Any CPU
+		{9E95DBAB-C265-499C-9439-70CC65854985}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9E95DBAB-C265-499C-9439-70CC65854985}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9E95DBAB-C265-499C-9439-70CC65854985}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9E95DBAB-C265-499C-9439-70CC65854985}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B11112E5-575B-47D2-944D-53FCFDCC953D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B11112E5-575B-47D2-944D-53FCFDCC953D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B11112E5-575B-47D2-944D-53FCFDCC953D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B11112E5-575B-47D2-944D-53FCFDCC953D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

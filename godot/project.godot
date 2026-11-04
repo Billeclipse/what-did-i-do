@@ -1,0 +1,31 @@
+; Engine configuration file.
+; Hand-written for the "What Did I Do?" prototype. Godot may reformat it when the editor saves.
+
+config_version=5
+
+[application]
+
+config/name="What Did I Do?"
+config/description="Prototype: a dream that attacks you when you behave strangely."
+run/main_scene="res://Scenes/Main.tscn"
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="WhatDidIDo.Godot"
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure C# simulation. NO Godot references, ever. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Wdid.Core</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Wdid.Judgment\Wdid.Judgment.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Default data: embedded (so Godot/exports never need file paths) and copied to output (easy to inspect/override). -->
+    <EmbeddedResource Include="Data\**\*.json" LogicalName="Wdid.Core.Data.%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="Data\**\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Data" />
+  </ItemGroup>
+</Project>

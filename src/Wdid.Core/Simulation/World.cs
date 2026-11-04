@@ -59,7 +59,11 @@ public sealed class World
     {
         new InputSystem(),
         new MovementSystem(),
+        new PerceptionSystem(),
+        new NormEvaluationSystem(),
+        new SuspicionSystem(),
         new NpcBehaviourSystem(),
+        new TensionSystem(),
         new MissionSystem(),
     };
 

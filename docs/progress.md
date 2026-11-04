@@ -4,8 +4,8 @@
 | --- | --- |
 | M1 – Scaffold | ✅ done |
 | M2 – World & judgment foundation | ✅ done |
-| M3 – Norms, perception & suspicion | ⏳ next |
-| M4 – NPC hostility & hiding | — |
+| M3 – Norms, perception & suspicion | ✅ done |
+| M4 – NPC hostility & hiding | ⏳ next |
 | M5 – Calm-down mini-games | — |
 | M6 – Godot presentation | — |
 | M7 – Balance & polish | — |
@@ -32,4 +32,12 @@ Known issues: none.
 - Tests: 13 judgment + 51 core (LOS/cone edge cases, A*, movement/jump, routines, mission flow, determinism over 10,000 ticks,
   serialization round-trip and resume, script runner, XML-doc and no-Godot-reference guards).
 
-Next: norms wired into the pipeline, perception, suspicion/decay/gossip, Dream Tension.
+## M3 – Norms, perception & suspicion
+- Norm evaluation wired in: every player action is judged by `Judge<DreamContext>` (six data-driven norms, step × zone weights);
+  findings become `Anomaly`s with readable reasons ("Ran through a quiet café (×0.6)") and toast texts ("Someone saw you run").
+- `PerceptionSystem` (vision cones + LOS, strength falls with distance), `SuspicionSystem` (sight or hearing, alertness, decay after
+  a quiet delay, gossip only to NPCs who can see the source), `TensionSystem` (0..100).
+- Tests: context matters (run in café step 1 vs train step 4), silent anomaly behind a wall = no suspicion, loud one is heard,
+  alertness scaling, hidden player unseen, decay delay, gossip visibility, tension formula, norm reasons/weights/tags.
+
+Next: NPC state machine with hysteresis, chase/attack/push-back, dream collapse + respawn, hiding, searching.

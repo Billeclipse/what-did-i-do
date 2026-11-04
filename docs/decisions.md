@@ -34,3 +34,18 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Respawn checkpoint** = player position + inventory at the start of the current step.
 - **Script waits are evaluated only after the commands before them have been processed** (commands apply on the next tick); every wait has a timeout so scripts never hang.
 - **Events of tick N carry `Tick = N`** (the tick counter increments after all systems ran).
+
+## 2026-11-04 — M3 norms, perception & suspicion
+- **Pipeline adds a `TensionSystem` after `NpcBehaviour`:** Input → Movement → Perception → NormEvaluation → Suspicion → NpcBehaviour → **Tension** → (Hiding → MiniGame) → Mission.
+  *Tension depends on this tick's hostility and attacks, and dream collapse (M4) must be decided after both.*
+- **Perception strength:** sight = `visionStrength × (1 − falloff × distance/range)` inside the cone with clear LOS; hearing =
+  `hearingStrength × loudness × (1 − d / (hearingRadius × loudness))`, ignoring walls. An NPC uses whichever is stronger.
+  *Loudness both scales the radius and the strength, so a footstep is a whisper and a bent lamp post is heard across the block.*
+- **Suspicion gain** = anomaly score × perception strength × NPC alertness × global gain, clamped to 0..1. Decay starts after
+  `decayDelaySeconds` without a perceived anomaly; Searching NPCs forget at half speed.
+- **Gossip** moves a fraction of the *difference* (source − receiver) per second, only from NPCs above `gossipMinSuspicion`, only to NPCs that
+  can see the source (cone + LOS) within `gossipRadius`; Suspicious/Hostile sources get a boost ("calls others over"). Using the
+  difference means gossip can never make anyone more suspicious than its source, and values are read from a snapshot so NPC order doesn't matter.
+- **Dream Tension** = average suspicion × 40 + max suspicion × 30 + 6 per hostile NPC + attack pressure (decays 0.8/s), clamped to 0..100.
+  *A pure average would ignore one furious NPC among 21 calm ones; a pure max would ignore a town-wide mood. Both terms are tunable.*
+- **Mission contacts** (`contact: true`, the man in the grey coat) never gain suspicion and are excluded from Tension.

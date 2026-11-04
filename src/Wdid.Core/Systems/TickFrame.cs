@@ -12,6 +12,9 @@ public sealed class TickFrame
     /// <summary>Player actions recorded this tick, waiting to be judged.</summary>
     public List<ActionRecord> NewActions { get; } = new();
 
+    /// <summary>NPC id → how strongly it sees the player this tick (0 = not at all). Filled by perception.</summary>
+    public Dictionary<string, float> SightOfPlayer { get; } = new();
+
     /// <summary>Anomalies produced by norm evaluation this tick.</summary>
     public List<Anomaly> Anomalies { get; } = new();
 
@@ -27,6 +30,7 @@ public sealed class TickFrame
     public void Clear()
     {
         NewActions.Clear();
+        SightOfPlayer.Clear();
         Anomalies.Clear();
         Interactions.Clear();
         HideRequested = false;

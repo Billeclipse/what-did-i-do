@@ -1,0 +1,93 @@
+using System.Globalization;
+using Wdid.Core.Events;
+using Wdid.Core.Geometry;
+using Wdid.Core.Judging;
+using Wdid.Core.Simulation;
+using Wdid.Core.State;
+
+namespace Wdid.Core.Systems;
+
+/// <summary>
+/// Turns perceived anomalies into per-NPC suspicion (anomaly × perception × alertness × gain), lets suspicion fade
+/// after a quiet period, and spreads it by gossip to NPCs who can see a suspicious neighbour.
+/// Anomalies nobody perceives change nothing.
+/// </summary>
+public sealed class SuspicionSystem : IWorldSystem
+{
+    /// <inheritdoc />
+    public void Update(WorldContext ctx)
+    {
+        var cfg = ctx.Balance.Suspicion;
+        foreach (var npc in ctx.State.Npcs) npc.QuietSeconds += ctx.Dt;
+        foreach (var anomaly in ctx.Frame.Anomalies) Perceive(ctx, anomaly);
+        Gossip(ctx);
+        foreach (var npc in ctx.State.Npcs)
+        {
+            if (npc.QuietSeconds < cfg.DecayDelaySeconds) continue;
+            var rate = cfg.DecayPerSecond * (npc.Mood == NpcMood.Searching ? cfg.SearchingDecayMultiplier : 1f);
+            npc.Suspicion = MathF.Max(0, npc.Suspicion - (rate * ctx.Dt));
+        }
+    }
+
+    /// <summary>How strongly an NPC perceives an anomaly: sight (if it sees the player) or hearing (if loud enough).</summary>
+    public static (float Strength, bool Heard) PerceptionOf(WorldContext ctx, NpcState npc, Anomaly anomaly)
+    {
+        var seen = ctx.Frame.SightOfPlayer.TryGetValue(npc.Id, out var s) ? s : 0f;
+        var p = ctx.Balance.Perception;
+        var radius = p.HearingRadius * (float)anomaly.Loudness;
+        var heard = 0f;
+        if (radius > 0)
+        {
+            var distance = Vec2.Distance(npc.Position, anomaly.Position);
+            if (distance <= radius) heard = p.HearingStrength * (float)anomaly.Loudness * (1f - (distance / radius));
+        }
+
+        return seen >= heard ? (seen, false) : (heard, true);
+    }
+
+    private static void Perceive(WorldContext ctx, Anomaly anomaly)
+    {
+        var gain = ctx.Balance.Suspicion.Gain;
+        foreach (var npc in ctx.State.Npcs)
+        {
+            var config = ctx.Lookup.Npcs[npc.Id];
+            if (config.Contact) continue;
+            var (strength, heard) = PerceptionOf(ctx, npc, anomaly);
+            if (strength <= 0) continue;
+            npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)anomaly.Score * strength * config.Alertness * gain), 0f, 1f);
+            npc.QuietSeconds = 0;
+            if (heard || npc.LastKnownPlayerPosition is null) npc.LastKnownPlayerPosition = anomaly.Position;
+            ctx.RecordWorld(ActionTypes.AnomalyNoticed, npc.Id, new Dictionary<string, string>
+            {
+                ["anomalyId"] = anomaly.Id.ToString(CultureInfo.InvariantCulture),
+                ["strength"] = WorldContext.Num(strength),
+                ["heard"] = heard ? "true" : "false",
+            });
+            ctx.Events.Publish(new AnomalyNoticed(ctx.Tick, npc.Id, anomaly, strength, heard));
+        }
+    }
+
+    private static void Gossip(WorldContext ctx)
+    {
+        var cfg = ctx.Balance.Suspicion;
+        var npcs = ctx.State.Npcs;
+        var before = npcs.Select(n => n.Suspicion).ToArray();
+        for (var i = 0; i < npcs.Count; i++)
+        {
+            var receiver = npcs[i];
+            if (ctx.Lookup.Npcs[receiver.Id].Contact) continue;
+            var gained = 0f;
+            for (var j = 0; j < npcs.Count; j++)
+            {
+                if (i == j || before[j] < cfg.GossipMinSuspicion || before[j] <= before[i]) continue;
+                var source = npcs[j];
+                if (Vec2.Distance(receiver.Position, source.Position) > cfg.GossipRadius) continue;
+                if (PerceptionSystem.VisionStrength(ctx, receiver.Position, receiver.Facing, source.Position) <= 0) continue;
+                var boost = source.Mood is NpcMood.Suspicious or NpcMood.Hostile ? cfg.SuspiciousGossipBoost : 1f;
+                gained = MathF.Max(gained, (before[j] - before[i]) * cfg.GossipRatePerSecond * boost * ctx.Dt);
+            }
+
+            receiver.Suspicion = Math.Clamp(receiver.Suspicion + gained, 0f, 1f);
+        }
+    }
+}

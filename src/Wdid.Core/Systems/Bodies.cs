@@ -50,12 +50,16 @@ public static class Bodies
     }
 
     /// <summary>
-    /// The walkable tile nearest to <paramref name="start"/> (rings of growing radius, deterministic order) whose centre
-    /// is free of bodies, or <paramref name="start"/> itself if nothing better exists.
+    /// <paramref name="start"/> if a body of <paramref name="radius"/> fits there (walkable tile, no overlap with solid tiles or
+    /// other bodies); otherwise the centre of the nearest walkable tile that is free (rings of growing radius,
+    /// deterministic order); <paramref name="start"/> only if nothing within 6 tiles qualifies.
     /// </summary>
     public static Vec2 FreeSpotNear(WorldContext ctx, Vec2 start, float radius, string selfId)
     {
-        if (!Overlaps(ctx, start, radius, selfId)) return start;
+        var mover = new BodyMover(ctx.Map);
+        bool Fits(Vec2 p) => ctx.Map.IsWalkable(GridPos.FromWorld(p)) && !mover.Overlaps(p, radius, t => !t.Walkable) &&
+                             !Overlaps(ctx, p, radius, selfId);
+        if (Fits(start)) return start;
         var origin = GridPos.FromWorld(start);
         for (var ring = 1; ring <= 6; ring++)
         for (var dy = -ring; dy <= ring; dy++)
@@ -63,8 +67,7 @@ public static class Bodies
         {
             if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
             var tile = new GridPos(origin.X + dx, origin.Y + dy);
-            if (!ctx.Map.IsWalkable(tile) || Overlaps(ctx, tile.Center, radius, selfId)) continue;
-            return tile.Center;
+            if (Fits(tile.Center)) return tile.Center;
         }
 
         return start;

@@ -45,5 +45,7 @@ public static class RoutineBehaviour
         npc.PathGoal = null;
         npc.Path.Clear();
         npc.PathIndex = 0;
+        npc.DirectTarget = null;
+        npc.ApproachTargetTile = null;
     }
 }

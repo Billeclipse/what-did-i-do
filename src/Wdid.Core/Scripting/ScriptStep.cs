@@ -7,7 +7,7 @@ namespace Wdid.Core.Scripting;
 public sealed record ScriptStep
 {
     /// <summary>
-    /// Action: move (dx, dy), stop, run (on), moveTo (x, y, run), interact, take, jump, bend, hide,
+    /// Action: move (dx, dy), stop, run (on), moveTo (x, y, run), interact, take, jump, bend, hide (toggle), enterHiding / leaveHiding (only if needed),
     /// autoMiniGames (mode = win | lose | off), note (text, printed only).
     /// </summary>
     public string? Do { get; init; }

@@ -91,6 +91,8 @@ public sealed class ScriptRunner
             case "jump": _world.Enqueue(new JumpCommand()); break;
             case "bend": _world.Enqueue(new BendCommand()); break;
             case "hide": _world.Enqueue(new HideCommand()); break;
+            case "enterHiding": if (!_world.State.Player.Hidden) _world.Enqueue(new HideCommand()); break;
+            case "leaveHiding": if (_world.State.Player.Hidden) _world.Enqueue(new HideCommand()); break;
             case "autoMiniGames": _autoMode = s.Mode ?? "off"; break;
             case "note": Messages.Add($"[{_world.TimeSeconds:0.0}s] {s.Text}"); break;
             default: throw new InvalidDataException($"Unknown script action '{s.Do}'.");

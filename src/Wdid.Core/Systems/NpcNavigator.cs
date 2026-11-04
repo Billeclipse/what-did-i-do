@@ -7,6 +7,9 @@ namespace Wdid.Core.Systems;
 /// <summary>Path requests for Projections (shared by routine, follow, chase and search behaviours).</summary>
 public static class NpcNavigator
 {
+    /// <summary>Path searches tried per approach request before giving up (unreachable pockets are rare).</summary>
+    private const int MaxApproachAttempts = 12;
+
     /// <summary>
     /// Plans a path to <paramref name="goal"/>. Customers avoid restricted zones; staff and chasing NPCs may enter.
     /// An unreachable goal leaves an empty path (the NPC simply stays) rather than throwing. With
@@ -25,7 +28,66 @@ public static class NpcNavigator
         npc.Path = path?.ToList() ?? new List<GridPos>();
         npc.PathIndex = 0;
         npc.PathGoal = goal;
+        npc.DirectTarget = null;
         npc.RepathCooldown = ctx.Balance.Npc.RepathSeconds;
+    }
+
+    /// <summary>
+    /// The one way pursuers, followers and searchers get close to something: plans a path to the reachable walkable tile
+    /// nearest to <paramref name="target"/> (preferring tiles whose centre is within <paramref name="range"/>; ties: nearer to the
+    /// NPC, then grid order). Works when the target stands somewhere no NPC can walk (a table, a hiding spot someone is in).
+    /// Returns false (and leaves an empty path) if nothing near the target is reachable.
+    /// </summary>
+    public static bool SetApproachPath(WorldContext ctx, NpcState npc, Vec2 target, float range, bool allowRestricted)
+    {
+        var start = GridPos.FromWorld(npc.Position);
+        var center = GridPos.FromWorld(target);
+        var reach = (int)MathF.Ceiling(range) + 2;
+        var candidates = new List<(GridPos Tile, float ToTarget, float ToNpc)>();
+        for (var y = center.Y - reach; y <= center.Y + reach; y++)
+        for (var x = center.X - reach; x <= center.X + reach; x++)
+        {
+            var tile = new GridPos(x, y);
+            if (!ctx.Map.IsWalkable(tile)) continue;
+            candidates.Add((tile, Vec2.Distance(tile.Center, target), Vec2.Distance(tile.Center, npc.Position)));
+        }
+
+        // Order: tiles within range first (nearest to the NPC = shortest approach), then the rest by closeness to the
+        // target; grid order breaks ties so the choice is deterministic.
+        candidates.Sort((a, b) =>
+        {
+            var aIn = a.ToTarget <= range;
+            var bIn = b.ToTarget <= range;
+            if (aIn != bIn) return aIn ? -1 : 1;
+            var primary = aIn ? a.ToNpc.CompareTo(b.ToNpc) : a.ToTarget.CompareTo(b.ToTarget);
+            if (primary != 0) return primary;
+            var secondary = aIn ? a.ToTarget.CompareTo(b.ToTarget) : a.ToNpc.CompareTo(b.ToNpc);
+            if (secondary != 0) return secondary;
+            return a.Tile.Y != b.Tile.Y ? a.Tile.Y.CompareTo(b.Tile.Y) : a.Tile.X.CompareTo(b.Tile.X);
+        });
+
+        var attempts = 0;
+        foreach (var candidate in candidates)
+        {
+            if (candidate.Tile == start)
+            {
+                npc.Path = new List<GridPos>();
+                npc.PathIndex = 0;
+                npc.PathGoal = start;
+                npc.DirectTarget = null;
+                npc.RepathCooldown = ctx.Balance.Npc.RepathSeconds;
+                return true;
+            }
+
+            if (++attempts > MaxApproachAttempts) break;
+            SetPath(ctx, npc, candidate.Tile, allowRestricted);
+            if (npc.HasPath) return true;
+        }
+
+        npc.Path = new List<GridPos>();
+        npc.PathIndex = 0;
+        npc.PathGoal = null;
+        return false;
     }
 
     /// <summary>

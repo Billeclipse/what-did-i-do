@@ -171,3 +171,28 @@ Format: date — decision. *Reason.* Alternatives considered.
   handled physically. The autopilot stops next to a goal tile someone is standing on instead of circling them.
 - **Searching NPCs inspect from within `inspectRange`** (1.3) instead of walking onto the spot, since the hidden player's body is there.
   Hiding is refused if someone stands in the spot; respawn picks the nearest free tile to the checkpoint.
+
+## 2026-11-04 — Review fixes, group A: softlocks
+- **One approach helper** (`NpcNavigator.SetApproachPath`) for chase, follow and search: path to the reachable walkable tile nearest
+  to the target (tiles within the wanted range first, nearest to the NPC; otherwise closest to the target; grid order breaks ties;
+  at most 12 path searches). It works when the target stands where NPCs cannot walk (a table) or on a tile someone occupies
+  (a hiding spot). A chaser then closes the last gap with a short straight `DirectTarget` step that walls, furniture, bodies and
+  other NPCs' tiles still stop.
+- **`attackRange` 0.75 → 0.85.** *An NPC beside a table can get its centre 0.8 from a player standing in the middle of the table
+  (0.5 tile + NPC radius 0.3); with 0.75 such a player could never be touched.* Floor-to-floor contact is still 0.6.
+- **Search "arrived" = within `inspectRange` or bumping into the hidden player near the target**; the spot whose tile contains the
+  last known position is queued first (it still has to pass the alertness × `searchCheckChance` roll).
+- **`PlayerPlacement.Settle` is the one rule for where the player may be** (floor, or `Elevated` while overlapping only
+  jumpable tiles; otherwise snap to the nearest free walkable tile). Called when a jump ends or is cancelled by a hit, when
+  knock-back ends, on respawn and on entering/leaving a hiding spot. `Bodies.FreeSpotNear` now also requires a walkable tile and no
+  overlap with solid tiles.
+- **Kitchen back door:** door at (19,3) into a 2-wide service alley (x 20–21) that opens onto the street. A test proves no single
+  blocked tile can cut the street off from the briefcase. *The ASCII rows in `level_cafe_dream.json` are now the source of truth;
+  the original rectangle generator was a one-off and is not kept.*
+- **Doorway give-way also for NPCs standing still** (Friendly, Calming or Uneasy) in a 1-tile chokepoint (solid on both sides along
+  one axis) when the player keeps pressing against them (`PlayerState.BodyBlockedBy/Seconds`, counted when the *straight* step
+  hits that body, so sliding sideways doesn't hide it). They step to a tile off the player's way — the autopilot route, or
+  straight ahead of a player walking by hand — and keep retreating while still in the way. Moods keep updating while giving way.
+- **The autopilot stops beside a goal only if someone stands *still* on it** (someone just walking through no longer ends the move).
+- **Scripts use `enterHiding` / `leaveHiding`** (only act if needed) instead of the `hide` toggle, so one refused hide can no longer
+  invert every later hide step of a script.

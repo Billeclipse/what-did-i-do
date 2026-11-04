@@ -23,13 +23,13 @@ public static class DreamCollapse
         player.AutoPath = null;
         player.JumpRemaining = 0;
         player.KnockbackRemaining = 0;
-        player.Elevated = false;
         if (player.Hidden)
             ctx.RecordWorld(ActionTypes.Unhide, ActorIds.Player, new Dictionary<string, string> { ["spot"] = player.HidingSpotId ?? "", ["forced"] = "true" });
         player.Hidden = false;
         player.HidingSpotId = null;
         player.LingerNpcId = null;
         player.LingerSeconds = 0;
+        PlayerPlacement.Settle(ctx);
         player.ZoneId = ctx.Map.TileAt(player.Position).ZoneId;
         player.Inventory = mission.CheckpointInventory.ToList();
         foreach (var item in state.Items.Where(i => !i.Delivered))

@@ -18,18 +18,17 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         foreach (var npc in ctx.State.Npcs)
         {
             var config = ctx.Lookup.Npcs[npc.Id];
-            if (Detour(ctx, npc, config.Staff)) continue;
-            if (config.Contact)
+            if (!config.Contact)
             {
-                RoutineBehaviour.Update(ctx, npc);
-                continue;
+                npc.MoodSeconds += ctx.Dt;
+                npc.AttackCooldown = MathF.Max(0, npc.AttackCooldown - ctx.Dt);
+                var next = NpcStateMachine.Next(npc.Mood, npc.Suspicion, npc.MoodSeconds, npc.SeesPlayer, npc.UnseenSeconds, ctx.Balance.States);
+                if (next != npc.Mood) ChangeMood(ctx, npc, next);
             }
 
-            npc.MoodSeconds += ctx.Dt;
-            npc.AttackCooldown = MathF.Max(0, npc.AttackCooldown - ctx.Dt);
-            var next = NpcStateMachine.Next(npc.Mood, npc.Suspicion, npc.MoodSeconds, npc.SeesPlayer, npc.UnseenSeconds, ctx.Balance.States);
-            if (next != npc.Mood) ChangeMood(ctx, npc, next);
-            Behave(ctx, npc);
+            if (Detour(ctx, npc, config.Staff) || ClearDoorway(ctx, npc)) continue;
+            if (config.Contact) RoutineBehaviour.Update(ctx, npc);
+            else Behave(ctx, npc);
         }
 
         TrackDreamHostility(ctx);
@@ -47,14 +46,19 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         {
             npc.GiveWayRemaining -= ctx.Dt;
             // Reached the side tile but still standing on the player's route: keep making room.
-            if (!npc.HasPath && npc.BlockedByWasPlayer && OnPlayerRoute(ctx, GridPos.FromWorld(npc.Position)) &&
+            if (!npc.HasPath && npc.BlockedByWasPlayer && InPlayersWay(ctx, GridPos.FromWorld(npc.Position)) &&
                 StepAsideTile(ctx, npc, ctx.State.Player.Position) is { } further)
             {
                 npc.Path = new List<GridPos> { further };
                 npc.PathIndex = 0;
             }
 
-            if (npc.GiveWayRemaining <= 0) npc.PathGoal = null; // re-plan the real leg afterwards
+            if (npc.GiveWayRemaining <= 0)
+            {
+                npc.PathGoal = null; // re-plan the real leg afterwards
+                npc.ApproachTargetTile = null;
+            }
+
             return true;
         }
 
@@ -89,6 +93,34 @@ public sealed class NpcBehaviourSystem : IWorldSystem
     }
 
     /// <summary>
+    /// A calm or uneasy NPC standing still in a 1-tile chokepoint (a narrow door, the alley) steps aside when the player keeps
+    /// pressing against it, so nobody can plug a doorway the mission needs. Returns true when it starts giving way.
+    /// </summary>
+    private static bool ClearDoorway(WorldContext ctx, NpcState npc)
+    {
+        var p = ctx.State.Player;
+        if (npc.Mood is not (NpcMood.Friendly or NpcMood.Calming or NpcMood.Uneasy) || npc.GiveWayRemaining > 0) return false;
+        if (npc.HasPath && npc.Speed > 0) return false; // walking NPCs are handled by Detour
+        if (p.BodyBlockedBy != npc.Id || p.BodyBlockedSeconds < ctx.Balance.Collision.BlockedRepathSeconds) return false;
+        var here = GridPos.FromWorld(npc.Position);
+        if (!IsChokepoint(ctx, here) || StepAsideTile(ctx, npc, p.Position) is not { } aside) return false;
+        npc.Waiting = false;
+        npc.BlockedByWasPlayer = true;
+        npc.Path = new List<GridPos> { aside };
+        npc.PathIndex = 0;
+        npc.PathGoal = null;
+        npc.Speed = ctx.Lookup.Npcs[npc.Id].WalkSpeed;
+        npc.GiveWayRemaining = ctx.Balance.Collision.GiveWaySeconds;
+        return true;
+    }
+
+    /// <summary>A walkable tile with solid tiles on both sides along one axis (a 1-tile-wide passage).</summary>
+    public static bool IsChokepoint(WorldContext ctx, GridPos t) =>
+        ctx.Map.IsWalkable(t) &&
+        ((!ctx.Map.IsWalkable(new GridPos(t.X - 1, t.Y)) && !ctx.Map.IsWalkable(new GridPos(t.X + 1, t.Y))) ||
+         (!ctx.Map.IsWalkable(new GridPos(t.X, t.Y - 1)) && !ctx.Map.IsWalkable(new GridPos(t.X, t.Y + 1))));
+
+    /// <summary>
     /// A free neighbouring tile to step into, preferring tiles off the player's upcoming route, then the one farthest
     /// from whoever is in the way (deterministic). Null if boxed in.
     /// </summary>
@@ -106,7 +138,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
             if (dx != 0 && dy != 0 && (!ctx.Map.IsWalkable(new GridPos(here.X + dx, here.Y)) || !ctx.Map.IsWalkable(new GridPos(here.X, here.Y + dy)))) continue;
             var distance = Vec2.Distance(tile.Center, away);
             if (distance <= Vec2.Distance(npc.Position, away) - 0.25f) continue; // never step towards them
-            var score = distance + (OnPlayerRoute(ctx, tile) ? 0f : 10f);
+            var score = distance + (InPlayersWay(ctx, tile) ? 0f : 10f);
             if (score > bestScore + 1e-4f)
             {
                 best = tile;
@@ -117,14 +149,22 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         return best;
     }
 
-    /// <summary>True if the tile is one of the next few tiles of the player's autopilot route.</summary>
-    private static bool OnPlayerRoute(WorldContext ctx, GridPos tile)
+    /// <summary>
+    /// True if the tile is one of the next few tiles of the player's autopilot route, or (when walking by hand) lies
+    /// straight ahead of the player within a few tiles.
+    /// </summary>
+    private static bool InPlayersWay(WorldContext ctx, GridPos tile)
     {
         var p = ctx.State.Player;
-        if (p.AutoPath is not { } path) return false;
-        for (var i = p.AutoPathIndex; i < Math.Min(path.Count, p.AutoPathIndex + 4); i++)
-            if (path[i] == tile) return true;
-        return false;
+        if (p.AutoPath is { } path)
+        {
+            for (var i = p.AutoPathIndex; i < Math.Min(path.Count, p.AutoPathIndex + 4); i++)
+                if (path[i] == tile) return true;
+            return false;
+        }
+
+        var offset = tile.Center - p.Position;
+        return offset.Length <= 3f && Vec2.Dot(offset.Normalized(), p.Facing.Normalized()) > 0.9f;
     }
 
     /// <summary>Switches mood, publishes the event and resets per-state data.</summary>
@@ -168,11 +208,11 @@ public sealed class NpcBehaviourSystem : IWorldSystem
                 break;
             case NpcMood.Suspicious:
                 npc.Activity = "following";
-                Follow(ctx, npc, ctx.Balance.States.FollowDistance, ctx.Balance.Npc.FollowSpeed);
+                Follow(ctx, npc, ctx.Balance.States.FollowDistance, ctx.Balance.Npc.FollowSpeed, chase: false);
                 break;
             case NpcMood.Hostile:
                 npc.Activity = "chasing";
-                Follow(ctx, npc, 0, ctx.Balance.Npc.ChaseSpeed);
+                Follow(ctx, npc, 0, ctx.Balance.Npc.ChaseSpeed, chase: true);
                 TryAttack(ctx, npc);
                 break;
             case NpcMood.Searching:
@@ -192,7 +232,11 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         if (!dir.IsZero) npc.Facing = dir;
     }
 
-    private static void Follow(WorldContext ctx, NpcState npc, float keepDistance, float speed)
+    /// <summary>
+    /// Follow (keep <paramref name="keepDistance"/>) or chase (<paramref name="chase"/>): path to the approach tile nearest
+    /// to the target; a chaser then closes the last gap directly, so even a player standing on a table can be reached.
+    /// </summary>
+    private static void Follow(WorldContext ctx, NpcState npc, float keepDistance, float speed, bool chase)
     {
         if (Target(ctx, npc) is not { } target)
         {
@@ -200,8 +244,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
             return;
         }
 
-        var distance = Vec2.Distance(npc.Position, target);
-        if (distance <= keepDistance)
+        if (Vec2.Distance(npc.Position, target) <= keepDistance)
         {
             StopMoving(npc);
             FaceTarget(ctx, npc);
@@ -209,17 +252,16 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         }
 
         npc.RepathCooldown -= ctx.Dt;
-        var goal = GridPos.FromWorld(target);
-        if (npc.PathGoal != goal && (npc.RepathCooldown <= 0 || !npc.HasPath))
-            NpcNavigator.SetPath(ctx, npc, goal, allowRestricted: true);
-
-        if (!npc.HasPath && GridPos.FromWorld(npc.Position) == goal)
+        var targetTile = GridPos.FromWorld(target);
+        if (npc.ApproachTargetTile != targetTile && (npc.RepathCooldown <= 0 || !npc.HasPath))
         {
-            // Same tile as the target: step to its centre (close enough to touch anyone in the tile).
-            npc.Path = new List<GridPos> { goal };
-            npc.PathIndex = 0;
+            var range = chase ? ctx.Balance.States.AttackRange : keepDistance;
+            NpcNavigator.SetApproachPath(ctx, npc, target, range, allowRestricted: true);
+            npc.ApproachTargetTile = targetTile;
         }
 
+        npc.DirectTarget = chase && !npc.HasPath ? target : null;
+        if (!chase && !npc.HasPath) FaceTarget(ctx, npc);
         npc.Speed = speed;
     }
 
@@ -236,7 +278,12 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         player.KnockbackVelocity = dir * ctx.Balance.Player.KnockbackSpeed;
         player.KnockbackRemaining = ctx.Balance.Player.KnockbackSeconds;
         player.AutoPath = null;
-        player.JumpRemaining = 0;
+        if (player.IsJumping)
+        {
+            player.JumpRemaining = 0; // the hit cancels the jump: land wherever that leaves you
+            PlayerPlacement.Settle(ctx);
+        }
+
         npc.AttackCooldown = cfg.AttackCooldownSeconds;
         ctx.State.Dream.AttackPressure += ctx.Balance.Tension.AttackPressure;
         ctx.Events.Publish(new PlayerAttacked(ctx.Tick, npc.Id, player.KnockbackVelocity));
@@ -269,6 +316,8 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         npc.Path.Clear();
         npc.PathIndex = 0;
         npc.PathGoal = null;
+        npc.DirectTarget = null;
+        npc.ApproachTargetTile = null;
         npc.Speed = 0;
     }
 }

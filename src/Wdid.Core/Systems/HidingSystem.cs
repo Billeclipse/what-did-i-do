@@ -66,8 +66,8 @@ public sealed class HidingSystem : IWorldSystem
         player.MoveIntent = Vec2.Zero;
         player.JumpRemaining = 0;
         player.KnockbackRemaining = 0;
-        player.Elevated = false;
         player.Velocity = Vec2.Zero;
+        PlayerPlacement.Settle(ctx);
         foreach (var npc in ctx.State.Npcs.Where(n => ctx.Frame.SightOfPlayer.GetValueOrDefault(n.Id) > 0))
             npc.LastKnownPlayerPosition = player.Position; // anyone watching knows exactly where you went
         ctx.State.MiniGames.SessionSuccesses = 0;
@@ -81,6 +81,7 @@ public sealed class HidingSystem : IWorldSystem
         var spotId = player.HidingSpotId ?? "";
         player.Hidden = false;
         player.HidingSpotId = null;
+        PlayerPlacement.Settle(ctx);
         ctx.State.MiniGames.SessionSuccesses = 0;
         ctx.State.MiniGames.ActiveGameId = null;
         ctx.State.MiniGames.ActiveGameState = null;

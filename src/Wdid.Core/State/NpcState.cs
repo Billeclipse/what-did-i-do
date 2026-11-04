@@ -54,6 +54,12 @@ public sealed class NpcState
     public bool SearchPrepared { get; set; }
     public float AttackCooldown { get; set; }
 
+    /// <summary>After the path: step straight towards this point (closing the last gap to someone off the grid).</summary>
+    public Vec2? DirectTarget { get; set; }
+
+    /// <summary>Tile of the target the current approach path was planned for (re-plan when it changes).</summary>
+    public GridPos? ApproachTargetTile { get; set; }
+
     [JsonIgnore]
     public bool HasPath => PathIndex < Path.Count;
 }

@@ -180,16 +180,23 @@ public sealed class CollisionTests
     }
 
     [Fact]
-    public void BodiesNeverOverlap_UnderRandomCommandsFor10000Ticks()
+    public void BodiesNeverOverlap_AndThePlayerIsNeverInsideABlockedTile_UnderRandomCommandsFor10000Ticks()
     {
         var world = World.CreateNew(TestWorlds.DefaultConfig, 42);
         var script = Simulation.DeterminismTests.ChaoticScript(10_000);
+        var mover = new Wdid.Core.Systems.BodyMover(world.Map);
+        var radius = world.Config.Balance.Player.Radius;
         var worst = float.PositiveInfinity;
         for (var t = 0; t < 10_000; t++)
         {
             if (script.TryGetValue(t, out var cs)) foreach (var c in cs) world.Enqueue(c);
             world.Tick();
             worst = MathF.Min(worst, WorstClearance(world));
+            var p = world.State.Player;
+            var tile = world.Map.TileAt(p.Position);
+            if (!tile.Walkable)
+                (tile.Jumpable && (p.Elevated || p.IsJumping)).Should().BeTrue($"tick {t}: player in a {tile.Kind} tile");
+            mover.Overlaps(p.Position, radius, x => !x.Walkable && !x.Jumpable).Should().BeFalse($"tick {t}: player inside something solid");
         }
 
         worst.Should().BeGreaterThan(-1e-3f);

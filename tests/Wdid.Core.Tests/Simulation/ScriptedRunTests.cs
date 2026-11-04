@@ -49,13 +49,16 @@ public sealed class ScriptedRunTests
     }
 
     /// <summary>
-    /// The scripted careless player is linear and cannot adapt to emergent stand-offs (on some seeds the chef blocks the
-    /// 1-tile kitchen door and turns hostile at point-blank), so completion is checked on the documented demo seed only.
+    /// Even the careless player can always finish: hiding and calming work, the kitchen has two entrances and nobody can
+    /// plug a doorway. (Seed 4 used to end in a chef/doorway stand-off before the back door and give-way rules.)
     /// </summary>
-    [Fact]
-    public void ChaoticDemoRun_HidesCalmsAndFinishes()
+    [Theory]
+    [InlineData(1UL)]
+    [InlineData(4UL)]
+    [InlineData(7UL)]
+    public void ChaoticRun_HidesCalmsAndFinishes(ulong seed)
     {
-        var (world, events, runner) = Run(RepoPaths.File("scripts", "chaotic.json"), 7);
+        var (world, events, runner) = Run(RepoPaths.File("scripts", "chaotic.json"), seed);
 
         runner.Timeouts.Should().Be(0, string.Join("\n", runner.Messages));
         world.State.Mission.Completed.Should().BeTrue("hiding and calming let even a careless player finish");

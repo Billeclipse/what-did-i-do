@@ -90,7 +90,9 @@ public sealed class MovementSystem : IWorldSystem
         if (!knockedBack && !velocity.IsZero) p.Facing = velocity.Normalized();
 
         UpdateAutopilotDetour(ctx, p, velocity, oldPos, newPos);
-        if (jumping) UpdateJump(ctx, p, mover);
+        UpdateBodyBlock(ctx, p, velocity, oldPos, newPos);
+        if (jumping) UpdateJump(ctx, p);
+        else if (knockedBack && p.KnockbackRemaining <= 0) PlayerPlacement.Settle(ctx);
         else if (p.Elevated && !mover.Overlaps(p.Position, cfg.Radius, t => t.Jumpable)) p.Elevated = false;
 
         p.Running = wantsRun && p.IsMoving && !p.IsJumping && !knockedBack;
@@ -100,6 +102,33 @@ public sealed class MovementSystem : IWorldSystem
     }
 
     private static readonly float[] SlideAngles = { 60f, -60f, 90f, -90f };
+
+    /// <summary>
+    /// The last step of a chase: straight at the target, stopped by walls and furniture (the NPC's circle never overlaps a
+    /// non-walkable tile) and by bodies. Touching the target is the point, so it never counts as being blocked.
+    /// </summary>
+    private static void MoveNpcDirect(WorldContext ctx, NpcState npc, Vec2 target)
+    {
+        var to = target - npc.Position;
+        var distance = to.Length;
+        if (distance < 1e-3f) return;
+        var dir = to / distance;
+        npc.Facing = dir;
+        var mover = new BodyMover(ctx.Map);
+        var radius = ctx.Balance.Collision.NpcRadius;
+        var stepLength = MathF.Min(npc.Speed * ctx.Dt, distance);
+        var moved = 0f;
+        while (moved < stepLength - 1e-6f)
+        {
+            var piece = MathF.Min(NpcSubStep, stepLength - moved);
+            var candidate = npc.Position + (dir * piece);
+            var tile = GridPos.FromWorld(candidate);
+            if (tile != GridPos.FromWorld(npc.Position) && Bodies.NpcInTile(ctx, tile, npc.Id) is not null) break;
+            if (mover.Overlaps(candidate, radius, t => !t.Walkable) || Bodies.WouldCollide(ctx, npc.Id, npc.Position, candidate)) break;
+            npc.Position = candidate;
+            moved += piece;
+        }
+    }
 
     /// <summary>
     /// Local steering for an NPC whose straight step hits a body: side-step at an angle (never into walls or another NPC's
@@ -165,15 +194,15 @@ public sealed class MovementSystem : IWorldSystem
             return;
         }
 
-        if (Bodies.NpcInTile(ctx, goal) is not null && Vec2.Distance(p.Position, goal.Center) <= 1.5f)
+        if (Bodies.NpcInTile(ctx, goal) is { } occupant && (!occupant.HasPath || occupant.Speed <= 0) &&
+            Vec2.Distance(p.Position, goal.Center) <= 1.5f)
         {
-            p.AutoPath = null; // someone stands on the goal: stop next to them instead of circling
+            p.AutoPath = null; // someone stands still on the goal: stop next to them instead of circling
             p.BlockedSeconds = 0;
             return;
         }
 
-        var achieved = Vec2.Distance(reached, from);
-        if (achieved >= wanted.Length * ctx.Dt * 0.2f)
+        if (ForwardProgress(wanted, from, reached) >= wanted.Length * ctx.Dt * 0.2f)
         {
             p.BlockedSeconds = 0;
             return;
@@ -196,14 +225,28 @@ public sealed class MovementSystem : IWorldSystem
         }
     }
 
-    private static void UpdateJump(WorldContext ctx, PlayerState p, BodyMover mover)
+    /// <summary>How far the step actually went in the wanted direction (sliding sideways is not progress).</summary>
+    private static float ForwardProgress(Vec2 wanted, Vec2 from, Vec2 reached) => Vec2.Dot(reached - from, wanted.Normalized());
+
+    /// <summary>Remembers who stopped the player's step (any movement mode), so NPCs standing in doorways can give way.</summary>
+    private static void UpdateBodyBlock(WorldContext ctx, PlayerState p, Vec2 wanted, Vec2 from, Vec2 reached)
+    {
+        // Pressing against someone = the straight step hits their body (sliding sideways around them does not count as getting past).
+        var blocker = wanted.IsZero || ForwardProgress(wanted, from, reached) >= wanted.Length * ctx.Dt * 0.8f
+            ? null
+            : Bodies.BlockerOf(ctx, ActorIds.Player, from, from + (wanted * ctx.Dt));
+        p.BodyBlockedSeconds = blocker is not null && blocker == p.BodyBlockedBy ? p.BodyBlockedSeconds + ctx.Dt : blocker is null ? 0 : ctx.Dt;
+        p.BodyBlockedBy = blocker;
+    }
+
+    private static void UpdateJump(WorldContext ctx, PlayerState p)
     {
         if (ctx.Map.TileAt(p.Position).HasTag(WellKnownTags.Barrier)) p.JumpCrossedBarrier = true;
         p.JumpRemaining -= ctx.Dt;
         if (p.JumpRemaining > 1e-6f) return;
 
         p.JumpRemaining = 0;
-        p.Elevated = mover.Overlaps(p.Position, ctx.Balance.Player.Radius, t => t.Jumpable);
+        PlayerPlacement.Settle(ctx);
         var tags = new List<string>();
         if (p.JumpCrossedBarrier) tags.Add(WellKnownTags.OverBarrier);
         if (p.Elevated && ctx.Map.TileAt(p.Position).HasTag(WellKnownTags.Furniture)) tags.Add(WellKnownTags.OntoFurniture);
@@ -276,6 +319,7 @@ public sealed class MovementSystem : IWorldSystem
         {
             npc.BlockedSeconds = 0;
             npc.BlockedBy = null;
+            if (npc.Speed > 0 && npc.DirectTarget is { } direct) MoveNpcDirect(ctx, npc, direct);
             return;
         }
 

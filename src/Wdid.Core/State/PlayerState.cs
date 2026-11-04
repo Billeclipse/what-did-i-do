@@ -39,6 +39,10 @@ public sealed class PlayerState
     public bool AutoRun { get; set; }
     public GridPos? AutoGoal { get; set; }
 
+    /// <summary>Who stopped the player's last step (any movement mode), and for how long; lets NPCs in doorways give way.</summary>
+    public string? BodyBlockedBy { get; set; }
+    public float BodyBlockedSeconds { get; set; }
+
     /// <summary>Seconds the autopilot has been pushing against someone (triggers a detour).</summary>
     public float BlockedSeconds { get; set; }
 

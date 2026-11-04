@@ -75,11 +75,8 @@ Tuned with SimRunner sweeps (seeds 1–5 and 7) against the plan's targets; the 
 | `sneaky.json` (careful: walks, waits for the chef to leave, runs only for the train) | never | **0** | 0 | complete in 39.4 s |
 | `godot/Tests/smoke_script.json` (careful but spotted in the kitchen, hides, calms) | never | **0** | 0 | complete in ~39–43 s |
 
-*Numbers above were re-measured after the collision follow-up below.* Seed 4 of the careless script shows an emergent
-stand-off: the player barges into the 1-tile kitchen doorway while the chef is walking out of it; the chef sees it at
-point-blank, stops (Uneasy) in the doorway and escalates. The linear script cannot adapt, so it never gets the briefcase.
-That is fair behaviour, so the tests assert the plan's careless target (hostile within a minute) on all seeds and mission
-completion on the documented demo seed (7) only.
+*Numbers above were re-measured after the collision follow-up below.* (Seed 4 of the careless script once ended in a
+doorway stand-off with the chef; since the review fixes — kitchen back door, give-way for NPCs standing in doors — it finishes.)
 | `run-through-cafe.json` (context demo) | never | 0 | 0 | — (4 NPCs Uneasy, calm again within ~20 s) |
 
 Main changes (see `docs/decisions.md` for the reasoning): suspicion gain 0.6 → 0.45; continuous samples cheaper
@@ -192,6 +189,17 @@ counted as lingering; the summary's top list repeated the same reason.
   slide past each other; calm NPCs give way in 1-tile doors; respawn and hiding never place the player on someone.
   Tests: walking into people, people walking into you, two NPCs passing in a room, giving way in a door, hostile route blocking,
   respawn/hiding on occupied tiles, and a no-overlap invariant on every tick of scripted runs and 10,000 ticks of random commands.
+
+## Review fixes — group A: softlocks (2026-11-04)
+- Approach-tile helper for chase/follow/search (+ direct last step), search arrival rules, spot-of-last-sighting first;
+  `PlayerPlacement.Settle` after jumps, hits, knock-back, respawn and hiding; tile-aware `FreeSpotNear`; kitchen back door via a
+  service alley; standing NPCs give way in 1-tile doors; `attackRange` 0.85.
+- New tests (`SoftlockTests`): last known position = the hiding spot (found with chance 1; no endless pushing with chance 0),
+  hostile NPC reaches a player on a table without entering furniture, cancelled barrier jump leaves the player standing on it and
+  able to walk off, settle out of water, tile-aware free spot, friendly/uneasy NPC in a door gives way (autopilot and by hand),
+  no single tile cuts the kitchen off. The 10,000-tick random test now also asserts the player is never inside a blocked tile
+  unless elevated on / jumping over a jumpable one, and never inside anything solid.
+- The careless script now finishes on every swept seed (1–5, 7), including seed 4's former doorway stand-off.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

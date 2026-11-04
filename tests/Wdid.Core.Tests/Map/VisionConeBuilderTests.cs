@@ -119,8 +119,9 @@ public sealed class VisionConeBuilderTests
         while (!runner.Finished && !world.State.Mission.Completed)
         {
             runner.BeforeTick();
+            var hiddenDuringPerception = world.State.Player.Hidden; // hiding changes after perception within a tick
             world.Tick();
-            if (world.State.Player.Hidden) continue;
+            if (hiddenDuringPerception || world.State.Player.Hidden) continue;
             var target = world.State.Player.Position;
             foreach (var npc in world.State.Npcs)
             {

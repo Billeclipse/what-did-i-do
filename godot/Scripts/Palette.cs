@@ -24,6 +24,7 @@ public static class Palette
     public static Color Zone(string? zoneId) => zoneId switch
     {
         "street" => new Color(0.3f, 0.3f, 0.33f),
+        "service_alley" => new Color(0.26f, 0.25f, 0.27f),
         "cafe" => new Color(0.62f, 0.52f, 0.4f),
         "cafe_queue" => new Color(0.66f, 0.56f, 0.44f),
         "kitchen" => new Color(0.42f, 0.48f, 0.55f),

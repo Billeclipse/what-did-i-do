@@ -13,6 +13,8 @@ public sealed class NormRuleTests
     private static ZoneConfig Zone(string id) => Config.Level.Zones.Single(z => z.Id == id);
     private static DreamContext Ctx(string step, string zone) => new(Step(step), Zone(zone), x => x);
     private static Judge<DreamContext> Judge => DreamJudge.Create(Config.Norms);
+    private static double RunScore => Config.Norms.Norms.Single(n => n.Id == "pace").Actions.Single(a => a.Action == "run").Score;
+    private static double ZoneWeight(string zone, string norm) => Zone(zone).NormWeights.TryGetValue(norm, out var w) ? w : 1;
 
     private static ActionRecord Action(string type, string zone, string[]? tags = null, Dictionary<string, string>? props = null) =>
         ActionRecord.Create(10, ActorIds.Player, type, zone, tags: tags, properties: props);
@@ -22,9 +24,10 @@ public sealed class NormRuleTests
     {
         var report = Judge.Evaluate(Action(ActionTypes.Run, "cafe"), new ActionLog(), Ctx("order_coffee", "cafe"));
 
+        var expected = RunScore * ZoneWeight("cafe", "pace");
         report.Results.Should().ContainSingle();
-        report.Strongest!.Reason.Should().Be("Ran through a quiet café (×0.6)");
-        report.Total.Should().BeApproximately(0.6, 1e-9);
+        report.Strongest!.Reason.Should().Be(FormattableString.Invariant($"Ran through a quiet café (×{expected:0.0#})"));
+        report.Total.Should().BeApproximately(expected, 1e-9);
     }
 
     [Fact]
@@ -38,7 +41,8 @@ public sealed class NormRuleTests
     {
         var park = Judge.Evaluate(Action(ActionTypes.Run, "park"), new ActionLog(), Ctx("order_coffee", "park"));
 
-        park.Total.Should().BeApproximately(0.5 * 0.35, 1e-9);
+        park.Total.Should().BeApproximately(RunScore * ZoneWeight("park", "pace"), 1e-9);
+        ZoneWeight("park", "pace").Should().BeLessThan(ZoneWeight("cafe", "pace"), "jogging in a park is more normal than in a café");
     }
 
     [Fact]

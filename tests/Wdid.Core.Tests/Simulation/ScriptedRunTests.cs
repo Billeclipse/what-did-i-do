@@ -33,12 +33,35 @@ public sealed class ScriptedRunTests
         world.State.Npcs.Should().OnlyContain(n => n.Mood == NpcMood.Friendly || n.Mood == NpcMood.Calming || n.Mood == NpcMood.Uneasy);
     }
 
-    [Fact]
-    public void SneakyScript_FinishesTheMission()
+    // Balance targets from docs/plan.md (M7): a careless player turns the café hostile within ~1 minute,
+    // a careful player finishes with 0–2 hostile episodes.
+    [Theory]
+    [InlineData(1UL)]
+    [InlineData(4UL)]
+    [InlineData(7UL)]
+    public void Balance_CarelessPlayer_TurnsTheCafeHostileWithinAMinute(ulong seed)
     {
-        var (world, _, runner) = Run(RepoPaths.File("scripts", "sneaky.json"));
+        var (world, events, runner) = Run(RepoPaths.File("scripts", "chaotic.json"), seed);
+
+        var firstHostile = events.OfType<DreamTurnedHostile>().FirstOrDefault();
+        firstHostile.Should().NotBeNull();
+        (firstHostile!.Tick * world.TickSeconds).Should().BeInRange(5, 60);
+        runner.Timeouts.Should().Be(0, string.Join("\n", runner.Messages));
+        world.State.Mission.Completed.Should().BeTrue("hiding and calming always lets even a careless player finish");
+    }
+
+    [Theory]
+    [InlineData("scripts/sneaky.json", 1UL)]
+    [InlineData("scripts/sneaky.json", 7UL)]
+    [InlineData("godot/Tests/smoke_script.json", 1UL)]
+    [InlineData("godot/Tests/smoke_script.json", 7UL)]
+    public void Balance_CarefulPlayer_FinishesWithAtMostTwoHostileEpisodes(string script, ulong seed)
+    {
+        var (world, _, runner) = Run(RepoPaths.File(script.Split('/')), seed);
 
         runner.Timeouts.Should().Be(0, string.Join("\n", runner.Messages));
         world.State.Mission.Completed.Should().BeTrue();
+        world.State.Dream.HostileEpisodes.Should().BeLessThanOrEqualTo(2);
+        world.State.Dream.Collapses.Should().Be(0);
     }
 }

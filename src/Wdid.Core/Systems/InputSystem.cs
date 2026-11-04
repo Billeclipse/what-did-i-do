@@ -33,7 +33,7 @@ public sealed class InputSystem : IWorldSystem
                     player.MoveIntent = move.Direction.Normalized();
                     player.AutoPath = null;
                     break;
-                case MoveToCommand moveTo when !player.Hidden:
+                case MoveToCommand moveTo:
                     StartAutopilot(ctx, player, moveTo);
                     break;
                 case JumpCommand when CanAct(player) && !player.IsJumping:

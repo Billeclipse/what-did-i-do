@@ -121,7 +121,7 @@ public sealed class MovementSystem : IWorldSystem
         var radius = ctx.Balance.Actions.LingerRadius;
         var facingDot = ctx.Balance.Actions.LingerFacingDot;
         var nearest = ctx.State.Npcs
-            .Where(n => Vec2.Distance(n.Position, p.Position) <= radius &&
+            .Where(n => !ctx.Lookup.Npcs[n.Id].Contact && Vec2.Distance(n.Position, p.Position) <= radius &&
                         Vec2.Dot(p.Facing, (n.Position - p.Position).Normalized()) >= facingDot)
             .OrderBy(n => Vec2.Distance(n.Position, p.Position))
             .FirstOrDefault();

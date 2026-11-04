@@ -1,0 +1,19 @@
+{
+  "name": "run-through-cafe",
+  "description": "Context demo: run through the quiet cafe during step 1 (strange), order, then walk out calmly and watch the room settle.",
+  "maxSeconds": 60,
+  "steps": [
+    { "do": "moveTo", "x": 8, "y": 12, "run": true },
+    { "wait": "arrived", "timeout": 20 },
+    { "do": "moveTo", "x": 16, "y": 12, "run": true },
+    { "wait": "arrived", "timeout": 20 },
+    { "do": "moveTo", "x": 3, "y": 9, "run": true },
+    { "wait": "arrived", "timeout": 20 },
+    { "do": "moveTo", "x": 9, "y": 9 },
+    { "wait": "arrived", "timeout": 20 },
+    { "do": "interact" },
+    { "do": "moveTo", "x": 8, "y": 15 },
+    { "wait": "arrived", "timeout": 20 },
+    { "wait": "seconds", "seconds": 30 }
+  ]
+}

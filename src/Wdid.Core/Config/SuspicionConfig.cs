@@ -17,6 +17,9 @@ public sealed record SuspicionConfig
     /// <summary>Fraction of the suspicion difference transferred per second.</summary>
     public required float GossipRatePerSecond { get; init; }
 
+    /// <summary>Second-hand suspicion is weaker: gossip only pulls a receiver up to source × this.</summary>
+    public required float GossipCeiling { get; init; }
+
     /// <summary>NPCs below this suspicion do not gossip.</summary>
     public required float GossipMinSuspicion { get; init; }
 

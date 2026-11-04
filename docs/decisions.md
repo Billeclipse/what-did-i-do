@@ -106,3 +106,43 @@ Format: date — decision. *Reason.* Alternatives considered.
   The same JSON is replayed by a Core test, so a balance change that breaks the scenario fails `dotnet test` too.
 - **`godot/Tests/Screenshots.tscn`** is a developer tool for visual checks with a real display:
   `xvfb-run -a godot --path godot --rendering-driver opengl3 res://Tests/Screenshots.tscn -- --out <dir>`. Not part of the checks.
+
+## 2026-11-04 — M7 balance & polish
+- **Targets became tests.** `ScriptedRunTests.Balance_*` replays `scripts/chaotic.json` (first hostility must happen within 5–60 s and the
+  mission must still be finishable) and the careful scripts (≤ 2 hostile episodes, no collapse) on several seeds.
+- **Tuning direction:** continuous behaviour was far too punishing (a 2-second sprint made the café hostile in 3.5 s). Samples every 0.5 s now
+  carry small scores, while *discrete* acts keep high ones (bend 1.0, barrier jump 0.8, entering the kitchen 0.8). *Running through a café
+  should make people look up, not attack; doing several strange things in a row should.* Every state now lasts ≥ 1 s, so the room visibly
+  reacts (yellow "?") before it turns hostile.
+- **`gossipCeiling` (0.8):** gossip pulls receivers only up to 80 % of the source. *Second-hand suspicion fades with each hop, so one furious
+  NPC no longer turns a whole block hostile, but a crowd that all saw something still escalates quickly.*
+- **Attacks are gentler** (pressure 6, cooldown 1.6 s) so collapse takes ~10 s of ignoring two attackers — enough time to flee and hide.
+- **The step-4 "hostile within a minute" metric is measured on the scripted careless run**; real players vary, so the numbers are a starting
+  point for play-testing, not a final balance.
+
+## Where out-of-scope features plug in (plan §4.9)
+- **More levels/missions:** add `level_*.json` / `mission_*.json` and pick them in `GameDataLoader` (it already loads from embedded data or a
+  folder); `MissionSystem`'s objective types are a closed set — add a new `ObjectiveConfig.Type` case there; dialogue would be a new
+  interaction kind resolved in `InputSystem.Interact` that emits records like any other action.
+- **Post-game verdict:** a new `Judge<TContext>` of verdict rules over `LevelSummary` + `Judge.EvaluateLog(log, …)` (`LevelSummary.Replay` is
+  exactly that call). No simulation change needed.
+- **3D presentation:** Core is engine-agnostic (tiles = world units). A 3D view would replace `godot/Scripts/*View.cs` only; `GameRoot`'s
+  clock/input/command flow stays.
+- **Real art:** replace `_Draw` placeholder code in `TileLayer`, `LevelObjectsView`, `ActorsView` with sprites/TileMap; Core is untouched.
+- **Audio:** subscribe to the same events the HUD uses (`AnomalyNoticed`, `PlayerAttacked`, …) and map Dream Tension to music layers in a new
+  `AudioDirector` node.
+- **Save/load UI:** `WorldStateSerializer` round-trips the full state (including an in-progress mini-game); a UI only needs to write/read the JSON
+  and construct `new World(config, state, new SplitMix64Random(0), bus)`.
+- **Controller support / localisation:** controllers = more `InputMap` events in `InputSetup`; localisation = norm `reason`/`noticeText` and
+  mission texts are already data, so they can become translation keys.
+
+## How `Wdid.Judgment` could merge with STOP PLAYING GOD!'s `Spg.Core.Judgment` (plan §3.4)
+- The module has no game types: `ActionRecord` (tick, actor, type, tags, zone, position, free properties), `ActionLog` (append-only, queries),
+  `IJudgmentRule<TContext>`, `JudgmentResult` (+ free `Data`), `Judge<TContext>` with selectable aggregation and `EvaluateLog` for
+  after-the-fact verdicts. Each game supplies only its own `TContext` and rules.
+- **Merge path:** (1) diff the two APIs and agree on one vocabulary (keep generic context + free-form properties); (2) move the merged code to
+  its own repository, e.g. `judgment-core`, targeting `net8.0`/`netstandard2.1` so Godot and plain .NET both consume it; (3) publish it as a
+  NuGet package (a private feed or GitHub Packages) and replace the project reference with a `PackageReference`. A git submodule works too
+  but makes versioning implicit; **NuGet is preferred** because both games can pin and upgrade independently.
+- Things to keep stable for that: no dependency beyond the BCL, JSON-friendly records (both games save logs), and the rule signature
+  (`Evaluate(JudgmentInput<TContext>) → IEnumerable<JudgmentResult>`).

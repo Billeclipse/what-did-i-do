@@ -80,12 +80,13 @@ public sealed class SuspicionSystem : IWorldSystem
             var gained = 0f;
             for (var j = 0; j < npcs.Count; j++)
             {
-                if (i == j || before[j] < cfg.GossipMinSuspicion || before[j] <= before[i]) continue;
+                var ceiling = before[j] * cfg.GossipCeiling;
+                if (i == j || before[j] < cfg.GossipMinSuspicion || ceiling <= before[i]) continue;
                 var source = npcs[j];
                 if (Vec2.Distance(receiver.Position, source.Position) > cfg.GossipRadius) continue;
                 if (PerceptionSystem.VisionStrength(ctx, receiver.Position, receiver.Facing, source.Position) <= 0) continue;
                 var boost = source.Mood is NpcMood.Suspicious or NpcMood.Hostile ? cfg.SuspiciousGossipBoost : 1f;
-                gained = MathF.Max(gained, (before[j] - before[i]) * cfg.GossipRatePerSecond * boost * ctx.Dt);
+                gained = MathF.Max(gained, (ceiling - before[i]) * cfg.GossipRatePerSecond * boost * ctx.Dt);
             }
 
             receiver.Suspicion = Math.Clamp(receiver.Suspicion + gained, 0f, 1f);

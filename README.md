@@ -3,6 +3,9 @@
 A dream-like town where the townspeople (**Projections**) turn hostile when you behave strangely for your current mission.
 Hide, calm yourself down with short mini-games, and finish the mission. See `docs/plan.md` for the full design.
 
+## Status
+Prototype milestones M1–M7 are done (see `docs/progress.md`); design decisions are in `docs/decisions.md`.
+
 ## Layout
 - `src/Wdid.Core` – pure C# simulation (no Godot), default JSON data in `src/Wdid.Core/Data`.
 - `src/Wdid.Judgment` – reusable action log + judgment rules.
@@ -20,7 +23,10 @@ dotnet test WhatDidIDo.sln
 ```bash
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/chaotic.json --every 2
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/run-through-cafe.json
 ```
+Scripts: `sneaky.json` (careful player), `chaotic.json` (careless player who flees and hides), `run-through-cafe.json`
+(context demo), `idle.json`. The Godot smoke scenario lives in `godot/Tests/smoke_script.json` and is also replayed by `dotnet test`.
 Options: `--seed N`, `--script file.json`, `--every seconds` (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
 
 ## Play
@@ -29,3 +35,13 @@ Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.
 Controls: **WASD** move · **Shift** run · **Space** jump · **E** interact/take · **Q** bend · **H** hide / leave hiding spot.
 Mini-games (while hidden): **Space** (Breathe: hold & release in the ring; Kick: press in the zone), **1–4** or arrows (Totem).
 After the mission: **R** to play again.
+
+How it plays: what counts as "strange" depends on the mission step and the zone (running is strange in the café, normal when
+catching the train). Projections only react to what they see (vision cones) or hear (loud acts through walls). They go
+green → yellow (uneasy) → orange (suspicious, follow you) → red (hostile, push you) → purple (searching). Break line of sight,
+hide (H) and win calm-down mini-games to make the town friendly again. Failing a mini-game costs only time.
+
+Visual check without the editor (needs a display, e.g. Xvfb):
+```bash
+xvfb-run -a godot --path godot --rendering-driver opengl3 res://Tests/Screenshots.tscn -- --out /tmp/wdid-shots
+```

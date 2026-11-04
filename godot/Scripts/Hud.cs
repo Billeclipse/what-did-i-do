@@ -76,7 +76,7 @@ public partial class Hud : CanvasLayer
             _ => null,
         };
         if (text is null) return;
-        if (_lastToast.TryGetValue(text, out var at) && _clock - at < 1.5) return;
+        if (_lastToast.TryGetValue(text, out var at) && _clock - at < ToastSeconds) return;
         _lastToast[text] = _clock;
         var label = new Label { Text = text };
         label.AddThemeFontSizeOverride("font_size", 15);

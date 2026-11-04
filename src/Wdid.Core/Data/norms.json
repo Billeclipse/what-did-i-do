@@ -5,14 +5,14 @@
     {
       "id": "pace", "name": "Keep a normal pace",
       "actions": [
-        { "action": "run", "score": 0.5, "loudness": 0.25, "reason": "Ran through {zone}", "noticeText": "Someone saw you run" }
+        { "action": "run", "score": 0.25, "loudness": 0.25, "reason": "Ran through {zone}", "noticeText": "Someone saw you run" }
       ]
     },
     {
       "id": "private", "name": "Respect private spaces",
       "actions": [
-        { "action": "enter_zone", "requiredZoneTags": ["restricted"], "score": 0.6, "loudness": 0, "reason": "Walked into {zone}", "noticeText": "Someone saw you walk into a staff-only area" },
-        { "action": "in_zone", "requiredZoneTags": ["restricted"], "score": 0.3, "loudness": 0, "reason": "Lurked in {zone}", "noticeText": "Someone sees you where you shouldn't be" }
+        { "action": "enter_zone", "requiredZoneTags": ["restricted"], "score": 0.8, "loudness": 0, "reason": "Walked into {zone}", "noticeText": "Someone saw you walk into a staff-only area" },
+        { "action": "in_zone", "requiredZoneTags": ["restricted"], "score": 0.4, "loudness": 0, "reason": "Lurked in {zone}", "noticeText": "Someone sees you where you shouldn't be" }
       ]
     },
     {
@@ -27,7 +27,7 @@
         { "action": "jump", "requiredTags": ["over_barrier"], "score": 0.8, "loudness": 0.4, "reason": "Jumped over the ticket barrier", "noticeText": "Someone saw you jump the barrier" },
         { "action": "jump", "requiredTags": ["onto_furniture"], "score": 0.5, "loudness": 0.4, "reason": "Jumped onto the furniture in {zone}", "noticeText": "Someone saw you jump on the furniture" },
         { "action": "jump", "score": 0.25, "loudness": 0.2, "reason": "Jumped around in {zone}", "noticeText": "Someone saw you jump" },
-        { "action": "on_furniture", "score": 0.45, "loudness": 0.1, "reason": "Stood on the furniture in {zone}", "noticeText": "Someone sees you standing on the furniture" },
+        { "action": "on_furniture", "score": 0.3, "loudness": 0.1, "reason": "Stood on the furniture in {zone}", "noticeText": "Someone sees you standing on the furniture" },
         { "action": "against_flow", "score": 0.25, "loudness": 0, "reason": "Walked against the crowd at {zone}", "noticeText": "Someone noticed you walking against the crowd" },
         { "action": "hide", "score": 0, "scoreProperty": "hideAnomaly", "loudness": 0, "reason": "Crawled into the {target}", "noticeText": "Someone saw you hide" }
       ]
@@ -41,7 +41,7 @@
     {
       "id": "linger", "name": "Don't linger oddly",
       "actions": [
-        { "action": "linger", "score": 0.3, "loudness": 0, "reason": "Hovered around {target} for too long", "noticeText": "Someone noticed you staring" }
+        { "action": "linger", "score": 0.25, "loudness": 0, "reason": "Hovered around {target} for too long", "noticeText": "Someone noticed you staring" }
       ]
     }
   ]

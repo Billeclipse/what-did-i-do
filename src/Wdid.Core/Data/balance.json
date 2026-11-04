@@ -14,20 +14,20 @@
     "hearingRadius": 7.0, "hearingStrength": 0.7
   },
   "suspicion": {
-    "gain": 0.6, "decayPerSecond": 0.025, "decayDelaySeconds": 4.0, "searchingDecayMultiplier": 0.5,
-    "gossipRadius": 5.0, "gossipRatePerSecond": 0.15, "gossipMinSuspicion": 0.3, "suspiciousGossipBoost": 2.5
+    "gain": 0.45, "decayPerSecond": 0.025, "decayDelaySeconds": 4.0, "searchingDecayMultiplier": 0.5,
+    "gossipRadius": 5.0, "gossipRatePerSecond": 0.08, "gossipCeiling": 0.8, "gossipMinSuspicion": 0.3, "suspiciousGossipBoost": 2.0
   },
   "states": {
     "uneasyEnter": 0.2, "uneasyExit": 0.12,
     "suspiciousEnter": 0.45, "suspiciousExit": 0.33,
     "hostileEnter": 0.75, "searchingExit": 0.4, "friendlyBelow": 0.1,
-    "minStateSeconds": 0.6, "loseSightSeconds": 1.5,
-    "followDistance": 3.5, "attackRange": 0.75, "attackCooldownSeconds": 1.2,
+    "minStateSeconds": 1.0, "loseSightSeconds": 1.5,
+    "followDistance": 3.5, "attackRange": 0.75, "attackCooldownSeconds": 1.6,
     "searchRadius": 9.0, "searchCheckChance": 0.9, "inspectSeconds": 1.2
   },
   "tension": {
-    "averageSuspicionWeight": 40, "maxSuspicionWeight": 30, "hostileBonus": 6,
-    "attackPressure": 9, "pressureDecayPerSecond": 0.8, "collapseAt": 100
+    "averageSuspicionWeight": 40, "maxSuspicionWeight": 30, "hostileBonus": 4,
+    "attackPressure": 6, "pressureDecayPerSecond": 1.0, "collapseAt": 100
   },
   "hiding": { "hideRange": 1.3 },
   "calming": {

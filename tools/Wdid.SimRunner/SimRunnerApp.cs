@@ -38,10 +38,12 @@ internal static class SimRunnerApp
         var anomaliesSinceLine = 0;
         var noticedSinceLine = 0;
         var eventLines = new List<string>();
+        double? firstHostile = null;
         bus.Subscribe(e =>
         {
             switch (e)
             {
+                case DreamTurnedHostile: firstHostile ??= world.TimeSeconds; break;
                 case AnomalyCommitted: anomaliesSinceLine++; break;
                 case AnomalyNoticed: noticedSinceLine++; break;
             }
@@ -68,7 +70,7 @@ internal static class SimRunnerApp
 
         output.WriteLine(TimelineLine(world, anomaliesSinceLine, noticedSinceLine));
         foreach (var m in runner.Messages) output.WriteLine($"  script: {m}");
-        SummaryPrinter.Print(world, output);
+        SummaryPrinter.Print(world, firstHostile, output);
         return 0;
     }
 

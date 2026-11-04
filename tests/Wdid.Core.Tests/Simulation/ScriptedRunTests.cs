@@ -68,6 +68,21 @@ public sealed class ScriptedRunTests
         world.State.Mission.Completed.Should().BeTrue("a collapse sends you back to the checkpoint, it never ends the run");
     }
 
+    /// <summary>
+    /// No death spiral: after one collapse (residual suspicion, kept wariness, step rewound) a player who then plays carefully
+    /// still finishes and never collapses again.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(SweptSeeds))]
+    public void AfterOneCollapse_ACarefulPlayerStillFinishes_WithoutASecondCollapse(ulong seed)
+    {
+        var (world, _, _) = Run(RepoPaths.File("scripts", "caught-then-careful.json"), seed);
+
+        world.State.Dream.Collapses.Should().Be(1);
+        world.State.Dream.HostileEpisodes.Should().Be(1, "playing carefully after the collapse never turns anyone hostile again");
+        world.State.Mission.Completed.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(1UL)]
     [InlineData(4UL)]

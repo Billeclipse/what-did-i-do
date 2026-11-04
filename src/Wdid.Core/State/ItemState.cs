@@ -13,4 +13,7 @@ public sealed class ItemState
 
     [JsonIgnore]
     public bool OnGround => CarriedBy is null && !Delivered;
+
+    /// <summary>A detached copy (for the step-start snapshot a collapse rewinds to).</summary>
+    public ItemState Copy() => new() { Id = Id, Position = Position, CarriedBy = CarriedBy, Delivered = Delivered };
 }

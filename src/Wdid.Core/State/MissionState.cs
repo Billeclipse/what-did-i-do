@@ -10,9 +10,15 @@ public sealed class MissionState
     public bool Completed { get; set; }
     public long CompletedTick { get; set; }
 
-    /// <summary>Where the player respawns after a dream collapse (position at the start of the current step).</summary>
+    /// <summary>Where the player respawns after a dream collapse (the current step's configured checkpoint tile).</summary>
     public Vec2 Checkpoint { get; set; }
     public List<string> CheckpointInventory { get; set; } = new();
+
+    /// <summary>Props as they were when the step began (bent, unlocked, used); a collapse puts them back.</summary>
+    public List<PropState> CheckpointProps { get; set; } = new();
+
+    /// <summary>Items as they were when the step began (where they lay, whose pocket they were in); a collapse puts them back.</summary>
+    public List<ItemState> CheckpointItems { get; set; } = new();
 
     public bool TrainPresent { get; set; }
 

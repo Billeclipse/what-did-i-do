@@ -184,7 +184,10 @@ public sealed class HostilityAndHidingTests
         world.State.Player.Position.Should().Be(checkpoint);
         world.State.Player.Inventory.Should().BeEquivalentTo("coffee", "kitchen_key", "briefcase");
         world.Map.TileAt(checkpoint).ZoneId.Should().NotBe("kitchen");
-        world.State.Npcs.Should().OnlyContain(n => n.Mood == NpcMood.Friendly && n.Suspicion == 0);
+        var residual = world.Config.Balance.Tension.CollapseResidualSuspicion;
+        world.State.Npcs.Should().OnlyContain(n => n.Mood == NpcMood.Uneasy && n.Suspicion == residual,
+            "the town calms down but remembers: everyone keeps the residual suspicion and comes back Uneasy");
+        world.State.Npcs.Should().OnlyContain(n => n.LastKnownPlayerPosition == null && !n.SeesPlayer);
         world.State.Dream.Tension.Should().Be(0);
         world.State.Mission.StepIndex.Should().Be(2, "progress is kept: the player restarts the current step");
     }

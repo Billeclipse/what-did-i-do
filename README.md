@@ -29,7 +29,8 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/fail-mini
 ```
 Scripts: `sneaky.json` (careful player), `human.json` (normal, not careful), `chaotic.json` (careless player who gets caught:
 the dream collapses, then they finish from the checkpoint), `fail-minigame.json` (spotted, hides, fails one calm-down game,
-wins one), `run-through-cafe.json` (context demo), `idle.json`. The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
+wins one), `caught-then-careful.json` (careless until the dream collapses, careful afterwards — must not collapse again),
+`run-through-cafe.json` (context demo), `idle.json`. The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
 and is also replayed by `dotnet test`.
 
 **Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot

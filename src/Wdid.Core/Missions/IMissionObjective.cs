@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Geometry;
 using Wdid.Core.State;
 using Wdid.Core.Systems;
 
@@ -29,4 +30,11 @@ public interface IMissionObjective
 
     /// <summary>An interaction target that must win over everything else in reach while this step is active, or null.</summary>
     string? PriorityInteractionTarget(ObjectiveConfig objective);
+
+    /// <summary>
+    /// Reachable tiles where the player stands when the step completes (in reach of the target, inside the zone…). The
+    /// validator uses them to check that no checkpoint is closer to the goal than where the step starts. Empty = unknown,
+    /// which skips that check from this step on.
+    /// </summary>
+    IEnumerable<GridPos> GoalTiles(ObjectiveConfig objective, ObjectiveValidation validation) => Array.Empty<GridPos>();
 }

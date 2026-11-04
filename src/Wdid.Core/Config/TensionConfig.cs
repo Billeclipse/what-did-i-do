@@ -14,4 +14,10 @@ public sealed record TensionConfig
     public required float AttackPressure { get; init; }
     public required float PressureDecayPerSecond { get; init; }
     public required float CollapseAt { get; init; }
+
+    /// <summary>
+    /// Suspicion an NPC keeps through a dream collapse (capped at what it had): the town doesn't forget a scene completely, so
+    /// a collapse is never a free reset. At or above <c>states.uneasyEnter</c> those NPCs come back Uneasy.
+    /// </summary>
+    public required float CollapseResidualSuspicion { get; init; }
 }

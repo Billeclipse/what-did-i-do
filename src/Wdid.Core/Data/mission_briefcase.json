@@ -1,6 +1,7 @@
 {
   // "The Briefcase". Each step's normWeights redefine what is normal (missing norm = weight 1).
-  // checkpointX/Y: respawn tile if the dream collapses during the step (walkable, reachable, never restricted).
+  // checkpointX/Y: respawn tile if the dream collapses during the step (walkable, reachable, never restricted, and never
+  // closer to the step's goal than where the step starts, so a collapse can't carry the player forward).
   "id": "the_briefcase",
   "name": "The Briefcase",
   "steps": [
@@ -13,14 +14,14 @@
     },
     {
       "id": "find_briefcase",
-      "checkpointX": 12, "checkpointY": 11,
+      "checkpointX": 8, "checkpointY": 11,
       "text": "Get the briefcase from the locked cabinet in the staff-only kitchen.",
       "objective": { "type": "hold_item", "item": "briefcase" },
       "normWeights": { "private": 1.0, "theft": 0.8 }
     },
     {
       "id": "leave_quietly",
-      "checkpointX": 6, "checkpointY": 12,
+      "checkpointX": 12, "checkpointY": 2,
       "text": "Leave without drawing attention — the train is already waiting.",
       "startTrain": { "waitSeconds": 28, "nextTrainSeconds": 40 },
       "objective": { "type": "reach_zone", "zone": "street", "item": "briefcase" },
@@ -35,7 +36,7 @@
     },
     {
       "id": "hand_over",
-      "checkpointX": 38, "checkpointY": 4,
+      "checkpointX": 44, "checkpointY": 4,
       "text": "Hand the briefcase to the man in the grey coat.",
       "objective": { "type": "give_item", "item": "briefcase", "target": "grey_coat" },
       "normWeights": { "pace": 0.6, "discretion": 1.0 }

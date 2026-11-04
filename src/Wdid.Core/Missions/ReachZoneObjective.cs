@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Geometry;
 using Wdid.Core.State;
 using Wdid.Core.Systems;
 
@@ -18,6 +19,8 @@ public sealed class ReachZoneObjective : IMissionObjective
         if (o.Item is not null)
             foreach (var e in v.RequireItem(o.Item)) yield return e;
     }
+
+    public IEnumerable<GridPos> GoalTiles(ObjectiveConfig o, ObjectiveValidation v) => v.ReachableZoneTiles(o.Zone);
 
     public void OnStart(ObjectiveConfig o, MissionState mission, long tick, IEventBus? events)
     {

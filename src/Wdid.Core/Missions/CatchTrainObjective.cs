@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Geometry;
 using Wdid.Core.State;
 using Wdid.Core.Systems;
 
@@ -21,6 +22,8 @@ public sealed class CatchTrainObjective : IMissionObjective
         if (o.TrainWaitSeconds <= 0) yield return v.Error("needs objective.trainWaitSeconds > 0.");
         if (o.NextTrainSeconds <= 0) yield return v.Error("needs objective.nextTrainSeconds > 0.");
     }
+
+    public IEnumerable<GridPos> GoalTiles(ObjectiveConfig o, ObjectiveValidation v) => v.ReachableZoneTiles(o.Zone);
 
     /// <summary>Starts the schedule unless an earlier step already did (<c>startTrain</c>), so the clock keeps running.</summary>
     public void OnStart(ObjectiveConfig o, MissionState mission, long tick, IEventBus? events) =>

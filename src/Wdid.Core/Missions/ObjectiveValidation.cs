@@ -54,6 +54,68 @@ public sealed class ObjectiveValidation
         return false;
     }
 
+    /// <summary>Reachable tiles whose centre is within <paramref name="range"/> of the centre of tile (x, y).</summary>
+    public IEnumerable<GridPos> ReachableTilesWithin(int x, int y, float range)
+    {
+        var center = new GridPos(x, y).Center;
+        var reach = (int)MathF.Ceiling(range) + 1;
+        for (var ty = y - reach; ty <= y + reach; ty++)
+        for (var tx = x - reach; tx <= x + reach; tx++)
+        {
+            var tile = new GridPos(tx, ty);
+            if (IsReachable(tile) && Vec2.Distance(tile.Center, center) <= range) yield return tile;
+        }
+    }
+
+    /// <summary>Reachable tiles of a zone.</summary>
+    public IEnumerable<GridPos> ReachableZoneTiles(string? zoneId)
+    {
+        if (zoneId is null) yield break;
+        var legend = Config.Level.Legend;
+        for (var y = 0; y < _height; y++)
+        for (var x = 0; x < _width; x++)
+            if (_reachable[(y * _width) + x] && legend[Config.Level.Rows[y][x].ToString()].Zone == zoneId) yield return new GridPos(x, y);
+    }
+
+    /// <summary>
+    /// Walking distance (in tiles; diagonals √2, no corner cutting, like the A* planner) from every reachable tile to the
+    /// nearest of <paramref name="sources"/>. Unreachable tiles are <see cref="float.PositiveInfinity"/>.
+    /// </summary>
+    public float[] WalkDistances(IEnumerable<GridPos> sources)
+    {
+        var dist = new float[_width * _height];
+        Array.Fill(dist, float.PositiveInfinity);
+        var open = new PriorityQueue<GridPos, float>();
+        foreach (var s in sources.Where(IsReachable))
+        {
+            dist[(s.Y * _width) + s.X] = 0;
+            open.Enqueue(s, 0);
+        }
+
+        while (open.TryDequeue(out var p, out var d))
+        {
+            if (d > dist[(p.Y * _width) + p.X]) continue;
+            for (var dy = -1; dy <= 1; dy++)
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                var n = new GridPos(p.X + dx, p.Y + dy);
+                if (!IsReachable(n)) continue;
+                if (dx != 0 && dy != 0 && (!IsReachable(new GridPos(p.X + dx, p.Y)) || !IsReachable(new GridPos(p.X, p.Y + dy)))) continue;
+                var nd = d + (dx != 0 && dy != 0 ? MathF.Sqrt(2) : 1f);
+                if (nd >= dist[(n.Y * _width) + n.X]) continue;
+                dist[(n.Y * _width) + n.X] = nd;
+                open.Enqueue(n, nd);
+            }
+        }
+
+        return dist;
+    }
+
+    /// <summary>Looks a tile up in a <see cref="WalkDistances"/> result.</summary>
+    public float DistanceAt(float[] distances, GridPos tile) =>
+        IsReachable(tile) ? distances[(tile.Y * _width) + tile.X] : float.PositiveInfinity;
+
     /// <summary>True if any reachable tile belongs to the zone.</summary>
     public bool ZoneReachable(string zoneId)
     {

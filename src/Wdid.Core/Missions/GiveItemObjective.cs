@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Geometry;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
 using Wdid.Core.Systems;
@@ -26,6 +27,11 @@ public sealed class GiveItemObjective : IMissionObjective
         else if (!npc.Contact) yield return v.Error($"gives to '{o.Target}', who is not a contact (contact: true).");
         else if (!v.CanGetWithin(npc.X, npc.Y, v.Config.Balance.Player.InteractRange)) yield return v.Error($"contact '{o.Target}' cannot be reached.");
     }
+
+    public IEnumerable<GridPos> GoalTiles(ObjectiveConfig o, ObjectiveValidation v) =>
+        o.Target is not null && v.Npc(o.Target) is { } npc
+            ? v.ReachableTilesWithin(npc.X, npc.Y, v.Config.Balance.Player.InteractRange)
+            : Array.Empty<GridPos>();
 
     public void OnStart(ObjectiveConfig o, MissionState mission, long tick, IEventBus? events)
     {

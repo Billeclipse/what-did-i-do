@@ -276,3 +276,24 @@ Format: date — decision. *Reason.* Alternatives considered.
   to the game start; then A fumbles the game and B sits hidden with it untouched, and their states (minus mini-game counters
   and the log) must be identical at A's failure tick — the same comparison as the M5 unit test, on the real level.
 - No balance or norm values were changed to make scripts pass.
+
+## 2026-11-05 — A collapse rewinds the step and the town remembers (options C + A)
+- **Why:** a collapse wiped all suspicion and moods (~8.5 s of being hit vs ~21 s of hiding and calming) while keeping what
+  the strange acts achieved (a bent-open cabinet, a pocket already picked — whose key even fell onto the floor). Getting
+  caught was the cheapest way to calm the town. Alternatives considered: a fixed wake-up penalty after every collapse
+  (`tension.collapseWakeSeconds`, option B) — rejected because it would have to be ~15–20 s to cover the reset's value and
+  would punish accidental collapses as much as deliberate ones.
+- **Rewind, not reset:** props and items are snapshotted when a step starts (with the inventory, which already was) and
+  restored on collapse. *A collapse is "the dream rewinds the scene"; what you did in it is undone, what you did in earlier
+  scenes stays.* Old saves without the snapshot fall back to the previous behaviour (item to its config tile).
+- **Residual suspicion = min(suspicion, `tension.collapseResidualSuspicion`)**, 0.3 to start: above `states.uneasyEnter`
+  (0.2), so the people who were alarmed stare at you again, and it decays to Friendly in ~12 s if you behave. Capped below
+  `states.hostileEnter` by the validator so a collapse always ends the chase. Wariness was already kept.
+- **Checkpoint rule:** "never closer to the goal than where a careful player starts the step". The start of a step is
+  derived, not configured — the nearest goal tile of the previous step — so the rule needs no extra data; each objective type
+  reports its goal tiles. It moved three checkpoints, not just `leave_quietly` (`find_briefcase` and `hand_over` were also
+  2.6 and 5.2 tiles too close). Picked the legal floor tile nearest to the step's start that satisfies the rule, avoiding
+  NPC posts, props and hiding spots; `hand_over`'s stays on the platform (not on train tiles, which a departing train
+  empties).
+- **Death-spiral guard as a scripted scenario** (`caught-then-careful.json`), swept over seeds 1–5 and 7, instead of a
+  hand-built unit test: the risk is an emergent loop (Uneasy NPCs + kept wariness → hostile again), which only a full run shows.

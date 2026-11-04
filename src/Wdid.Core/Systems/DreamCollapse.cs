@@ -6,8 +6,11 @@ using Wdid.Core.State;
 namespace Wdid.Core.Systems;
 
 /// <summary>
-/// The only real penalty in the game: when Tension maxes out the dream collapses and the player respawns at the
-/// current step's checkpoint with the inventory they had then. The town forgets everything (all NPCs Friendly).
+/// The only real penalty in the game: when Tension maxes out the dream collapses and the step is rewound — the player
+/// respawns at the step's checkpoint with the inventory they had then, and props and items go back to how they were when
+/// the step began (a cabinet bent open is locked again, a picked pocket is full again). The town calms down but doesn't
+/// forget completely: NPCs keep up to <c>tension.collapseResidualSuspicion</c> and their wariness, so a collapse never
+/// costs less than it saves.
 /// </summary>
 public static class DreamCollapse
 {
@@ -32,28 +35,20 @@ public static class DreamCollapse
         PlayerPlacement.Settle(ctx);
         player.ZoneId = ctx.Map.TileAt(player.Position).ZoneId;
         player.Inventory = mission.CheckpointInventory.ToList();
-        foreach (var item in state.Items.Where(i => !i.Delivered))
-        {
-            if (player.Inventory.Contains(item.Id))
-            {
-                item.CarriedBy = ActorIds.Player;
-            }
-            else if (item.CarriedBy == ActorIds.Player)
-            {
-                var config = ctx.Lookup.Items[item.Id];
-                item.CarriedBy = null;
-                item.Position = new GridPos(config.X, config.Y).Center;
-            }
-        }
+        RestoreItems(ctx, state, mission);
+        RestoreProps(state, mission);
 
+        var residual = ctx.Balance.Tension.CollapseResidualSuspicion;
+        var uneasyEnter = ctx.Balance.States.UneasyEnter;
         foreach (var npc in state.Npcs)
         {
-            npc.Suspicion = 0;
+            npc.Suspicion = MathF.Min(npc.Suspicion, residual);
             npc.SeesPlayer = false;
             npc.LastKnownPlayerPosition = null;
             npc.SearchQueue.Clear();
             npc.InspectingSpotId = null;
-            if (npc.Mood != NpcMood.Friendly) NpcBehaviourSystem.ChangeMood(ctx, npc, NpcMood.Friendly);
+            var mood = npc.Suspicion >= uneasyEnter ? NpcMood.Uneasy : NpcMood.Friendly;
+            if (npc.Mood != mood) NpcBehaviourSystem.ChangeMood(ctx, npc, mood);
         }
 
         state.MiniGames.ActiveGameId = null;
@@ -65,5 +60,45 @@ public static class DreamCollapse
         state.Dream.Collapses++;
         ctx.RecordWorld(ActionTypes.DreamCollapse, properties: new Dictionary<string, string> { ["step"] = ctx.CurrentStep.Id });
         ctx.Events.Publish(new DreamCollapsed(ctx.Tick, mission.StepIndex));
+    }
+
+    /// <summary>
+    /// Items go back to where they were when the step began: in the player's inventory, in an NPC's pocket or on the ground.
+    /// Saves made before the snapshot existed fall back to the item's config tile.
+    /// </summary>
+    private static void RestoreItems(WorldContext ctx, WorldState state, MissionState mission)
+    {
+        var inventory = state.Player.Inventory;
+        foreach (var item in state.Items.Where(i => !i.Delivered))
+        {
+            if (inventory.Contains(item.Id))
+            {
+                item.CarriedBy = ActorIds.Player;
+                continue;
+            }
+
+            if (mission.CheckpointItems.FirstOrDefault(i => i.Id == item.Id) is { } before)
+            {
+                item.CarriedBy = before.CarriedBy == ActorIds.Player ? null : before.CarriedBy;
+                item.Position = before.Position;
+            }
+            else if (item.CarriedBy == ActorIds.Player)
+            {
+                var config = ctx.Lookup.Items[item.Id];
+                item.CarriedBy = null;
+                item.Position = new GridPos(config.X, config.Y).Center;
+            }
+        }
+    }
+
+    private static void RestoreProps(WorldState state, MissionState mission)
+    {
+        foreach (var prop in state.Props)
+        {
+            if (mission.CheckpointProps.FirstOrDefault(p => p.Id == prop.Id) is not { } before) continue;
+            prop.Bent = before.Bent;
+            prop.Unlocked = before.Unlocked;
+            prop.TimesUsed = before.TimesUsed;
+        }
     }
 }

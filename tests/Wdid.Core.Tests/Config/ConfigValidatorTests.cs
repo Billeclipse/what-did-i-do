@@ -49,7 +49,7 @@ public sealed class ConfigValidatorTests
     public void UnknownItems_AreReported_ButItemsHandedOutByPropsAreKnown()
     {
         Errors(WithObjective(1, o => o with { Item = "golden_goose" })).Should().Contain(e => e.Contains("unknown item 'golden_goose'"));
-        Errors(WithObjective(1, o => o with { Item = "coffee" })).Should().BeEmpty("the counter hands out coffee");
+        Errors(WithObjective(1, o => o with { Item = "coffee" })).Should().NotContain(e => e.Contains("item"), "the counter hands out coffee");
     }
 
     [Fact]
@@ -77,6 +77,25 @@ public sealed class ConfigValidatorTests
     {
         Errors(WithStep(0, s => s with { CheckpointX = 0, CheckpointY = 0 })).Should().Contain(e => e.Contains("not walkable"));
         Errors(WithStep(0, s => s with { CheckpointX = 16, CheckpointY = 3 })).Should().Contain(e => e.Contains("restricted zone"));
+    }
+
+    [Fact]
+    public void Checkpoint_CloserToTheGoalThanWhereTheStepStarts_IsReported()
+    {
+        // The old leave_quietly checkpoint: beside the café's front door, 4 tiles from the street — a careful player starts at
+        // the cabinet, 14 tiles away, so a collapse would have carried the player most of the way out.
+        Errors(WithStep(2, s => s with { CheckpointX = 6, CheckpointY = 12 }))
+            .Should().ContainSingle(e => e.Contains("leave_quietly") && e.Contains("carry the player forward"));
+    }
+
+    [Theory]
+    [InlineData(-0.1f)]
+    [InlineData(0.75f)] // = states.hostileEnter
+    public void CollapseResidualSuspicion_MustStayBelowHostile(float residual)
+    {
+        var config = Good with { Balance = Good.Balance with { Tension = Good.Balance.Tension with { CollapseResidualSuspicion = residual } } };
+
+        Errors(config).Should().Contain(e => e.Contains("collapseResidualSuspicion"));
     }
 
     [Fact]

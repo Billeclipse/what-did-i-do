@@ -253,6 +253,45 @@ counted as lingering; the summary's top list repeated the same reason.
 Observation, not changed: the careless run now finishes faster (≈ 37 s) than the careful one (53.6 s) — the collapse respawns
 the player at the step checkpoint, and the hostile chase then ends with the collapse. Worth a look in the next balance pass.
 
+## A collapse never pays (2026-11-05)
+Diagnosis first (scratch experiments, nothing committed): careless play was fast because it skips the careful route's
+waits, not because of the respawn — but a collapse was a free reset: all suspicion and moods wiped in ~8.5 s of being hit
+(hiding and calming took ~21 s), a cabinet bent open stayed open, a picked pocket's key fell onto the kitchen floor at its
+config tile (bug), and the `leave_quietly` checkpoint sat beside the café's front door, 4 tiles from the goal instead of 14.
+- **Step rewind:** the step start now snapshots props and items (`MissionState.CheckpointProps/CheckpointItems`) next to the
+  inventory; a collapse restores them — a bent-open cabinet is locked again, a picked pocket is full again, items taken from
+  the ground lie where they were. Changes from earlier steps are kept.
+- **Residual suspicion:** new `tension.collapseResidualSuspicion` = 0.3 (validated ≥ 0 and below `states.hostileEnter`): every
+  NPC keeps min(suspicion, 0.3) — the ones that were alarmed come back Uneasy — and wariness is kept, as before.
+- **Checkpoint rule (validator):** a checkpoint must be at least as far (walking, A* moves) from its step's goal as where the
+  step starts — the player start, then the nearest goal tile of the previous step. Objectives report their goal tiles
+  (`IMissionObjective.GoalTiles`, default: unknown → rule skipped). It flagged three checkpoints, all moved:
+
+  | Step | Old | Distance to goal | New | Distance | Careful player at step start |
+  | --- | --- | --- | --- | --- | --- |
+  | `find_briefcase` | (12,11) | 10.1 | (8,11) | 13.5 | (8,9): 12.7 |
+  | `leave_quietly` | (6,12) | 4.0 | (12,2) | 15.2 | (17,3): 14.0 |
+  | `hand_over` | (38,4) | 6.8 | (44,4) | 12.8 | (44,2): 12.0 |
+- **Death-spiral guard:** new `scripts/caught-then-careful.json` (careless until the collapse, then the careful route) finishes
+  on seeds 1–5, 7 with exactly one collapse and one hostile episode (`AfterOneCollapse_ACarefulPlayerStillFinishes_…`).
+- Tests: `CollapseRewindTests` (key back in the chef's pocket and travelling with him — fails on the old code; cabinet
+  re-locked while an earlier step's bent lamp stays bent; cake back where it lay; residual suspicion, moods and kept wariness;
+  snapshot survives save/load), validator cases for the checkpoint rule and the residual range, updated collapse test.
+- `chaotic.json` and the careless target are unchanged: it still finishes (it never used the teleport, cabinet or key).
+  No other balance or norm value changed.
+
+| Seeds 1–5, 7 | order | briefcase | leave | train | hand-over = total |
+| --- | --- | --- | --- | --- | --- |
+| `sneaky.json` (careful), all seeds | 14.3 | 35.0 | 40.1 | 49.8 | **53.6 s** (unchanged) |
+| `human.json`, all seeds | 6.8 | 16.8 | 21.8 | 30.0 | **30.1 s** (unchanged, never collapses) |
+| `chaotic.json` seeds 1–2 (collapse 18.6) | 7.5 | 24.0 | 27.1 | 37.6 | **37.9 s** (was 35.9) |
+| `chaotic.json` seeds 3–5, 7 (collapse 18.9) | 7.5 | 24.1 | 28.9 | 37.7 | **38.0 s** (was 36.4–38.0) |
+| `caught-then-careful.json`, all seeds | — | — | — | — | **53.6 s**, 1 collapse |
+
+Still open (not part of this change): a hostile chef can stall forever beside the kitchen cabinet when his knock-back pushes
+the player into the corner tile (18,1) — out of attack range, his direct step blocked by the cabinet, so no collapse and no
+calming; auto-walk can't leave (by hand you can). Proposed as its own task.
+
 **Not done from playtest 1:** item 3 (three dream layers) and item 4 (noir look, closer camera) — stopped on request; no video recorded.
 
 ## Top 5 ideas for the next iteration

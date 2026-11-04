@@ -1,3 +1,4 @@
+using System.Globalization;
 using Wdid.Core.Geometry;
 using Wdid.Core.Map;
 using Wdid.Core.Missions;
@@ -25,6 +26,7 @@ public static class ConfigValidator
         var validation = new ObjectiveValidation(config, reachable, width, height);
         ValidateReachability(config, validation, errors);
         ValidateMission(config, objectives, validation, errors);
+        if (errors.Count == 0) ValidateCheckpointDistances(config, objectives, validation, errors);
         return errors;
     }
 
@@ -48,6 +50,9 @@ public static class ConfigValidator
             ("friendlyBelow", s.FriendlyBelow), ("searchingExit", s.SearchingExit), ("hostileEnter", s.HostileEnter));
         if (s.HostileEnter > 1) errors.Add("balance: states.hostileEnter must be ≤ 1 (suspicion is 0..1).");
         if (s.MinStateSeconds < 0) errors.Add("balance: states.minStateSeconds must be ≥ 0.");
+        var residual = b.Tension.CollapseResidualSuspicion;
+        if (residual < 0 || residual >= s.HostileEnter)
+            errors.Add($"balance: tension.collapseResidualSuspicion ({residual}) must be ≥ 0 and below states.hostileEnter ({s.HostileEnter}) — a collapse must end the chase.");
     }
 
     private static void ValidateNorms(GameConfig config, List<string> errors)
@@ -156,6 +161,34 @@ public static class ConfigValidator
         {
             if (!ids.Add(prop.Id)) errors.Add($"level: duplicate id '{prop.Id}'.");
             if (!InBounds(prop.X, prop.Y)) errors.Add($"level: prop '{prop.Id}' is out of bounds.");
+        }
+    }
+
+    /// <summary>
+    /// A collapse must never carry the player towards the goal: each checkpoint must be at least as far (walking) from its
+    /// step's goal as the place the step starts — where a careful player stands when it begins: the player start, then
+    /// the goal tile of the previous step nearest to where that step started.
+    /// </summary>
+    private static void ValidateCheckpointDistances(GameConfig config, ObjectiveRegistry objectives, ObjectiveValidation v, List<string> errors)
+    {
+        var start = new GridPos(config.Level.PlayerStartX, config.Level.PlayerStartY);
+        foreach (var step in config.Mission.Steps)
+        {
+            v.StepId = step.Id;
+            if (!objectives.TryGet(step.Objective.Type, out var objective)) return;
+            var goal = objective.GoalTiles(step.Objective, v).ToList();
+            if (goal.Count == 0) return; // unknown goal: nor do we know where the next step starts
+
+            var toGoal = v.WalkDistances(goal);
+            var checkpoint = new GridPos(step.CheckpointX, step.CheckpointY);
+            var fromStart = v.DistanceAt(toGoal, start);
+            var fromCheckpoint = v.DistanceAt(toGoal, checkpoint);
+            if (fromCheckpoint + 0.01f < fromStart)
+                errors.Add(v.Error(string.Create(CultureInfo.InvariantCulture,
+                    $"checkpoint ({checkpoint.X},{checkpoint.Y}) is {fromCheckpoint:0.0} tiles from the goal, closer than where the step starts ({start.X},{start.Y}: {fromStart:0.0}) — a collapse would carry the player forward.")));
+
+            var fromHere = v.WalkDistances(new[] { start });
+            start = goal.OrderBy(t => v.DistanceAt(fromHere, t)).ThenBy(t => t.Y).ThenBy(t => t.X).First();
         }
     }
 

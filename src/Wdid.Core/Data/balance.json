@@ -29,7 +29,7 @@
   },
   "tension": {
     "averageSuspicionWeight": 40, "maxSuspicionWeight": 30, "hostileBonus": 4,
-    "attackPressure": 6, "pressureDecayPerSecond": 1.0, "collapseAt": 100
+    "attackPressure": 6, "pressureDecayPerSecond": 1.0, "collapseAt": 100, "collapseResidualSuspicion": 0.3
   },
   "hiding": { "hideRange": 1.3 },
   "calming": {

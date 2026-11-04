@@ -86,6 +86,10 @@ public sealed class ScriptRunner
             case "stop": _world.Enqueue(new MoveCommand(Vec2.Zero)); break;
             case "run": _world.Enqueue(new RunCommand(s.On)); break;
             case "moveTo": _world.Enqueue(new MoveToCommand(s.X, s.Y, s.Run)); break;
+            case "moveToNpc":
+                var target = _world.State.Npcs.First(n => n.Id == s.Value).Position;
+                _world.Enqueue(new MoveToCommand((int)MathF.Floor(target.X), (int)MathF.Floor(target.Y), s.Run));
+                break;
             case "interact": _world.Enqueue(new InteractCommand()); break;
             case "take": _world.Enqueue(new TakeItemCommand()); break;
             case "jump": _world.Enqueue(new JumpCommand()); break;
@@ -118,8 +122,10 @@ public sealed class ScriptRunner
             "miniGamesWon" => st.MiniGames.Won >= s.Count,
             "tensionBelow" => st.Dream.Tension < s.Amount,
             "trainPresent" => st.Mission.TrainPresent,
+            "nearNpc" => st.Npcs.Any(n => n.Id == s.Value && Vec2.Distance(n.Position, st.Player.Position) <= (s.Amount > 0 ? s.Amount : 1.3f)),
             "unseen" => st.Npcs.All(n => !n.SeesPlayer || _world.Context.Lookup.Npcs[n.Id].Contact),
-            "npcAt" => st.Npcs.Any(n => n.Id == s.Value && GridPos.FromWorld(n.Position) == new GridPos(s.X, s.Y)),
+            "npcAt" => st.Npcs.Any(n => n.Id == s.Value && GridPos.FromWorld(n.Position) == new GridPos(s.X, s.Y) &&
+                                      (s.Amount <= 0 || (n.Waiting && n.WaitRemaining >= s.Amount))),
             _ => throw new InvalidDataException($"Unknown script wait '{s.Wait}'."),
         };
     }

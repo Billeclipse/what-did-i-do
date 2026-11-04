@@ -58,30 +58,47 @@ public sealed class MandatoryMechanicTests
     {
         "#######",
         "#.....#",
-        "###.###",
+        "#=gg==#",
         "#.....#",
         "#######",
     };
 
-    [Fact]
-    public void TicketInspector_CannotBePushedAside_ButStepsAsideAfterTheTicketCheck()
+    private static (World World, List<IWorldEvent> Events) GateWithInspector()
     {
-        var guard = TestWorlds.Npc("guard", 3, 2, wait: 1000) with { ChecksTickets = true };
-        var (world, events) = TestWorlds.Create(TestWorlds.Custom(Gate, 3, 3, npcs: new[] { guard }));
-        world.Enqueue(new MoveCommand(new Vec2(0, -1)));
-        world.Run(80);
-        world.State.Player.Position.Y.Should().BeGreaterThan(2.5f, "pushing does not get you past the inspector");
-        events.OfType<HintShown>().Should().Contain(h => h.Text.Contains("checks tickets"));
+        var inspector = TestWorlds.Npc("inspector", 4, 3, wait: 1000) with { ChecksTickets = true };
+        var result = TestWorlds.Create(TestWorlds.Custom(Gate, 2, 3, npcs: new[] { inspector }));
+        result.World.State.Npcs[0].Facing = new Vec2(-1, -0.5f);
+        return result;
+    }
 
-        world.Enqueue(new MoveCommand(Vec2.Zero));
+    [Fact]
+    public void WalkingThroughTheGateWithoutATicket_IsDodgingTheFare()
+    {
+        var (world, events) = GateWithInspector();
+        world.Enqueue(new MoveCommand(new Vec2(0, -1)));
+        world.Run(40);
+
+        world.State.Log.Query(new() { ActionType = ActionTypes.DodgeFare }).Should().ContainSingle();
+        events.OfType<AnomalyNoticed>().Should().Contain(n => n.NpcId == "inspector" && n.Anomaly.ActionType == ActionTypes.DodgeFare);
+    }
+
+    [Fact]
+    public void AfterTheTicketCheck_PassingTheGateIsNormal()
+    {
+        var (world, events) = GateWithInspector();
+        world.State.Player.Position = new Vec2(3.4f, 3.5f);
         world.Enqueue(new InteractCommand());
-        world.Run((int)((world.Config.Balance.States.TicketCheckSeconds + 0.5f) / world.TickSeconds));
-        world.Enqueue(new MoveCommand(new Vec2(0, -1)));
-        world.Run(60);
+        world.Run((int)((world.Config.Balance.States.TicketCheckSeconds + 0.3f) / world.TickSeconds));
+        world.State.Player.TicketChecked.Should().BeTrue();
+        events.OfType<HintShown>().Should().Contain(h => h.Text.Contains("Ticket checked"));
 
-        world.State.Player.Position.Y.Should().BeLessThan(2f, "after the ticket check the way is clear");
+        world.State.Player.Position = new Vec2(2.5f, 3.5f);
+        world.Enqueue(new MoveCommand(new Vec2(0, -1)));
+        world.Run(40);
+
+        world.State.Player.Position.Y.Should().BeLessThan(2f);
+        world.State.Log.Query(new() { ActionType = ActionTypes.DodgeFare }).Should().BeEmpty();
         world.State.Log.Query(new() { ActionType = ActionTypes.ShowTicket }).Should().ContainSingle();
-        CollisionTests.WorstClearance(world).Should().BeGreaterThan(-1e-3f);
     }
 
     [Fact]

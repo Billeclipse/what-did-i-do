@@ -50,6 +50,9 @@ public sealed class PlayerState
     public string? ZoneId { get; set; }
     public float ZoneSeconds { get; set; }
 
+    /// <summary>An inspector has checked the player's ticket: passing the gates is normal now.</summary>
+    public bool TicketChecked { get; set; }
+
     public string? LingerNpcId { get; set; }
     public float LingerSeconds { get; set; }
 

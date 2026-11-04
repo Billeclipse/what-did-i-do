@@ -18,7 +18,7 @@ public sealed record NpcConfig
     /// <summary>Mission contact: never gets suspicious.</summary>
     public bool Contact { get; init; }
 
-    /// <summary>Gatekeeper: stands in a passage and only steps aside after checking the player's ticket (Interact).</summary>
+    /// <summary>Ticket inspector: Interact to have your ticket checked; walking through a gate without that is "dodge_fare".</summary>
     public bool ChecksTickets { get; init; }
     public required IReadOnlyList<RoutineStepConfig> Routine { get; init; }
 }

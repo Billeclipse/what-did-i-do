@@ -185,4 +185,63 @@ public sealed class SuspicionSystemTests
 
         contact.Suspicion.Should().Be(0);
     }
+
+    private static Wdid.Core.Judging.Anomaly Act(string action, long tick) =>
+        new(tick, tick, "conformity", action, 0.5, 0, "test", "test", new Vec2(2.5f, 1.5f), "room");
+
+    [Fact]
+    public void RepeatedDistinctActs_SeenByTheSameNpc_RaiseSuspicionFaster()
+    {
+        var rows = new[] { "#########", "#.......#", "#########" };
+        var (world, _) = TestWorlds.Create(TestWorlds.Custom(rows, 2, 1, npcs: new[] { TestWorlds.Npc("w", 5, 1) }));
+        var npc = world.State.Npcs[0];
+        npc.Facing = new Vec2(-1, 0);
+        world.Tick();
+        var gains = new List<float>();
+        for (var i = 0; i < 3; i++)
+        {
+            var before = npc.Suspicion;
+            world.Context.Frame.SightOfPlayer[npc.Id] = 1f;
+            Wdid.Core.Systems.SuspicionSystem.Perceive(world.Context, Act(i % 2 == 0 ? "jump" : "bend", 100 + (i * 100)));
+            gains.Add(npc.Suspicion - before);
+        }
+
+        gains[1].Should().BeGreaterThan(gains[0] * 1.2f);
+        gains[2].Should().BeGreaterThan(gains[1]);
+    }
+
+    [Fact]
+    public void SamplesOfOneContinuousAct_DoNotCompound()
+    {
+        var rows = new[] { "#########", "#.......#", "#########" };
+        var (world, _) = TestWorlds.Create(TestWorlds.Custom(rows, 2, 1, npcs: new[] { TestWorlds.Npc("w", 5, 1) }));
+        var npc = world.State.Npcs[0];
+        world.Tick();
+        world.Context.Frame.SightOfPlayer[npc.Id] = 1f;
+        var sample = world.Context.SampleTicks;
+
+        Wdid.Core.Systems.SuspicionSystem.Perceive(world.Context, Act("run", world.Context.Tick));
+        var wariness = npc.Wariness;
+        for (var i = 0; i < 3; i++)
+        {
+            world.State.Tick += sample;
+            Wdid.Core.Systems.SuspicionSystem.Perceive(world.Context, Act("run", world.Context.Tick));
+        }
+
+        npc.Wariness.Should().BeApproximately(wariness, 0.001f, "running for two seconds is one strange act, not four");
+    }
+
+    [Fact]
+    public void BusyZones_WidenVision()
+    {
+        var (world, _) = TestWorlds.Create(TestWorlds.DefaultConfig);
+        var p = world.Config.Balance.Perception;
+
+        var street = Wdid.Core.Systems.PerceptionSystem.Vision(world.Context, new Vec2(10.5f, 15.5f));
+        var cafe = Wdid.Core.Systems.PerceptionSystem.Vision(world.Context, new Vec2(10.5f, 11.5f));
+
+        street.Should().Be((p.VisionRange, p.VisionHalfAngleDegrees));
+        cafe.Range.Should().BeGreaterThan(p.VisionRange);
+        cafe.HalfAngle.Should().BeGreaterThan(p.VisionHalfAngleDegrees);
+    }
 }

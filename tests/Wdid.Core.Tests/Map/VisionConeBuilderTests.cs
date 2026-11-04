@@ -109,7 +109,7 @@ public sealed class VisionConeBuilderTests
     [Fact]
     public void ConeFromTheEyeTheSimulationUsed_AgreesWithSeesPlayer_DuringARun()
     {
-        var (world, _) = TestWorlds.Create(TestWorlds.DefaultConfig, 7);
+        var (world, events) = TestWorlds.Create(TestWorlds.DefaultConfig, 7);
         var runner = new ScriptRunner(world, CommandScript.Load(RepoPaths.File("scripts", "chaotic.json")));
         var builder = new VisionConeBuilder(world.Map, world.Context.Sight);
         var p = world.Config.Balance.Perception;
@@ -122,13 +122,14 @@ public sealed class VisionConeBuilderTests
             var hiddenDuringPerception = world.State.Player.Hidden; // hiding changes after perception within a tick
             world.Tick();
             if (hiddenDuringPerception || world.State.Player.Hidden) continue;
+            if (world.LastTickEvents.Any(e => e is Wdid.Core.Events.DreamCollapsed)) continue; // respawned after perception
             var target = world.State.Player.Position;
             foreach (var npc in world.State.Npcs)
             {
-                builder.Build(npc.EyePosition, npc.EyeFacing, p.VisionRange, p.VisionHalfAngleDegrees, rim);
+                builder.Build(npc.EyePosition, npc.EyeFacing, npc.EyeRange, npc.EyeHalfAngle, rim);
                 if (rim.Count == 0) continue;
                 var d = Vec2.Distance(npc.EyePosition, target);
-                if (d > p.VisionRange * 0.99f || d < 0.05f || DistanceToFanBoundary(npc.EyePosition, rim, target) < BoundaryMargin) continue;
+                if (d > npc.EyeRange * 0.99f || d < 0.05f || DistanceToFanBoundary(npc.EyePosition, rim, target) < BoundaryMargin) continue;
                 InFan(npc.EyePosition, rim, target).Should().Be(npc.SeesPlayer, $"{npc.Id} at tick {world.State.Tick}");
                 compared++;
                 if (npc.SeesPlayer) seenCount++;

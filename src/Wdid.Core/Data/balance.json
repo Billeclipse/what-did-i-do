@@ -4,7 +4,7 @@
   "player": {
     "radius": 0.3, "walkSpeed": 3.0, "runSpeed": 6.0,
     "jumpSeconds": 0.4, "jumpDistance": 2.0,
-    "interactRange": 1.4, "bendRange": 2.5,
+    "interactRange": 1.5, "bendRange": 2.5,
     "knockbackSpeed": 7.0, "knockbackSeconds": 0.2
   },
   "collision": { "npcRadius": 0.3, "blockedRepathSeconds": 0.8, "giveWaySeconds": 2.0, "inspectRange": 1.3 },
@@ -15,7 +15,8 @@
     "hearingRadius": 7.0, "hearingStrength": 0.7
   },
   "suspicion": {
-    "gain": 0.45, "decayPerSecond": 0.025, "decayDelaySeconds": 4.0, "searchingDecayMultiplier": 0.5,
+    "gain": 0.5, "decayPerSecond": 0.025, "decayDelaySeconds": 4.0, "searchingDecayMultiplier": 0.5,
+    "repeatBonusPerNotice": 0.35, "repeatBonusMax": 2.0, "warinessDecayPerSecond": 0.08,
     "gossipRadius": 5.0, "gossipRatePerSecond": 0.08, "gossipCeiling": 0.8, "gossipMinSuspicion": 0.3, "suspiciousGossipBoost": 2.0
   },
   "states": {

@@ -14,7 +14,7 @@ public static class TestWorlds
 
     /// <summary>
     /// Tiny level from ASCII rows. Legend: '#' wall, '.' floor (zone "room"), 'k' floor (zone "kitchen", restricted),
-    /// 'T' table, '=' barrier, 'w' water. NPCs and spots are supplied by the caller.
+    /// 'T' table, '=' barrier, 'w' water, 'g' ticket gate. NPCs and spots are supplied by the caller.
     /// </summary>
     public static GameConfig Custom(string[] rows, int startX, int startY,
         IReadOnlyList<NpcConfig>? npcs = null, IReadOnlyList<HidingSpotConfig>? spots = null,
@@ -34,6 +34,7 @@ public static class TestWorlds
                 ["T"] = new() { Kind = "furniture", Zone = "room" },
                 ["="] = new() { Kind = "barrier", Zone = "room" },
                 ["w"] = new() { Kind = "water", Zone = "room" },
+                ["g"] = new() { Kind = "gate", Zone = "room" },
             },
             Rows = rows,
             Zones = new[]

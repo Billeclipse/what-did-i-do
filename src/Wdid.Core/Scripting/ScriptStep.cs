@@ -7,14 +7,14 @@ namespace Wdid.Core.Scripting;
 public sealed record ScriptStep
 {
     /// <summary>
-    /// Action: move (dx, dy), stop, run (on), moveTo (x, y, run), interact, take, jump, bend, hide (toggle), enterHiding / leaveHiding (only if needed),
+    /// Action: move (dx, dy), stop, run (on), moveTo (x, y, run), moveToNpc (value = NPC id, run), interact, take, jump, bend, hide (toggle), enterHiding / leaveHiding (only if needed),
     /// autoMiniGames (mode = win | lose | off), note (text, printed only).
     /// </summary>
     public string? Do { get; init; }
 
     /// <summary>
     /// Wait condition: seconds, arrived, hidden, notHidden, step (value = step id), missionComplete,
-    /// anyHostile, noHostile, allFriendly, miniGameActive, noMiniGame, miniGamesWon (count), tensionBelow (amount), trainPresent, npcAt (value = NPC id, x, y), unseen (no townsperson sees the player).
+    /// anyHostile, noHostile, allFriendly, miniGameActive, noMiniGame, miniGamesWon (count), tensionBelow (amount), trainPresent, npcAt (value = NPC id, x, y; amount = seconds they must still stay there), unseen (no townsperson sees the player), nearNpc (value = NPC id, amount = distance, default 1.3).
     /// </summary>
     public string? Wait { get; init; }
 

@@ -5,7 +5,7 @@
     {
       "id": "pace", "name": "Keep a normal pace",
       "actions": [
-        { "action": "run", "score": 0.25, "loudness": 0.25, "reason": "Ran through {zone}", "noticeText": "Someone saw you run" }
+        { "action": "run", "score": 0.2, "loudness": 0.25, "reason": "Ran through {zone}", "noticeText": "Someone saw you run" }
       ]
     },
     {
@@ -30,6 +30,7 @@
         { "action": "jump", "requiredTags": ["onto_furniture"], "score": 0.5, "loudness": 0.4, "reason": "Jumped onto the furniture in {zone}", "noticeText": "Someone saw you jump on the furniture" },
         { "action": "jump", "score": 0.25, "loudness": 0.2, "reason": "Jumped around in {zone}", "noticeText": "Someone saw you jump" },
         { "action": "on_furniture", "score": 0.3, "loudness": 0.1, "reason": "Stood on the furniture in {zone}", "noticeText": "Someone sees you standing on the furniture" },
+        { "action": "dodge_fare", "score": 0.7, "loudness": 0, "reason": "Slipped through the gate without a ticket", "noticeText": "Someone saw you dodge the fare" },
         { "action": "cut_queue", "score": 0.6, "loudness": 0.2, "reason": "Pushed in front of the queue", "noticeText": "Someone saw you cut the queue" },
         { "action": "against_flow", "score": 0.25, "loudness": 0, "reason": "Walked against the crowd at {zone}", "noticeText": "Someone noticed you walking against the crowd" },
         { "action": "hide", "score": 0, "scoreProperty": "hideAnomaly", "loudness": 0, "reason": "Crawled into the {target}", "noticeText": "Someone saw you hide" }

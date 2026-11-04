@@ -18,7 +18,12 @@ public sealed class SuspicionSystem : IWorldSystem
     public void Update(WorldContext ctx)
     {
         var cfg = ctx.Balance.Suspicion;
-        foreach (var npc in ctx.State.Npcs) npc.QuietSeconds += ctx.Dt;
+        foreach (var npc in ctx.State.Npcs)
+        {
+            npc.QuietSeconds += ctx.Dt;
+            npc.Wariness = MathF.Max(0, npc.Wariness - (cfg.WarinessDecayPerSecond * ctx.Dt));
+        }
+
         foreach (var anomaly in ctx.Frame.Anomalies) Perceive(ctx, anomaly);
         ctx.Frame.AnomaliesPerceived = true;
         Gossip(ctx);
@@ -49,14 +54,19 @@ public sealed class SuspicionSystem : IWorldSystem
     /// <summary>Lets every NPC perceive one anomaly (adds suspicion, records and publishes who noticed).</summary>
     public static void Perceive(WorldContext ctx, Anomaly anomaly)
     {
-        var gain = ctx.Balance.Suspicion.Gain;
+        var cfg = ctx.Balance.Suspicion;
         foreach (var npc in ctx.State.Npcs)
         {
             var config = ctx.Lookup.Npcs[npc.Id];
             if (config.Contact) continue;
             var (strength, heard) = PerceptionOf(ctx, npc, anomaly);
             if (strength <= 0) continue;
-            npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)anomaly.Score * strength * config.Alertness * gain), 0f, 1f);
+            var repeat = 1f + MathF.Min(cfg.RepeatBonusMax, npc.Wariness * cfg.RepeatBonusPerNotice);
+            npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)anomaly.Score * strength * config.Alertness * cfg.Gain * repeat), 0f, 1f);
+            var continuing = npc.LastNoticedAction == anomaly.ActionType && ctx.Tick - npc.LastNoticedTick <= (ctx.SampleTicks * 3) / 2;
+            if (!continuing) npc.Wariness += 1f; // a new strange act, not the next sample of the same one
+            npc.LastNoticedAction = anomaly.ActionType;
+            npc.LastNoticedTick = ctx.Tick;
             npc.QuietSeconds = 0;
             if (heard || npc.LastKnownPlayerPosition is null) npc.LastKnownPlayerPosition = anomaly.Position;
             ctx.RecordWorld(ActionTypes.AnomalyNoticed, npc.Id, new Dictionary<string, string>

@@ -12,7 +12,7 @@ public sealed class MissionSystemTests
     private static void PickpocketKey(World world)
     {
         var chef = world.State.Npcs.Single(n => n.Id == "chef");
-        TeleportAndInteract(world, chef.Position.X + 1f, chef.Position.Y);
+        TeleportAndInteract(world, chef.Position.X - 1f, chef.Position.Y); // west of him: the cabinet is out of reach
         world.State.Player.Inventory.Should().Contain("kitchen_key");
     }
 

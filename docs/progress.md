@@ -219,6 +219,19 @@ counted as lingering; the summary's top list repeated the same reason.
   after the ticket, locked-cabinet hint) and new mission tests (locked cabinet + key, bend opens it, cutting the queue vs waiting,
   train already waiting in step 3).
 
+## Playtest 1 — item 1: re-tuned for human play (2026-11-04)
+| Scenario (seeds 1–5, 7) | First hostile | Hostile episodes | Mission |
+| --- | --- | --- | --- |
+| `human.json` (normal, not careful) | 18.5 s | **1** | complete in ~30 s |
+| `sneaky.json` (careful) | never | **0** | complete in 53.6 s |
+| `chaotic.json` (careless) | 10.1 s | 1–2 (one collapse) | complete in 50–80 s |
+| `smoke_script.json` (spotted, hides, then careful) | never | 0 | complete in 80.6 s |
+| `run-through-cafe.json` (runs and cuts the queue) | 7.9 s | 1 | — |
+- Added wariness (repeated distinct acts), zone vision scales, watchers near the queue and the alley exit, `dodge_fare` at a 2-wide
+  gate, auto-walk fixes; balance tests now assert the human/careful/careless targets.
+
+**Not done from playtest 1:** item 3 (three dream layers) and item 4 (noir look, closer camera) — stopped on request; no video recorded.
+
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
    merge `Wdid.Judgment` with STOP PLAYING GOD!'s module into one shared package (see decisions).

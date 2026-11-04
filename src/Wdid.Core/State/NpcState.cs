@@ -35,6 +35,17 @@ public sealed class NpcState
     public Vec2 EyePosition { get; set; }
     public Vec2 EyeFacing { get; set; }
 
+    /// <summary>Vision range and half-angle used in that pass (they depend on the zone the NPC stands in).</summary>
+    public float EyeRange { get; set; }
+    public float EyeHalfAngle { get; set; }
+
+    /// <summary>How many strange things this NPC noticed recently (fading); makes it react faster to the next one.</summary>
+    public float Wariness { get; set; }
+
+    /// <summary>Last noticed action type and tick: samples of one continuous act (running…) count as one act for wariness.</summary>
+    public string? LastNoticedAction { get; set; }
+    public long LastNoticedTick { get; set; } = -1;
+
     /// <summary>Seconds the NPC has been unable to take its next step because someone is in the way.</summary>
     public float BlockedSeconds { get; set; }
 
@@ -54,7 +65,7 @@ public sealed class NpcState
     public bool SearchPrepared { get; set; }
     public float AttackCooldown { get; set; }
 
-    /// <summary>A gatekeeper is checking the player's ticket (seconds left).</summary>
+    /// <summary>An inspector is checking the player's ticket (seconds left).</summary>
     public float TicketCheckRemaining { get; set; }
 
     /// <summary>After the path: step straight towards this point (closing the last gap to someone off the grid).</summary>

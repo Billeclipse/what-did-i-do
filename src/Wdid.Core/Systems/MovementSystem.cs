@@ -1,3 +1,4 @@
+using Wdid.Core.Events;
 using Wdid.Core.Geometry;
 using Wdid.Core.Map;
 using Wdid.Core.Simulation;
@@ -58,6 +59,7 @@ public sealed class MovementSystem : IWorldSystem
         else if (p.AutoPath is { } path)
         {
             velocity = Vec2.Zero;
+            SkipPassedOrTakenNodes(ctx, p, path);
             if (p.AutoPathIndex >= path.Count)
             {
                 p.AutoPath = null;
@@ -66,15 +68,7 @@ public sealed class MovementSystem : IWorldSystem
             {
                 var speed = p.AutoRun ? cfg.RunSpeed : cfg.WalkSpeed;
                 var to = path[p.AutoPathIndex].Center - p.Position;
-                if (to.Length <= speed * dt)
-                {
-                    velocity = to / dt;
-                    p.AutoPathIndex++;
-                }
-                else
-                {
-                    velocity = to.Normalized() * speed;
-                }
+                velocity = to.Length <= speed * dt ? to / dt : to.Normalized() * speed; // the node counts once actually reached
 
                 wantsRun = p.AutoRun;
             }
@@ -97,6 +91,8 @@ public sealed class MovementSystem : IWorldSystem
         p.Velocity = actual.LengthSquared < 1e-6f ? Vec2.Zero : actual;
         if (!knockedBack && !velocity.IsZero) p.Facing = velocity.Normalized();
 
+        if (p.AutoPath is { } walked && p.AutoPathIndex < walked.Count && Vec2.Distance(p.Position, walked[p.AutoPathIndex].Center) < 0.05f)
+            p.AutoPathIndex++;
         UpdateAutopilotDetour(ctx, p, velocity, oldPos, newPos);
         UpdateBodyBlock(ctx, p, velocity, oldPos, newPos);
         if (jumping) UpdateJump(ctx, p);
@@ -114,11 +110,29 @@ public sealed class MovementSystem : IWorldSystem
 
         p.Running = wantsRun && p.IsMoving && !p.IsJumping && !knockedBack;
         UpdateZone(ctx, p);
+        CheckFare(ctx, p, oldPos);
         UpdateLinger(ctx, p);
         if (ctx.Tick % ctx.SampleTicks == 0) SampleBehaviour(ctx, p);
     }
 
     private static readonly float[] SlideAngles = { 60f, -60f, 90f, -90f };
+
+    /// <summary>
+    /// After sliding round someone the player may already be past the next route node, or that node may be where a person
+    /// stands still: never walk back to it — head for the following node instead.
+    /// </summary>
+    private static void SkipPassedOrTakenNodes(WorldContext ctx, PlayerState p, List<GridPos> path)
+    {
+        while (p.AutoPathIndex < path.Count - 1)
+        {
+            var node = path[p.AutoPathIndex].Center;
+            var following = path[p.AutoPathIndex + 1].Center;
+            var past = Vec2.Distance(p.Position, following) < Vec2.Distance(node, following);
+            var taken = Bodies.NpcInTile(ctx, path[p.AutoPathIndex]) is { } occupant && (!occupant.HasPath || occupant.Speed <= 0);
+            if (!past && !taken) return;
+            p.AutoPathIndex++;
+        }
+    }
 
     /// <summary>
     /// The last step of a chase: straight at the target, stopped by walls and furniture (the NPC's circle never overlaps a
@@ -268,6 +282,17 @@ public sealed class MovementSystem : IWorldSystem
         if (p.JumpCrossedBarrier) tags.Add(WellKnownTags.OverBarrier);
         if (p.Elevated && ctx.Map.TileAt(p.Position).HasTag(WellKnownTags.Furniture)) tags.Add(WellKnownTags.OntoFurniture);
         ctx.RecordPlayerAction(ActionTypes.Jump, tags);
+    }
+
+    /// <summary>Stepping into a ticket gate without having shown a ticket is recorded (and judged) as dodging the fare.</summary>
+    private static void CheckFare(WorldContext ctx, PlayerState p, Vec2 from)
+    {
+        if (p.TicketChecked || p.IsJumping) return;
+        var tile = GridPos.FromWorld(p.Position);
+        if (tile == GridPos.FromWorld(from) || !ctx.Map.TileAt(tile).HasTag(WellKnownTags.Gate)) return;
+        ctx.RecordPlayerAction(ActionTypes.DodgeFare);
+        if (ctx.State.Npcs.Any(n => ctx.Lookup.Npcs[n.Id].ChecksTickets))
+            ctx.Events.Publish(new HintShown(ctx.Tick, "No ticket shown — the inspector by the gates checks them (E)."));
     }
 
     private static void UpdateZone(WorldContext ctx, PlayerState p)

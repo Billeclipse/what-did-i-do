@@ -20,6 +20,7 @@ public static class ActionTypes
     public const string Unhide = "unhide";
     public const string Unlock = "unlock";
     public const string ShowTicket = "show_ticket";
+    public const string DodgeFare = "dodge_fare";
 
     // World/system records (actor "world"), used by the level summary.
     public const string Anomaly = "anomaly";

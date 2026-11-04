@@ -93,7 +93,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
     }
 
     /// <summary>
-    /// Gatekeeper checking the player's ticket: faces them for <c>ticketCheckSeconds</c>, then steps aside for a while.
+    /// Inspector checking the player's ticket: faces them for <c>ticketCheckSeconds</c>; afterwards passing the gates is normal.
     /// Returns true while busy.
     /// </summary>
     private static bool CheckTicket(WorldContext ctx, NpcState npc)
@@ -105,7 +105,8 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         npc.TicketCheckRemaining -= ctx.Dt;
         if (npc.TicketCheckRemaining > 0) return true;
         npc.TicketCheckRemaining = 0;
-        StartGivingWay(ctx, npc, ActorIds.Player, seconds: ctx.Balance.Collision.GiveWaySeconds * 2);
+        ctx.State.Player.TicketChecked = true;
+        ctx.Events.Publish(new HintShown(ctx.Tick, "Ticket checked — the gates are yours."));
         return true;
     }
 
@@ -133,18 +134,6 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         if (npc.HasPath && npc.Speed > 0) return false; // walking NPCs are handled by Detour
         var here = GridPos.FromWorld(npc.Position);
         if (!IsChokepoint(ctx, here)) return false;
-
-        if (ctx.Lookup.Npcs[npc.Id].ChecksTickets)
-        {
-            // Pushing does not work on a gatekeeper (show your ticket), but townspeople with tickets get through.
-            if (p.BodyBlockedBy == npc.Id && p.BodyBlockedSeconds >= 0.5f && p.BodyBlockedSeconds - ctx.Dt < 0.5f)
-                ctx.Events.Publish(new HintShown(ctx.Tick, $"The {ctx.Lookup.Npcs[npc.Id].Name.ToLowerInvariant()} checks tickets — press E, or find another way over."));
-            foreach (var other in ctx.State.Npcs)
-                if (other.BlockedBy == npc.Id && other.Mood is NpcMood.Friendly or NpcMood.Calming)
-                    return StartGivingWay(ctx, npc, other.Id, seconds: ctx.Balance.Collision.GiveWaySeconds);
-            return false;
-        }
-
         if (p.BodyBlockedBy != npc.Id || p.BodyBlockedSeconds < ctx.Balance.Collision.BlockedRepathSeconds) return false;
         return StartGivingWay(ctx, npc, ActorIds.Player, seconds: ctx.Balance.Collision.GiveWaySeconds);
     }

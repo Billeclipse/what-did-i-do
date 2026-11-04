@@ -237,3 +237,24 @@ Format: date — decision. *Reason.* Alternatives considered.
   in reach; auto-walk survives knock-back (re-planned afterwards); give-way remembers *whom* it yields to (`GiveWayFor`) so a
   gatekeeper stepping aside for a commuter keeps clearing that commuter's path; `HintShown` / `PropUnlocked` events; script wait
   `unseen`. Base level: 25 NPCs (dog walker removed to stay within the plan's 15–25).
+
+## 2026-11-04 — Playtest 1, item 1: re-tuned for a human, not the scripts
+- **Targets (now tests):** a normal player who isn't careful (`scripts/human.json`: cuts the queue after 3 s, walks into the kitchen
+  through the front door, picks the chef's pocket wherever he stands, leaves through the café, jumps the barrier, hands over without
+  looking) turns at least one NPC hostile per run; the careful player (`sneaky.json`) avoids hostility entirely; the careless one
+  (`chaotic.json`) is hostile within a minute and still finishes; the spotted-then-careful smoke run never collapses.
+- **Repeated sightings:** each NPC has a fading `wariness` (+1 per new strange act it notices, −0.08/s); further gains are multiplied by
+  1 + min(2, 0.35 × wariness). *The same person seeing you do odd thing after odd thing should lose patience quickly.* Consecutive
+  samples of one continuous act (running…) count as one act — otherwise a short sprint compounded into hostility in 5 s.
+- **Busy zones watch more:** zones have `visionRangeScale` / `visionAngleScale` (café ×1.15/×1.2, station ×1.2/×1.15, platform and
+  train ×1.1/×1.2, kitchen ×1.0/×1.3). Perception records the range/angle it used (`EyeRange/EyeHalfAngle`), and the drawn cones use
+  exactly those values.
+- **More eyes near mission targets** without exceeding 25 NPCs: the window shopper became a smoker watching the alley exit, a park
+  stroller became a regular at the counter watching the queue.
+- **Numbers:** suspicion gain 0.45 → 0.5; running sample 0.25 → 0.2 (discrete acts stay heavy; continuous running is now judged by
+  how long and how often, not by every sample); `interactRange` 1.4 → 1.5 (a diagonal neighbour, 1.41 away, is in reach).
+- **Ticket gate redesigned:** an NPC standing *inside* a 1-tile gate deadlocked with commuters. The gate is now 2 tiles wide and the
+  inspector stands beside it; walking through without having your ticket checked records `dodge_fare` (conformity 0.7), Interact with
+  the inspector takes 2.5 s and makes passing normal.
+- **Auto-walk robustness found by the new scripts:** route nodes count as reached only after arriving; nodes already passed or held by
+  someone standing still are skipped; knock-back pauses the route and re-plans it instead of cancelling it.

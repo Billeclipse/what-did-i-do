@@ -12,6 +12,10 @@ public sealed record ZoneConfig
     /// <summary>Norm id → weight in this zone. Missing norms weigh 1 (neutral).</summary>
     public IReadOnlyDictionary<string, double> NormWeights { get; init; } = new Dictionary<string, double>();
 
+    /// <summary>Busy places make people more watchful: vision range and cone angle of NPCs standing here are scaled.</summary>
+    public float VisionRangeScale { get; init; } = 1f;
+    public float VisionAngleScale { get; init; } = 1f;
+
     /// <summary>Optional crowd flow direction (x, y); walking against it is strange.</summary>
     public float FlowX { get; init; }
     public float FlowY { get; init; }

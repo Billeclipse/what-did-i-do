@@ -65,9 +65,8 @@ public partial class ActorsView : Node2D
     {
         if (_world is null) return;
         DrawCount++;
-        var perception = _world.Config.Balance.Perception;
         var npcs = _world.State.Npcs;
-        for (var i = 0; i < npcs.Count; i++) DrawCone(npcs[i], perception.VisionRange, perception.VisionHalfAngleDegrees);
+        for (var i = 0; i < npcs.Count; i++) DrawCone(npcs[i], npcs[i].EyeRange, npcs[i].EyeHalfAngle);
         for (var i = 0; i < npcs.Count; i++) DrawNpc(npcs[i]);
         DrawPlayer();
     }

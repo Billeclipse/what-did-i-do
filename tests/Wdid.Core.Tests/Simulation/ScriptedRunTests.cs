@@ -33,8 +33,8 @@ public sealed class ScriptedRunTests
         world.State.Npcs.Should().OnlyContain(n => n.Mood == NpcMood.Friendly || n.Mood == NpcMood.Calming || n.Mood == NpcMood.Uneasy);
     }
 
-    // Balance targets from docs/plan.md (M7): a careless player turns the café hostile within ~1 minute,
-    // a careful player finishes with 0–2 hostile episodes.
+    // Balance targets (plan M7, re-tuned after playtest 1): a careless player turns the café hostile within ~1 minute;
+    // a normal player who isn't careful turns at least one NPC hostile per run; a careful player can avoid it entirely.
     [Theory]
     [InlineData(1UL)]
     [InlineData(4UL)]
@@ -62,18 +62,41 @@ public sealed class ScriptedRunTests
         var (world, events, _) = Run(RepoPaths.File("scripts", "chaotic.json"), seed);
 
         world.State.Mission.Completed.Should().BeTrue("hiding and calming let even a careless player finish");
-        events.OfType<MiniGameFailed>().Should().NotBeEmpty();
-        events.OfType<MiniGameSucceeded>().Should().NotBeEmpty();
+        events.OfType<DreamTurnedHostile>().Should().NotBeEmpty();
     }
 
     [Theory]
-    [InlineData("scripts/sneaky.json", 1UL)]
-    [InlineData("scripts/sneaky.json", 7UL)]
-    [InlineData("godot/Tests/smoke_script.json", 1UL)]
-    [InlineData("godot/Tests/smoke_script.json", 7UL)]
-    public void Balance_CarefulPlayer_FinishesWithAtMostTwoHostileEpisodes(string script, ulong seed)
+    [InlineData(1UL)]
+    [InlineData(4UL)]
+    [InlineData(7UL)]
+    public void Balance_NormalHumanPlayer_TurnsAtLeastOneNpcHostile_AndStillFinishes(ulong seed)
     {
-        var (world, _, runner) = Run(RepoPaths.File(script.Split('/')), seed);
+        var (world, _, _) = Run(RepoPaths.File("scripts", "human.json"), seed);
+
+        world.State.Dream.HostileEpisodes.Should().BeGreaterThanOrEqualTo(1);
+        world.State.Mission.Completed.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(1UL)]
+    [InlineData(4UL)]
+    [InlineData(7UL)]
+    public void Balance_CarefulPlayer_AvoidsHostilityEntirely(ulong seed)
+    {
+        var (world, _, runner) = Run(RepoPaths.File("scripts", "sneaky.json"), seed);
+
+        runner.Timeouts.Should().Be(0, string.Join("\n", runner.Messages));
+        world.State.Mission.Completed.Should().BeTrue();
+        world.State.Dream.HostileEpisodes.Should().Be(0);
+        world.State.Dream.Collapses.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(1UL)]
+    [InlineData(7UL)]
+    public void Balance_SpottedButRecovering_FinishesWithoutCollapse(ulong seed)
+    {
+        var (world, _, runner) = Run(RepoPaths.File("godot", "Tests", "smoke_script.json"), seed);
 
         runner.Timeouts.Should().Be(0, string.Join("\n", runner.Messages));
         world.State.Mission.Completed.Should().BeTrue();

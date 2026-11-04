@@ -18,6 +18,7 @@ public sealed class PerceptionSystem : IWorldSystem
         {
             npc.EyePosition = npc.Position;
             npc.EyeFacing = npc.Facing;
+            (npc.EyeRange, npc.EyeHalfAngle) = Vision(ctx, npc.Position);
             var strength = player.Hidden ? 0f : VisionStrength(ctx, npc.Position, npc.Facing, player.Position);
             var sees = strength > 0;
             if (sees && !npc.SeesPlayer && npc.Mood is NpcMood.Hostile or NpcMood.Searching)
@@ -36,8 +37,19 @@ public sealed class PerceptionSystem : IWorldSystem
     public static float VisionStrength(WorldContext ctx, Vec2 eye, Vec2 facing, Vec2 target)
     {
         var cfg = ctx.Balance.Perception;
-        if (!ctx.Sight.CanSee(eye, facing, target, cfg.VisionRange, cfg.VisionHalfAngleDegrees)) return 0;
+        var (range, halfAngle) = Vision(ctx, eye);
+        if (!ctx.Sight.CanSee(eye, facing, target, range, halfAngle)) return 0;
         var distance = Vec2.Distance(eye, target);
-        return cfg.VisionStrength * (1f - (cfg.VisionFalloff * Math.Clamp(distance / cfg.VisionRange, 0f, 1f)));
+        return cfg.VisionStrength * (1f - (cfg.VisionFalloff * Math.Clamp(distance / range, 0f, 1f)));
+    }
+
+    /// <summary>Vision range and half-angle of someone looking from <paramref name="eye"/> (busy zones widen them).</summary>
+    public static (float Range, float HalfAngle) Vision(WorldContext ctx, Vec2 eye)
+    {
+        var cfg = ctx.Balance.Perception;
+        var zone = ctx.Map.ZoneAt(eye);
+        var rangeScale = zone?.VisionRangeScale ?? 1f;
+        var angleScale = zone?.VisionAngleScale ?? 1f;
+        return (cfg.VisionRange * rangeScale, MathF.Min(179f, cfg.VisionHalfAngleDegrees * angleScale));
     }
 }

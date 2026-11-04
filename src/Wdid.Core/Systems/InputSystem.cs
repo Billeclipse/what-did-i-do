@@ -123,7 +123,7 @@ public sealed class InputSystem : IWorldSystem
         if (npc is null) return;
         ctx.Frame.Interactions.Add(npc.Id);
         var config = ctx.Lookup.Npcs[npc.Id];
-        if (config.ChecksTickets && npc.TicketCheckRemaining <= 0 && npc.GiveWayRemaining <= 0)
+        if (config.ChecksTickets && npc.TicketCheckRemaining <= 0 && !player.TicketChecked)
         {
             npc.TicketCheckRemaining = ctx.Balance.States.TicketCheckSeconds;
             ctx.RecordPlayerAction(ActionTypes.ShowTicket, properties: new Dictionary<string, string>

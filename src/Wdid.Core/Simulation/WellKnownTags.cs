@@ -12,6 +12,9 @@ public static class WellKnownTags
     /// <summary>Tile tag: jumping across it counts as jumping the barrier.</summary>
     public const string Barrier = "barrier";
 
+    /// <summary>Tile tag: a ticket gate (passing it without a checked ticket is dodging the fare).</summary>
+    public const string Gate = "gate";
+
     /// <summary>Jump action tags.</summary>
     public const string OverBarrier = "over_barrier";
     public const string OntoFurniture = "onto_furniture";

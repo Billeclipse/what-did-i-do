@@ -297,3 +297,17 @@ Format: date — decision. *Reason.* Alternatives considered.
   empties).
 - **Death-spiral guard as a scripted scenario** (`caught-then-careful.json`), swept over seeds 1–5 and 7, instead of a
   hand-built unit test: the risk is an emergent loop (Uneasy NPCs + kept wariness → hostile again), which only a full run shows.
+
+## 2026-11-05 — Chasers can't stall against a corner
+- **The direct chase step slides along walls and furniture** (straight sub-step, else its x part, else its y part).
+  *A chaser "already there" on the edge of a tile next to the kitchen cabinet stood still forever: its straight line to the
+  player clipped the cabinet's corner, and bodies never overlap solid tiles.* Alt: allow the overlap in direct mode (breaks the
+  collision rule the tests enforce), or plan only from tile centres (the planner can't know where the player will be pushed).
+- **A direct step with no progress while out of attack range re-plans** after `blockedRepathSeconds` (reused, no new tunable):
+  walk to the centre of the current tile, or, already there, take another approach tile (`SetApproachPath(exclude:)`).
+  *Defence in depth for pockets the slide can't get out of; on its own it also fixes the corner.* Standing in contact during
+  the attack cooldown is not "stuck". Alt: re-plan every tick in direct mode (path churn, and the same tile wins again).
+- **Auto-walk plans past a hostile NPC in open floor only when no route avoids it**, never through one standing in a 1-tile
+  chokepoint. *The player cornered at (18,1) had exactly one exit tile, held by the stalled chef, so `moveTo` never arrived
+  even though walking by hand slid past him.* Alt: always allow hostile tiles (auto-walk would run into chasers it could avoid).
+- No balance, norm or mission data changed.

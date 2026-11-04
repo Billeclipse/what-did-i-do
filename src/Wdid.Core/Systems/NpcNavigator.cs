@@ -36,9 +36,11 @@ public static class NpcNavigator
     /// The one way pursuers, followers and searchers get close to something: plans a path to the reachable walkable tile
     /// nearest to <paramref name="target"/> (preferring tiles whose centre is within <paramref name="range"/>; ties: nearer to the
     /// NPC, then grid order). Works when the target stands somewhere no NPC can walk (a table, a hiding spot someone is in).
-    /// Returns false (and leaves an empty path) if nothing near the target is reachable.
+    /// Returns false (and leaves an empty path) if nothing near the target is reachable. <paramref name="exclude"/> skips one
+    /// tile (a chaser wedged there looks for another way in).
     /// </summary>
-    public static bool SetApproachPath(WorldContext ctx, NpcState npc, Vec2 target, float range, bool allowRestricted)
+    public static bool SetApproachPath(WorldContext ctx, NpcState npc, Vec2 target, float range, bool allowRestricted,
+        GridPos? exclude = null)
     {
         var start = GridPos.FromWorld(npc.Position);
         var center = GridPos.FromWorld(target);
@@ -48,7 +50,7 @@ public static class NpcNavigator
         for (var x = center.X - reach; x <= center.X + reach; x++)
         {
             var tile = new GridPos(x, y);
-            if (!ctx.Map.IsWalkable(tile)) continue;
+            if (!ctx.Map.IsWalkable(tile) || tile == exclude) continue;
             candidates.Add((tile, Vec2.Distance(tile.Center, target), Vec2.Distance(tile.Center, npc.Position)));
         }
 

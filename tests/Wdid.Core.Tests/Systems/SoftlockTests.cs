@@ -169,6 +169,101 @@ public sealed class SoftlockTests
         through.Should().BeTrue("the NPC steps out of the doorway");
     }
 
+    // The kitchen-cabinet corner (playtest, seed 7): the player is knocked into a tile with the wall to the north and east and
+    // furniture to the south; the chaser ends up "already there" on the edge of the neighbouring tile, out of attack range.
+    private static readonly string[] Corner =
+    {
+        "#######",
+        "#.....#",
+        "#....T#",
+        "#.....#",
+        "#######",
+    };
+
+    private static (World World, List<IWorldEvent> Events, NpcState Chaser) ChaserNextToCornerPlayer()
+    {
+        var (world, events) = TestWorlds.Create(TestWorlds.Custom(Corner, 1, 3, npcs: new[] { TestWorlds.Npc("n", 1, 3) }));
+        var p = world.State.Player;
+        p.Position = new Vec2(5.27f, 1.30f); // tile (5,1): wall north and east, the table (5,2) south
+        var npc = world.State.Npcs[0];
+        npc.Position = new Vec2(4.69f, 1.9999f); // tile (4,1), right on its southern edge, next to the table's corner
+        npc.Facing = (p.Position - npc.Position).Normalized();
+        npc.Suspicion = 1f;
+        NpcBehaviourSystem.ChangeMood(world.Context, npc, NpcMood.Hostile);
+
+        // The chaser plans while the player is near the tile's west edge: its own tile is within attack range of them, so it
+        // is "already there" and closes the gap directly. Then a knock-back carries the player deeper into the same tile.
+        world.Tick();
+        npc.HasPath.Should().BeFalse();
+        npc.DirectTarget.Should().NotBeNull();
+        npc.Position = new Vec2(4.69f, 1.9999f);
+        p.Position = new Vec2(5.56f, 1.30f);
+        Vec2.Distance(npc.Position, p.Position).Should().BeGreaterThan(world.Config.Balance.States.AttackRange);
+        return (world, events, npc);
+    }
+
+    [Fact]
+    public void HostileNpc_ReachesAPlayerKnockedIntoACornerBehindFurniture()
+    {
+        var (world, events, npc) = ChaserNextToCornerPlayer();
+        var mover = new BodyMover(world.Map);
+
+        for (var t = 0; t < 100 && !events.OfType<PlayerAttacked>().Any(); t++)
+        {
+            world.Tick();
+            mover.Overlaps(npc.Position, world.Config.Balance.Collision.NpcRadius, tile => !tile.Walkable).Should().BeFalse("NPCs never step into furniture");
+            CollisionTests.WorstClearance(world).Should().BeGreaterThan(-1e-3f);
+        }
+
+        npc.Mood.Should().Be(NpcMood.Hostile);
+        events.OfType<PlayerAttacked>().Should().NotBeEmpty("the chaser slides past the table's corner instead of standing there forever");
+    }
+
+    [Fact]
+    public void WedgedChaser_WalksToItsTileCentre_ThenTriesAnotherApproachTile()
+    {
+        var (world, _, npc) = ChaserNextToCornerPlayer();
+        var ctx = world.Context;
+        var here = GridPos.FromWorld(npc.Position);
+
+        // However it happened, a direct step that made no progress for the blocked-repath time means "wedged".
+        npc.DirectStuckSeconds = ctx.Balance.Collision.BlockedRepathSeconds;
+        new NpcBehaviourSystem().Update(ctx);
+        npc.Path.Should().Equal(here);
+        npc.DirectTarget.Should().BeNull();
+
+        // Wedged again at the very centre of that tile: another approach tile, never the same one.
+        npc.Path.Clear();
+        npc.PathIndex = 0;
+        npc.Position = here.Center;
+        npc.DirectStuckSeconds = ctx.Balance.Collision.BlockedRepathSeconds;
+        new NpcBehaviourSystem().Update(ctx);
+        npc.HasPath.Should().BeTrue();
+        npc.PathGoal.Should().NotBe(here);
+    }
+
+    [Fact]
+    public void AutoWalk_RoutesPastAHostileNpcStandingInOpenFloor_ButNotThroughADoorItPlugs()
+    {
+        var (world, _) = TestWorlds.Create(TestWorlds.Custom(Corner, 1, 3, npcs: new[] { TestWorlds.Npc("n", 4, 1) }));
+        var ctx = world.Context;
+        world.State.Player.Position = new Vec2(5.56f, 1.30f); // the only way out of (5,1) is (4,1), where the NPC stands
+        var npc = world.State.Npcs[0];
+        npc.Suspicion = 1f;
+        NpcBehaviourSystem.ChangeMood(ctx, npc, NpcMood.Hostile);
+
+        var route = PlayerPathing.Plan(ctx, new GridPos(1, 3), avoidEveryone: false);
+
+        route.Should().NotBeNull("a stalled chaser in open floor can be walked round, as by hand");
+        route!.Should().Contain(new GridPos(4, 1));
+
+        var (doorWorld, _) = TestWorlds.Create(TestWorlds.Custom(Door, 2, 2, npcs: new[] { TestWorlds.Npc("n", 4, 2) }));
+        var guard = doorWorld.State.Npcs[0];
+        guard.Suspicion = 1f;
+        NpcBehaviourSystem.ChangeMood(doorWorld.Context, guard, NpcMood.Hostile);
+        PlayerPathing.Plan(doorWorld.Context, new GridPos(7, 2), avoidEveryone: false).Should().BeNull("you cannot plan through a mob in a doorway");
+    }
+
     [Fact]
     public void Kitchen_CannotBeCutOffByASingleBlockedTile()
     {

@@ -273,6 +273,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
     /// <summary>
     /// Follow (keep <paramref name="keepDistance"/>) or chase (<paramref name="chase"/>): path to the approach tile nearest
     /// to the target; a chaser then closes the last gap directly, so even a player standing on a table can be reached.
+    /// A chaser whose direct step stays wedged re-plans (<see cref="Unwedge"/>) instead of standing there forever.
     /// </summary>
     private static void Follow(WorldContext ctx, NpcState npc, float keepDistance, float speed, bool chase)
     {
@@ -291,9 +292,14 @@ public sealed class NpcBehaviourSystem : IWorldSystem
 
         npc.RepathCooldown -= ctx.Dt;
         var targetTile = GridPos.FromWorld(target);
-        if (npc.ApproachTargetTile != targetTile && (npc.RepathCooldown <= 0 || !npc.HasPath))
+        var range = chase ? ctx.Balance.States.AttackRange : keepDistance;
+        if (chase && !npc.HasPath && npc.DirectStuckSeconds >= ctx.Balance.Collision.BlockedRepathSeconds)
         {
-            var range = chase ? ctx.Balance.States.AttackRange : keepDistance;
+            Unwedge(ctx, npc, target, range);
+            npc.ApproachTargetTile = targetTile;
+        }
+        else if (npc.ApproachTargetTile != targetTile && (npc.RepathCooldown <= 0 || !npc.HasPath))
+        {
             NpcNavigator.SetApproachPath(ctx, npc, target, range, allowRestricted: true);
             npc.ApproachTargetTile = targetTile;
         }
@@ -301,6 +307,28 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         npc.DirectTarget = chase && !npc.HasPath ? target : null;
         if (!chase && !npc.HasPath) FaceTarget(ctx, npc);
         npc.Speed = speed;
+    }
+
+    /// <summary>
+    /// A chaser whose direct step made no progress for a while (the approach planner said "already there" from the edge of
+    /// a tile, and the straight line runs into a corner): first walk to the centre of the tile it stands in, from where the
+    /// line to the target is clear; if it already stood there, pick another approach tile. Either way it moves again.
+    /// </summary>
+    private static void Unwedge(WorldContext ctx, NpcState npc, Vec2 target, float range)
+    {
+        npc.DirectStuckSeconds = 0;
+        var here = GridPos.FromWorld(npc.Position);
+        if (Vec2.Distance(npc.Position, here.Center) > ctx.Balance.Npc.ArriveDistance)
+        {
+            npc.Path = new List<GridPos> { here };
+            npc.PathIndex = 0;
+            npc.PathGoal = here;
+            npc.DirectTarget = null;
+            npc.RepathCooldown = ctx.Balance.Npc.RepathSeconds;
+            return;
+        }
+
+        NpcNavigator.SetApproachPath(ctx, npc, target, range, allowRestricted: true, exclude: here);
     }
 
     private static void TryAttack(WorldContext ctx, NpcState npc)
@@ -354,6 +382,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         npc.PathIndex = 0;
         npc.PathGoal = null;
         npc.DirectTarget = null;
+        npc.DirectStuckSeconds = 0;
         npc.ApproachTargetTile = null;
         npc.Speed = 0;
     }

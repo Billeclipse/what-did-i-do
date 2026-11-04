@@ -294,6 +294,31 @@ calming; auto-walk can't leave (by hand you can). Proposed as its own task.
 
 **Not done from playtest 1:** item 3 (three dream layers) and item 4 (noir look, closer camera) — stopped on request; no video recorded.
 
+## Chase stall in the kitchen corner (2026-11-05)
+Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),
+`bend`, `interact`, then standing still. The chef turns hostile at ~18 s, knocks the player into (18,1) (wall north/east,
+the cabinet (18,2) south) and from ~22 s stands at (17.69, 1.9999) forever: tension settles at 35.7 (no collapse), he stays
+hostile at suspicion 1.0 (no calming), and the player's auto-walk out never arrives.
+- **Cause:** the approach planner ran while the player was still near the west edge of (18,1), so the chef's own tile (17,1) —
+  he stood on its very southern edge — was "within attack range": empty path, close the last gap directly. The knock-back then
+  carried the player deeper into the same tile (no re-plan: same target tile), and the straight step clipped the cabinet's
+  corner and stopped dead every tick. Auto-walk: the only way out of (18,1) is (17,1), and hostile NPC tiles always block plans.
+- **Fixes (Core only, no data changed):** the direct chase step slides along walls/furniture one axis at a time; a direct step
+  that makes no progress while out of attack range for `blockedRepathSeconds` re-plans (walk to the centre of the current tile,
+  or — already there — another approach tile; `NpcState.DirectStuckSeconds`); auto-walk plans past a hostile NPC standing in
+  open floor when there is no other route (never through one plugging a 1-tile chokepoint).
+- **Repro now:** the chef reaches the corner and hits every 1.6 s from 18.4 s; the dream collapses at 41.5 s (seed 7).
+- **Tests** (`SoftlockTests`): the corner case on a tiny map (fails before: no attack ever), the un-wedge rule, and auto-walk
+  past an open-floor hostile but not through a plugged door — all three fail on the old code. Each of slide and re-plan alone
+  makes the corner test pass (checked by disabling the slide).
+- All scripts exit 0 in SimRunner on seeds 1–5, 7; `dotnet test` and `godot-check.sh` green. Output is byte-identical to before
+  for every script except the two where café chasers corner the player on a table, who now slide round the table's corner:
+  `chaotic.json` keeps first hostile (10.1 s), episodes (2) and collapses (1), collapses at 18.9 s on every seed (was 18.6–18.9)
+  and completes in 36.8–39.1 s (was 37.9–38.0); `caught-then-careful.json` only collapses at 18.9 s on seeds 1–2 too (was 18.6),
+  completion unchanged (53.6 s).
+- **Seen, not changed:** path-mode NPC steps head straight for the next node's centre without a tile check, so an NPC starting
+  off-centre (after a direct step, slide or give-way) could clip a furniture corner on its first path step.
+
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
    merge `Wdid.Judgment` with STOP PLAYING GOD!'s module into one shared package (see decisions).

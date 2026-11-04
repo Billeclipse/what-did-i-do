@@ -71,6 +71,12 @@ public sealed class NpcState
     /// <summary>After the path: step straight towards this point (closing the last gap to someone off the grid).</summary>
     public Vec2? DirectTarget { get; set; }
 
+    /// <summary>
+    /// Seconds the direct step towards <see cref="DirectTarget"/> has made no progress while still out of attack range
+    /// (wedged against a corner or someone's tile); the chaser re-plans once this passes the blocked-repath time.
+    /// </summary>
+    public float DirectStuckSeconds { get; set; }
+
     /// <summary>Tile of the target the current approach path was planned for (re-plan when it changes).</summary>
     public GridPos? ApproachTargetTile { get; set; }
 

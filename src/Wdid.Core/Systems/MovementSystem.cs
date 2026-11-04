@@ -142,7 +142,12 @@ public sealed class MovementSystem : IWorldSystem
     {
         var to = target - npc.Position;
         var distance = to.Length;
-        if (distance < 1e-3f) return;
+        if (distance < 1e-3f)
+        {
+            npc.DirectStuckSeconds = 0;
+            return;
+        }
+
         var dir = to / distance;
         npc.Facing = dir;
         var mover = new BodyMover(ctx.Map);
@@ -152,13 +157,32 @@ public sealed class MovementSystem : IWorldSystem
         while (moved < stepLength - 1e-6f)
         {
             var piece = MathF.Min(NpcSubStep, stepLength - moved);
-            var candidate = npc.Position + (dir * piece);
-            var tile = GridPos.FromWorld(candidate);
-            if (tile != GridPos.FromWorld(npc.Position) && Bodies.NpcInTile(ctx, tile, npc.Id) is not null) break;
-            if (mover.Overlaps(candidate, radius, t => !t.Walkable) || Bodies.WouldCollide(ctx, npc.Id, npc.Position, candidate)) break;
-            npc.Position = candidate;
+            var step = dir * piece;
+            // Straight on if possible, else slide along the wall or furniture corner one axis at a time (x first,
+            // deterministic): a corner between the chaser and its target must not stop it dead.
+            if (!TryDirectStep(ctx, npc, mover, radius, step) &&
+                !TryDirectStep(ctx, npc, mover, radius, new Vec2(step.X, 0)) &&
+                !TryDirectStep(ctx, npc, mover, radius, new Vec2(0, step.Y))) break;
             moved += piece;
         }
+
+        // No progress while still out of reach = wedged; NpcBehaviourSystem re-plans after a while. Standing in contact
+        // with the target (waiting for the attack cooldown) is the point of the chase, not being stuck.
+        var progress = distance - Vec2.Distance(npc.Position, target);
+        var wedged = progress < stepLength * 0.2f && distance > ctx.Balance.States.AttackRange;
+        npc.DirectStuckSeconds = wedged ? npc.DirectStuckSeconds + ctx.Dt : 0;
+    }
+
+    /// <summary>One sub-step of the direct chase if it keeps clear of solid tiles, other NPCs' tiles and bodies.</summary>
+    private static bool TryDirectStep(WorldContext ctx, NpcState npc, BodyMover mover, float radius, Vec2 step)
+    {
+        if (step.LengthSquared < 1e-10f) return false;
+        var candidate = npc.Position + step;
+        var tile = GridPos.FromWorld(candidate);
+        if (tile != GridPos.FromWorld(npc.Position) && Bodies.NpcInTile(ctx, tile, npc.Id) is not null) return false;
+        if (mover.Overlaps(candidate, radius, t => !t.Walkable) || Bodies.WouldCollide(ctx, npc.Id, npc.Position, candidate)) return false;
+        npc.Position = candidate;
+        return true;
     }
 
     /// <summary>
@@ -369,9 +393,11 @@ public sealed class MovementSystem : IWorldSystem
             npc.BlockedSeconds = 0;
             npc.BlockedBy = null;
             if (npc.Speed > 0 && npc.DirectTarget is { } direct) MoveNpcDirect(ctx, npc, direct);
+            else npc.DirectStuckSeconds = 0;
             return;
         }
 
+        npc.DirectStuckSeconds = 0;
         var next = npc.Path[npc.PathIndex];
         var target = next.Center;
         var to = target - npc.Position;

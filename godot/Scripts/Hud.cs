@@ -98,7 +98,12 @@ public partial class Hud : CanvasLayer
             PropUnlocked => "Click. The cabinet opens.",
             _ => null,
         };
-        if (text is null) return;
+        if (text is not null) ShowToast(text);
+    }
+
+    /// <summary>Shows a message as a toast (deduplicated while the same text is still on screen).</summary>
+    public void ShowToast(string text)
+    {
         if (_lastToast.TryGetValue(text, out var at) && _clock - at < ToastSeconds) return;
         _lastToast[text] = _clock;
 

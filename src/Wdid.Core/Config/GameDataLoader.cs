@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace Wdid.Core.Config;
@@ -47,14 +49,23 @@ public static class GameDataLoader
         return reader.ReadToEnd();
     }
 
+    /// <summary>First 12 hex digits of SHA-256 over the four files (CRLF → LF, so Windows and Linux checkouts agree).</summary>
+    public static string DataVersionOf(string balance, string norms, string mission, string level)
+    {
+        var text = string.Join("\n\u0000\n", new[] { balance, norms, mission, level }.Select(t => t.Replace("\r\n", "\n")));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12].ToLowerInvariant();
+    }
+
     private static GameConfig Build(Func<string, string> read)
     {
+        var (balance, norms, mission, level) = (read(BalanceFile), read(NormsFile), read(MissionFile), read(LevelFile));
         var config = new GameConfig
         {
-            Balance = Parse<BalanceConfig>(read(BalanceFile), BalanceFile),
-            Norms = Parse<NormsConfig>(read(NormsFile), NormsFile),
-            Mission = Parse<MissionConfig>(read(MissionFile), MissionFile),
-            Level = Parse<LevelConfig>(read(LevelFile), LevelFile),
+            Balance = Parse<BalanceConfig>(balance, BalanceFile),
+            Norms = Parse<NormsConfig>(norms, NormsFile),
+            Mission = Parse<MissionConfig>(mission, MissionFile),
+            Level = Parse<LevelConfig>(level, LevelFile),
+            DataVersion = DataVersionOf(balance, norms, mission, level),
         };
         var errors = ConfigValidator.Validate(config);
         if (errors.Count > 0)

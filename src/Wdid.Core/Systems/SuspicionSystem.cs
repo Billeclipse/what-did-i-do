@@ -62,6 +62,7 @@ public sealed class SuspicionSystem : IWorldSystem
             var (strength, heard) = PerceptionOf(ctx, npc, anomaly);
             if (strength <= 0) continue;
             var repeat = 1f + MathF.Min(cfg.RepeatBonusMax, npc.Wariness * cfg.RepeatBonusPerNotice);
+            var before = npc.Suspicion;
             npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)anomaly.Score * strength * config.Alertness * cfg.Gain * repeat), 0f, 1f);
             var continuing = npc.LastNoticedAction == anomaly.ActionType && ctx.Tick - npc.LastNoticedTick <= (ctx.SampleTicks * 3) / 2;
             if (!continuing) npc.Wariness += 1f; // a new strange act, not the next sample of the same one
@@ -75,7 +76,8 @@ public sealed class SuspicionSystem : IWorldSystem
                 ["strength"] = WorldContext.Num(strength),
                 ["heard"] = heard ? "true" : "false",
             });
-            ctx.Events.Publish(new AnomalyNoticed(ctx.Tick, npc.Id, anomaly, strength, heard));
+            ctx.Events.Publish(new AnomalyNoticed(ctx.Tick, npc.Id, anomaly, strength, heard,
+                npc.Suspicion - before, Vec2.Distance(npc.Position, anomaly.Position), repeat, npc.Suspicion));
         }
     }
 
@@ -89,6 +91,7 @@ public sealed class SuspicionSystem : IWorldSystem
             var receiver = npcs[i];
             if (ctx.Lookup.Npcs[receiver.Id].Contact) continue;
             var gained = 0f;
+            var from = -1;
             for (var j = 0; j < npcs.Count; j++)
             {
                 var ceiling = before[j] * cfg.GossipCeiling;
@@ -97,10 +100,16 @@ public sealed class SuspicionSystem : IWorldSystem
                 if (Vec2.Distance(receiver.Position, source.Position) > cfg.GossipRadius) continue;
                 if (PerceptionSystem.VisionStrength(ctx, receiver.Position, receiver.Facing, source.Position) <= 0) continue;
                 var boost = source.Mood is NpcMood.Suspicious or NpcMood.Hostile ? cfg.SuspiciousGossipBoost : 1f;
-                gained = MathF.Max(gained, (ceiling - before[i]) * cfg.GossipRatePerSecond * boost * ctx.Dt);
+                var amount = (ceiling - before[i]) * cfg.GossipRatePerSecond * boost * ctx.Dt;
+                if (amount <= gained) continue;
+                gained = amount;
+                from = j;
             }
 
+            var old = receiver.Suspicion;
             receiver.Suspicion = Math.Clamp(receiver.Suspicion + gained, 0f, 1f);
+            if (ctx.Diagnostics && from >= 0 && receiver.Suspicion > old)
+                ctx.Events.Publish(new GossipSpread(ctx.Tick, receiver.Id, npcs[from].Id, receiver.Suspicion - old));
         }
     }
 }

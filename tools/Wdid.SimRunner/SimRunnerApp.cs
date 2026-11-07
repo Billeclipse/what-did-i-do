@@ -1,6 +1,7 @@
 using System.Globalization;
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Recording;
 using Wdid.Core.Scripting;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
@@ -8,9 +9,10 @@ using Wdid.Core.State;
 namespace Wdid.SimRunner;
 
 /// <summary>
-/// Replays a command script headless and prints a timeline (tick, anomalies, tension, NPCs per state)
-/// so balance changes can be judged from numbers instead of play sessions. Exits with 1 when a required script wait
-/// timed out, so scripted scenarios cannot pass silently.
+/// Plays a command script — or replays a recording of real play (<c>--replay</c>) — headless and prints a timeline (tick,
+/// anomalies, tension, NPCs per state) so balance changes can be judged from numbers instead of play sessions;
+/// <c>--timeline</c> adds the per-NPC suspicion account. Exits with 1 when a required script wait timed out or a replay did
+/// not reproduce its recording, and with 2 on bad arguments or a recording made with other data.
 /// </summary>
 internal static class SimRunnerApp
 {
@@ -24,24 +26,51 @@ internal static class SimRunnerApp
         catch (ArgumentException e)
         {
             output.WriteLine(e.Message);
-            output.WriteLine("Usage: Wdid.SimRunner [--seed N] --script path.json [--every seconds] [--data folder] [--quiet]");
+            output.WriteLine(SimRunnerOptions.Usage);
             return 2;
         }
 
         var config = options.DataDirectory is null ? GameDataLoader.LoadDefault() : GameDataLoader.LoadFromDirectory(options.DataDirectory);
-        var script = options.ScriptPath is null
-            ? new CommandScript { Name = "idle", MaxSeconds = 30, Steps = new[] { new ScriptStep { Wait = "seconds", Seconds = 30 } } }
-            : CommandScript.Load(options.ScriptPath);
-
         var bus = new EventBus();
-        var world = World.CreateNew(config, options.Seed, bus);
-        var runner = new ScriptRunner(world, script);
+        World world;
+        ScriptRunner? runner = null;
+        ReplayRunner? replay = null;
+        if (options.ReplayPath is { } replayPath)
+        {
+            var recording = RunRecording.Load(replayPath);
+            try
+            {
+                world = ReplayRunner.CreateWorld(config, recording, bus);
+            }
+            catch (InvalidDataException e)
+            {
+                output.WriteLine(e.Message);
+                return 2;
+            }
+
+            replay = new ReplayRunner(world, recording);
+            output.WriteLine($"== replay of {Path.GetFileName(replayPath)} (seed {recording.Seed}, data {recording.DataVersion}, recorded {recording.RecordedAt}, " +
+                             $"{recording.Commands.Count} commands, {recording.Summary.FinalTick} ticks)");
+        }
+        else
+        {
+            var script = options.ScriptPath is null
+                ? new CommandScript { Name = "idle", MaxSeconds = 30, Steps = new[] { new ScriptStep { Wait = "seconds", Seconds = 30 } } }
+                : CommandScript.Load(options.ScriptPath);
+            world = World.CreateNew(config, options.Seed, bus);
+            runner = new ScriptRunner(world, script);
+            output.WriteLine($"== {script.Name} (seed {options.Seed}) — {script.Description}");
+        }
+
+        var timeline = options.Timeline ? new SuspicionTimeline(world) : null;
+        world.Diagnostics = options.Timeline;
         var anomaliesSinceLine = 0;
         var noticedSinceLine = 0;
         var eventLines = new List<string>();
         double? firstHostile = null;
         bus.Subscribe(e =>
         {
+            timeline?.OnEvent(e);
             switch (e)
             {
                 case DreamTurnedHostile: firstHostile ??= world.TimeSeconds; break;
@@ -53,13 +82,15 @@ internal static class SimRunnerApp
             if (line is not null) eventLines.Add($"    {Time(world)} {line}");
         });
 
-        output.WriteLine($"== {script.Name} (seed {options.Seed}) — {script.Description}");
         output.WriteLine("  time   tick  step             anom  seen  tension  Fr Un Su Ho Se Ca  hidden");
         var everyTicks = Math.Max(1, (int)Math.Round(options.EverySeconds / world.TickSeconds));
-        while (!runner.Finished && !world.State.Mission.Completed)
+        bool Finished() => (runner?.Finished ?? replay!.Finished) || world.State.Mission.Completed;
+        while (!Finished())
         {
-            runner.BeforeTick();
+            runner?.BeforeTick();
+            replay?.BeforeTick();
             world.Tick();
+            timeline?.AfterTick();
             if (!options.Quiet) foreach (var l in eventLines) output.WriteLine(l);
             eventLines.Clear();
             if (world.State.Tick % everyTicks == 0)
@@ -70,12 +101,28 @@ internal static class SimRunnerApp
         }
 
         output.WriteLine(TimelineLine(world, anomaliesSinceLine, noticedSinceLine));
-        foreach (var m in runner.Messages) output.WriteLine($"  script: {m}");
+        if (runner is not null) foreach (var m in runner.Messages) output.WriteLine($"  script: {m}");
         SummaryPrinter.Print(world, firstHostile, output);
-        if (!runner.Failed) return 0;
+        timeline?.Print(output);
+        if (replay is not null) return ReportReplay(replay, world, output);
+        if (!runner!.Failed) return 0;
 
         // A scenario that no longer happens as written must not look like a pass (exit 1, like a failing test).
         output.WriteLine($"== SCRIPT FAILED: {runner.Timeouts} required wait(s) timed out (mark a step \"optional\": true if it may legitimately not happen)");
+        return 1;
+    }
+
+    private static int ReportReplay(ReplayRunner replay, World world, TextWriter output)
+    {
+        var differences = replay.Verify();
+        if (differences.Count == 0)
+        {
+            output.WriteLine($"== replay matches the recording (tick {world.State.Tick}, state {RunSummary.Of(world).StateHash})");
+            return 0;
+        }
+
+        output.WriteLine("== REPLAY MISMATCH — the run was not reproduced:");
+        foreach (var d in differences) output.WriteLine($"   {d}");
         return 1;
     }
 

@@ -1,0 +1,136 @@
+using Wdid.Core.Commands;
+using Wdid.Core.Config;
+using Wdid.Core.Events;
+using Wdid.Core.Geometry;
+using Wdid.Core.MiniGames;
+using Wdid.Core.Recording;
+using Wdid.Core.Scripting;
+using Wdid.Core.Simulation;
+using Wdid.Core.Tests.Support;
+
+namespace Wdid.Core.Tests.Recording;
+
+/// <summary>Recordings of real play must reproduce the run exactly, or the diagnosis built on them is worthless.</summary>
+public sealed class RecordingTests
+{
+    private static readonly GameConfig Config = GameDataLoader.LoadDefault();
+
+    /// <summary>Plays a repository script with a recorder attached, the way the game records a human.</summary>
+    private static (World World, RunRecording Recording) RecordScript(string script, ulong seed)
+    {
+        var world = World.CreateNew(Config, seed);
+        world.Recorder = new CommandRecorder(seed);
+        var runner = new ScriptRunner(world, CommandScript.Load(RepoPaths.File(script.Split('/'))));
+        while (!runner.Finished && !world.State.Mission.Completed) { runner.BeforeTick(); world.Tick(); }
+        runner.ShouldHaveNoRequiredTimeouts();
+        return (world, world.Recorder.ToRecording(world, "test"));
+    }
+
+    private static (World World, IReadOnlyList<string> Differences) Replay(RunRecording recording, bool diagnostics = false)
+    {
+        var world = ReplayRunner.CreateWorld(Config, recording);
+        world.Diagnostics = diagnostics;
+        var replay = new ReplayRunner(world, recording);
+        while (!replay.Finished) { replay.BeforeTick(); world.Tick(); }
+        return (world, replay.Verify());
+    }
+
+    [Fact]
+    public void EveryCommandType_SurvivesTheRecordingFormat()
+    {
+        ICommand[] commands =
+        {
+            new MoveCommand(new Vec2(0.70710677f, -0.70710677f)), new RunCommand(true), new MoveToCommand(3, 4, true),
+            new InteractCommand(), new TakeItemCommand("cake"), new TakeItemCommand(), new JumpCommand(), new BendCommand(),
+            new HideCommand(), new MiniGameInputCommand(MiniGameInput.Choose(2)), new MiniGameInputCommand(MiniGameInput.Press),
+        };
+        var recording = new RunRecording
+        {
+            Seed = 42, DataVersion = Config.DataVersion,
+            Commands = commands.Select((c, i) => new RecordedCommand(i * 3, c)).ToList(),
+            Summary = RunSummary.Of(World.CreateNew(Config, 42)),
+        };
+
+        var parsed = RunRecording.Parse(recording.ToJson());
+
+        parsed.Commands.Select(c => c.Command).Should().Equal(commands);
+        parsed.Commands.Select(c => c.Tick).Should().Equal(recording.Commands.Select(c => c.Tick));
+        parsed.Seed.Should().Be(42);
+        parsed.Summary.Should().Be(recording.Summary);
+    }
+
+    [Theory]
+    [InlineData("scripts/chaotic.json", 7UL)]
+    [InlineData("scripts/fail-minigame.json", 3UL)] // mini-game inputs
+    [InlineData("scripts/human.json", 1UL)]
+    public void RecordedRun_ReplaysToTheIdenticalState(string script, ulong seed)
+    {
+        var (original, recording) = RecordScript(script, seed);
+        recording.Commands.Should().NotBeEmpty();
+
+        var (replayed, differences) = Replay(RunRecording.Parse(recording.ToJson()));
+
+        differences.Should().BeEmpty();
+        WorldStateSerializer.Serialize(replayed.State).Should().Be(WorldStateSerializer.Serialize(original.State));
+    }
+
+    [Fact]
+    public void Diagnostics_OnlyAddEvents_TheyNeverChangeTheRun()
+    {
+        var (_, recording) = RecordScript("scripts/chaotic.json", 7);
+        var events = new List<IWorldEvent>();
+        var bus = new EventBus();
+        bus.Subscribe(events.Add);
+        var world = ReplayRunner.CreateWorld(Config, recording, bus);
+        world.Diagnostics = true;
+        var replay = new ReplayRunner(world, recording);
+        while (!replay.Finished) { replay.BeforeTick(); world.Tick(); }
+
+        replay.Verify().Should().BeEmpty();
+        events.OfType<GossipSpread>().Should().NotBeEmpty("the chaotic run makes NPCs watch each other");
+        events.OfType<AnomalyNoticed>().Should().OnlyContain(n => n.Gain >= 0 && n.SuspicionAfter <= 1 && n.Repeat >= 1);
+    }
+
+    [Fact]
+    public void GossipEvents_AreOffInTheGame()
+    {
+        var (_, recording) = RecordScript("scripts/chaotic.json", 7);
+        var events = new List<IWorldEvent>();
+        var bus = new EventBus();
+        bus.Subscribe(events.Add);
+        var world = ReplayRunner.CreateWorld(Config, recording, bus);
+        var replay = new ReplayRunner(world, recording);
+        while (!replay.Finished) { replay.BeforeTick(); world.Tick(); }
+
+        events.OfType<GossipSpread>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ATamperedRecording_IsReportedAsAMismatch()
+    {
+        var (_, recording) = RecordScript("scripts/chaotic.json", 7);
+        var tampered = recording with { Commands = recording.Commands.Where(c => c.Command is not BendCommand).ToList() };
+
+        Replay(tampered).Differences.Should().Contain(d => d.StartsWith("state hash"));
+    }
+
+    [Fact]
+    public void ARecordingFromOtherData_IsRefused()
+    {
+        var (_, recording) = RecordScript("scripts/human.json", 1);
+
+        var act = () => ReplayRunner.CreateWorld(Config, recording with { DataVersion = "000000000000" });
+
+        act.Should().Throw<InvalidDataException>().WithMessage("*data version*");
+    }
+
+    [Fact]
+    public void DataVersion_IgnoresLineEndings_ButNotContent()
+    {
+        var lf = GameDataLoader.DataVersionOf("{\n}", "a", "b", "c");
+
+        GameDataLoader.DataVersionOf("{\r\n}", "a", "b", "c").Should().Be(lf);
+        GameDataLoader.DataVersionOf("{\n }", "a", "b", "c").Should().NotBe(lf);
+        Config.DataVersion.Should().MatchRegex("^[0-9a-f]{12}$");
+    }
+}

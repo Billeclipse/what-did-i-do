@@ -55,6 +55,9 @@ public sealed class WorldContext
     public IReadOnlyList<ICommand> Commands { get; internal set; } = Array.Empty<ICommand>();
     public TickFrame Frame { get; } = new();
 
+    /// <summary>Whether systems publish diagnostic events (see <c>World.Diagnostics</c>).</summary>
+    public bool Diagnostics { get; set; }
+
     /// <summary>Number of ticks per continuous-behaviour sample.</summary>
     public int SampleTicks => Math.Max(1, (int)MathF.Round(Balance.Actions.SampleSeconds / Dt));
 

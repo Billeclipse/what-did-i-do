@@ -292,6 +292,32 @@ Still open (not part of this change): a hostile chef can stall forever beside th
 the player into the corner tile (18,1) — out of attack range, his direct step blocked by the cabinet, so no collapse and no
 calming; auto-walk can't leave (by hand you can). Proposed as its own task.
 
+## Playtest 2, step 1: recording real play (2026-11-07)
+*Playtest 2: a real run (39 s, 17 strange acts, 9 noticed, the cabinet bent in front of 3 people) never turned anyone
+hostile, over several runs — the re-tune fits `human.json`, not real players. First step: capture real play exactly.*
+- **Recording (Core, `Wdid.Core.Recording`):** `CommandRecorder` (attached as `World.Recorder`, fed by `World.Enqueue`),
+  `RunRecording` (format 1: seed, data version, recorded-at, `[{tick, command}]`, summary), `RunSummary` (final tick,
+  SHA-256 of the serialized `WorldState`, step, counters), `ReplayRunner` (feeds commands back at their ticks, `Verify()`).
+  `ICommand` is polymorphic JSON (`type`: move, run, moveTo, interact, take, jump, bend, hide, miniGame).
+  `GameConfig.DataVersion` = hash of the four data files (line endings normalised).
+- **Godot:** `GameRoot` attaches a recorder to every run (scripted ones too, so the soak test covers it) and writes
+  `user://recordings/run-<date>_<time>.json` at mission end, on restart/quit (`_ExitTree`) and on **F9** (toast). Writing
+  allocates, but only on those occasions; the soak test still measures **0 bytes per frame**.
+- **SimRunner:** `--replay <file>` reproduces the run and checks it against the recorded summary (exit 1 on mismatch, 2 on
+  other data); `--timeline` (with `--replay` or `--script`) prints per NPC every perceived act — who, what, weight,
+  distance, perception strength, repeat bonus, gain, before → after — the decay and gossip between acts, peak vs the
+  hostile threshold and state changes, then one row per act with its witnesses. Diagnostics only: `AnomalyNoticed` now
+  carries gain, distance, repeat and resulting suspicion; `GossipSpread` events are published only when
+  `World.Diagnostics` is on (SimRunner `--timeline`), never in the game.
+- Tests: `RecordingTests` (every command type through the format; chaotic/fail-minigame/human recorded and replayed to the
+  byte-identical state; diagnostics never change a run; gossip events off by default; a tampered recording is a mismatch;
+  other data is refused; data version ignores line endings). The Godot smoke test now also replays the scene's own
+  recording in a fresh world and requires an identical end state. Verified by hand: SimRunner replay of a recording → match
+  (exit 0), with the jumps removed → mismatch listing step, counters and hash (exit 1), other data version → refused (exit 2).
+- No balance, norm or mission values changed; every script still exits 0 on seeds 1–5, 7.
+
+**Next:** waiting for 3–4 real recordings, then diagnosis only (gains, decay, peaks, witnesses, gossip vs `human.json`).
+
 **Not done from playtest 1:** item 3 (three dream layers) and item 4 (noir look, closer camera) — stopped on request; no video recorded.
 
 ## Chase stall in the kitchen corner (2026-11-05)

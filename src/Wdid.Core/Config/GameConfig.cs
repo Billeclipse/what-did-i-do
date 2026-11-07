@@ -10,4 +10,10 @@ public sealed record GameConfig
     public required NormsConfig Norms { get; init; }
     public required MissionConfig Mission { get; init; }
     public required LevelConfig Level { get; init; }
+
+    /// <summary>
+    /// Short hash of the four data files the config was loaded from (line endings normalised), or empty for configs built
+    /// in code. Recordings store it so a replay can refuse data that would not reproduce the run.
+    /// </summary>
+    public string DataVersion { get; init; } = "";
 }

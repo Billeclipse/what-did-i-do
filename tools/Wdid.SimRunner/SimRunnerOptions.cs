@@ -1,14 +1,19 @@
 namespace Wdid.SimRunner;
 
 /// <summary>Parsed command-line options of the SimRunner.</summary>
-internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float EverySeconds, string? DataDirectory, bool Quiet)
+internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float EverySeconds, string? DataDirectory, bool Quiet,
+    string? ReplayPath = null, bool Timeline = false)
 {
+    public const string Usage =
+        "Usage: Wdid.SimRunner [--seed N] (--script path.json | --replay recording.json) [--timeline] [--every seconds] [--data folder] [--quiet]";
+
     public static SimRunnerOptions Parse(string[] args)
     {
         ulong seed = 7;
-        string? script = null, data = null;
+        string? script = null, data = null, replay = null;
         var every = 1f;
         var quiet = false;
+        var timeline = false;
         for (var i = 0; i < args.Length; i++)
         {
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"Missing value after {args[i]}.");
@@ -16,6 +21,8 @@ internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float Ev
             {
                 case "--seed": seed = ulong.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--script": script = Next(); break;
+                case "--replay": replay = Next(); break;
+                case "--timeline": timeline = true; break;
                 case "--every": every = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--data": data = Next(); break;
                 case "--quiet": quiet = true; break;
@@ -23,6 +30,7 @@ internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float Ev
             }
         }
 
-        return new SimRunnerOptions(seed, script, every, data, quiet);
+        if (script is not null && replay is not null) throw new ArgumentException("Use either --script or --replay, not both.");
+        return new SimRunnerOptions(seed, script, every, data, quiet, replay, timeline);
     }
 }

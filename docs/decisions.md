@@ -311,3 +311,16 @@ Format: date — decision. *Reason.* Alternatives considered.
   chokepoint. *The player cornered at (18,1) had exactly one exit tile, held by the stalled chef, so `moveTo` never arrived
   even though walking by hand slid past him.* Alt: always allow hostile tiles (auto-walk would run into chasers it could avoid).
 - No balance, norm or mission data changed.
+
+## 2026-11-07 — Recording real play
+- **Record commands, not state.** The simulation is deterministic, so seed + data version + `[tick, command]` reproduce a run
+  exactly and stay tiny (a 30 s run is ~15 commands with click-to-move, a few hundred with WASD). The recorder hangs off
+  `World.Enqueue`, so the game, scripts and tests all record the same way and a scripted run proves replay exactness.
+- **The summary carries a state hash** (SHA-256 of the serialized `WorldState`) plus readable counters: the hash makes the
+  check exact, the counters make a mismatch explainable. A recording made with other data files is refused rather than
+  replayed into a different run.
+- **Saved at mission end deferred** (`CallDeferred`), because `MissionCompleted` is published mid-tick and the summary must
+  describe the state after the tick. Also saved in `_ExitTree` (restart, quit) and on F9; one file per run, overwritten.
+- **Diagnostics are opt-in** (`World.Diagnostics`): gossip happens every tick, and publishing it in the game would allocate
+  for nothing. Per-act gain lives on the existing `AnomalyNoticed` event (no extra event). Decay is not published at all —
+  the timeline derives it from sampled suspicion between acts.

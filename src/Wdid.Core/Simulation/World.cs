@@ -83,8 +83,25 @@ public sealed class World
         new MissionSystem(),
     };
 
+    /// <summary>Records every command (with its tick) when set; attach before the first tick to capture a whole run.</summary>
+    public Recording.CommandRecorder? Recorder { get; set; }
+
+    /// <summary>
+    /// Publishes extra diagnostic events (e.g. <see cref="Events.GossipSpread"/>) for tuning tools. Off in the game, where
+    /// they would only allocate.
+    /// </summary>
+    public bool Diagnostics
+    {
+        get => Context.Diagnostics;
+        set => Context.Diagnostics = value;
+    }
+
     /// <summary>Queues a command for the next tick.</summary>
-    public void Enqueue(ICommand command) => _pending.Add(command);
+    public void Enqueue(ICommand command)
+    {
+        Recorder?.Record(State.Tick, command);
+        _pending.Add(command);
+    }
 
     /// <summary>Advances the simulation by exactly one fixed step.</summary>
     public void Tick()

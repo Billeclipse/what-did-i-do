@@ -36,14 +36,27 @@ and is also replayed by `dotnet test`.
 **Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot
 smoke/soak tests fail), and so does hitting the script's `maxSeconds` before the last step. Mark a wait `"optional": true`
 only when it may legitimately not happen on some seeds; it is then logged as `skipped` instead.
-Options: `--seed N`, `--script file.json`, `--every seconds` (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
+Options: `--seed N`, `--script file.json`, `--replay recording.json`, `--timeline` (per-NPC suspicion account),
+`--every seconds` (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
+
+## Recording real play
+Every run in the game is recorded — seed, data version and every command with its tick — and saved to
+`user://recordings/run-<date>_<time>.json` when the mission ends, on restart or quit, and whenever you press **F9**.
+On Windows `user://` is under `%APPDATA%\Godot\app_userdata\` (the game prints the exact path in its output every time it
+saves). Replay one exactly, with the suspicion account:
+```bash
+dotnet run --project tools/Wdid.SimRunner -- --replay "path/to/run-2026-11-07_14-03-22.json" --timeline
+```
+The replay must end in the recorded state (same tick, state hash and counters) or SimRunner exits with 1; a recording
+made with different data files is refused (exit 2). `--timeline` also works with `--script`, e.g. to compare with
+`scripts/human.json`.
 
 ## Play
 Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.
 
 Controls: **WASD** move · **Shift** run · **Space** jump · **E** interact/take · **Q** bend · **H** hide / leave hiding spot.
 Mini-games (while hidden): **Space** (Breathe: hold & release in the ring; Kick: press in the zone), **1–4** or arrows (Totem).
-After the mission: **R** to play again.
+After the mission: **R** to play again. **F9** saves the run's recording at any time.
 
 How it plays: what counts as "strange" depends on the mission step and the zone (running is strange in the café, normal when
 catching the train). Projections only react to what they see (vision cones) or hear (loud acts through walls). They go

@@ -11,8 +11,10 @@ namespace Wdid.SimRunner;
 /// <summary>
 /// Plays a command script — or replays a recording of real play (<c>--replay</c>) — headless and prints a timeline (tick,
 /// anomalies, tension, NPCs per state) so balance changes can be judged from numbers instead of play sessions;
-/// <c>--timeline</c> adds the per-NPC suspicion account. Exits with 1 when a required script wait timed out or a replay did
-/// not reproduce its recording, and with 2 on bad arguments or a recording made with other data.
+/// <c>--timeline</c> adds the per-NPC suspicion account; <c>--replay-loose</c> replays a recording under the current (or
+/// <c>--data</c>) data without the end-state check, to try balance changes on real play. Exits with 1 when a required script
+/// wait timed out or an exact replay did not reproduce its recording, and with 2 on bad arguments or (exact replay) a
+/// recording made with other data.
 /// </summary>
 internal static class SimRunnerApp
 {
@@ -35,17 +37,25 @@ internal static class SimRunnerApp
         World world;
         ScriptRunner? runner = null;
         ReplayRunner? replay = null;
+        RunRecording? recording = null;
+        ReplayDivergence? divergence = null;
         if (options.ReplayPath is { } replayPath)
         {
-            var recording = RunRecording.Load(replayPath);
+            recording = RunRecording.Load(replayPath);
             try
             {
-                world = ReplayRunner.CreateWorld(config, recording, bus);
+                world = options.Loose ? ReplayRunner.CreateLooseWorld(config, recording, bus) : ReplayRunner.CreateWorld(config, recording, bus);
             }
             catch (InvalidDataException e)
             {
                 output.WriteLine(e.Message);
                 return 2;
+            }
+
+            if (options.Loose)
+            {
+                var builtIn = GameDataLoader.LoadDefault();
+                if (builtIn.DataVersion == recording.DataVersion) divergence = new ReplayDivergence(builtIn, recording);
             }
 
             replay = new ReplayRunner(world, recording);
@@ -63,6 +73,7 @@ internal static class SimRunnerApp
         }
 
         var timeline = options.Timeline ? new SuspicionTimeline(world) : null;
+        var loose = options.Loose ? new LooseReplayReport(world, divergence) : null;
         world.Diagnostics = options.Timeline;
         var anomaliesSinceLine = 0;
         var noticedSinceLine = 0;
@@ -90,6 +101,8 @@ internal static class SimRunnerApp
             runner?.BeforeTick();
             replay?.BeforeTick();
             world.Tick();
+            divergence?.AfterTick(world);
+            loose?.AfterTick();
             timeline?.AfterTick();
             if (!options.Quiet) foreach (var l in eventLines) output.WriteLine(l);
             eventLines.Clear();
@@ -104,6 +117,12 @@ internal static class SimRunnerApp
         if (runner is not null) foreach (var m in runner.Messages) output.WriteLine($"  script: {m}");
         SummaryPrinter.Print(world, firstHostile, output);
         timeline?.Print(output);
+        if (loose is not null)
+        {
+            loose.Print(output, recording!);
+            return 0;
+        }
+
         if (replay is not null) return ReportReplay(replay, world, output);
         if (!runner!.Failed) return 0;
 

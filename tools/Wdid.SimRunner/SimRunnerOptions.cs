@@ -2,10 +2,10 @@ namespace Wdid.SimRunner;
 
 /// <summary>Parsed command-line options of the SimRunner.</summary>
 internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float EverySeconds, string? DataDirectory, bool Quiet,
-    string? ReplayPath = null, bool Timeline = false)
+    string? ReplayPath = null, bool Timeline = false, bool Loose = false)
 {
     public const string Usage =
-        "Usage: Wdid.SimRunner [--seed N] (--script path.json | --replay recording.json) [--timeline] [--every seconds] [--data folder] [--quiet]";
+        "Usage: Wdid.SimRunner [--seed N] (--script path.json | --replay recording.json | --replay-loose recording.json) [--timeline] [--every seconds] [--data folder] [--quiet]";
 
     public static SimRunnerOptions Parse(string[] args)
     {
@@ -14,6 +14,7 @@ internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float Ev
         var every = 1f;
         var quiet = false;
         var timeline = false;
+        var loose = false;
         for (var i = 0; i < args.Length; i++)
         {
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"Missing value after {args[i]}.");
@@ -22,6 +23,7 @@ internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float Ev
                 case "--seed": seed = ulong.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--script": script = Next(); break;
                 case "--replay": replay = Next(); break;
+                case "--replay-loose": replay = Next(); loose = true; break;
                 case "--timeline": timeline = true; break;
                 case "--every": every = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--data": data = Next(); break;
@@ -30,7 +32,7 @@ internal sealed record SimRunnerOptions(ulong Seed, string? ScriptPath, float Ev
             }
         }
 
-        if (script is not null && replay is not null) throw new ArgumentException("Use either --script or --replay, not both.");
-        return new SimRunnerOptions(seed, script, every, data, quiet, replay, timeline);
+        if (script is not null && replay is not null) throw new ArgumentException("Use either --script or a replay, not both.");
+        return new SimRunnerOptions(seed, script, every, data, quiet, replay, timeline, loose);
     }
 }

@@ -51,6 +51,14 @@ The replay must end in the recorded state (same tick, state hash and counters) o
 made with different data files is refused (exit 2). `--timeline` also works with `--script`, e.g. to compare with
 `scripts/human.json`.
 
+To try a balance change on real play, replay the inputs under other data without the end-state check:
+```bash
+dotnet run --project tools/Wdid.SimRunner -- --replay-loose playtests/2026-11-14/normal.json --data path/to/tuned-data --quiet
+```
+It reports hostile episodes, collapses and peak suspicion up to the tick where the run *diverges* — where the player's
+position, hiding, step or inventory first differs from the run replayed under the recorded data — and for the whole run
+(flagged unreliable after that tick), ending with one `LOOSE …` summary line.
+
 ## Play
 Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.
 

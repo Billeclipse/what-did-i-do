@@ -124,6 +124,41 @@ public sealed class RecordingTests
         act.Should().Throw<InvalidDataException>().WithMessage("*data version*");
     }
 
+    private static (World World, ReplayDivergence Divergence) LooseReplay(RunRecording recording, GameConfig config)
+    {
+        var world = ReplayRunner.CreateLooseWorld(config, recording);
+        var replay = new ReplayRunner(world, recording);
+        var divergence = new ReplayDivergence(Config, recording);
+        while (!replay.Finished && !world.State.Mission.Completed) { replay.BeforeTick(); world.Tick(); divergence.AfterTick(world); }
+        return (world, divergence);
+    }
+
+    [Fact]
+    public void LooseReplay_UnderTheSameData_NeverDiverges()
+    {
+        var (_, recording) = RecordScript("scripts/human.json", 1);
+
+        var (world, divergence) = LooseReplay(recording, Config);
+
+        divergence.Diverged.Should().BeFalse(divergence.Reason);
+        divergence.ReferenceDifferences.Should().BeEmpty("today's code reproduces a recording made with it");
+        RunSummary.Of(world).Should().Be(recording.Summary);
+    }
+
+    [Fact]
+    public void LooseReplay_UnderOtherData_ReportsWhereThePlayersSituationFirstDiffers()
+    {
+        var (_, recording) = RecordScript("scripts/human.json", 1);
+        var faster = Config with { Balance = Config.Balance with { Player = Config.Balance.Player with { WalkSpeed = 3.5f } } };
+
+        var (world, divergence) = LooseReplay(recording, faster);
+
+        world.Config.DataVersion.Should().Be(Config.DataVersion, "built in code from the same files");
+        divergence.Diverged.Should().BeTrue();
+        divergence.DivergedAtTick.Should().Be(1, "the very first step moves the player further");
+        divergence.Reason.Should().Contain("player position");
+    }
+
     [Fact]
     public void DataVersion_IgnoresLineEndings_ButNotContent()
     {

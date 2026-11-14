@@ -1,0 +1,1326 @@
+{
+  "format": 1,
+  "seed": 1495539,
+  "dataVersion": "f2165763f783",
+  "recordedAt": "2026-11-14T16:21:32",
+  "commands": [
+    {
+      "tick": 63,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 1.5707964
+        }
+      }
+    },
+    {
+      "tick": 65,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "tick": 70,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 92,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 111,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 112,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "tick": 114,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 1.5707964
+        }
+      }
+    },
+    {
+      "tick": 125,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 128,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 137,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 435,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 454,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 462,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 491,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 495,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 497,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 685,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 1.5707964
+        }
+      }
+    },
+    {
+      "tick": 693,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "tick": 695,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 724,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 725,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 727,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 731,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 740,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 749,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 753,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 764,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 781,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 785,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 812,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 815,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 816,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 819,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 953,
+      "command": {
+        "type": "interact"
+      }
+    },
+    {
+      "tick": 978,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 984,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 990,
+      "command": {
+        "type": "interact"
+      }
+    },
+    {
+      "tick": 1013,
+      "command": {
+        "type": "interact"
+      }
+    },
+    {
+      "tick": 1020,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 1025,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1029,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1048,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1057,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1060,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1070,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1079,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1081,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1087,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 2.3561945
+        }
+      }
+    },
+    {
+      "tick": 1088,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 1090,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1091,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1096,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1099,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1108,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1119,
+      "command": {
+        "type": "interact"
+      }
+    },
+    {
+      "tick": 1135,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 1139,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 1141,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1151,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 1154,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1162,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1171,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1177,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1190,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1193,
+      "command": {
+        "type": "interact"
+      }
+    },
+    {
+      "tick": 1194,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1232,
+      "command": {
+        "type": "bend"
+      }
+    },
+    {
+      "tick": 1240,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1244,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1245,
+      "command": {
+        "type": "interact"
+      }
+    },
+    {
+      "tick": 1251,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1261,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1270,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1272,
+      "command": {
+        "type": "run",
+        "running": true
+      }
+    },
+    {
+      "tick": 1306,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1306,
+      "command": {
+        "type": "run",
+        "running": false
+      }
+    },
+    {
+      "tick": 1307,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1313,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1320,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1330,
+      "command": {
+        "type": "run",
+        "running": true
+      }
+    },
+    {
+      "tick": 1348,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1358,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1364,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1379,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1392,
+      "command": {
+        "type": "run",
+        "running": false
+      }
+    },
+    {
+      "tick": 1394,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1401,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1407,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -0.7853982
+        }
+      }
+    },
+    {
+      "tick": 1435,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1445,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 1454,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 1467,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 1473,
+      "command": {
+        "type": "run",
+        "running": true
+      }
+    },
+    {
+      "tick": 1477,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 1497,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 1503,
+      "command": {
+        "type": "run",
+        "running": false
+      }
+    },
+    {
+      "tick": 1504,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": 3.1415927
+        }
+      }
+    },
+    {
+      "tick": 1517,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": -1,
+          "y": -1,
+          "length": 1.4142135,
+          "lengthSquared": 2,
+          "isZero": false,
+          "angle": -2.3561945
+        }
+      }
+    },
+    {
+      "tick": 1518,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": -1,
+          "length": 1,
+          "lengthSquared": 1,
+          "isZero": false,
+          "angle": -1.5707964
+        }
+      }
+    },
+    {
+      "tick": 1521,
+      "command": {
+        "type": "move",
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "length": 0,
+          "lengthSquared": 0,
+          "isZero": true,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "tick": 1533,
+      "command": {
+        "type": "interact"
+      }
+    }
+  ],
+  "summary": {
+    "finalTick": 1534,
+    "stateHash": "9b35aa9d4242828e",
+    "stepId": "(complete)",
+    "missionCompleted": true,
+    "anomalies": 21,
+    "noticedAnomalies": 9,
+    "hostileEpisodes": 0,
+    "collapses": 0
+  }
+}

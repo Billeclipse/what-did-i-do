@@ -333,7 +333,7 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Screenshots are not committed** (`playtests/*-screenshots/` ignored): the repo rule is no binaries; the tool
   regenerates them in a minute.
 
-## 2026-11-17 — S2 polish (from play)
+## 2026-11-16 — S2 polish (from play)
 - **The edge glow is reserved for trouble** (Uneasy or worse watching, or 1 s after a noticed act). *Played, it was on
   almost permanently in the café and stopped meaning anything; the ring already says "seen".* This reverses "both
   indicators for watched" below for friendly watchers only.

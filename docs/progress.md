@@ -406,7 +406,7 @@ only a rude player (164 acts) or one pestering a single NPC (133) did. Diagnosis
   an act only heard through a wall pulses too, without a visible witness cone. The soak test measures paused frames, so
   it covers the views' steady drawing but only catches a pulse when one happens to be running. The toasts are unchanged.
 
-### S2 polish — after playing it (2026-11-17)
+### S2 polish — after playing it (2026-11-16)
 - **Screen-edge glow only when it means something:** while a watcher is Uneasy or worse, and for 1 s after a noticed act
   (`WatchedVignette.FlashSeconds`; the rings in the world still last 0.6 s). Friendly watchers show only the ring around the
   player, which is unchanged. This answers the open point above: in the café the glow never went out.

@@ -4,7 +4,7 @@ A dream-like town where the townspeople (**Projections**) turn hostile when you 
 Hide, calm yourself down with short mini-games, and finish the mission. See `docs/plan.md` for the full design.
 
 ## Status
-Prototype milestones M1–M7 and S1 (suspicion tuned on recorded real play) are done (see `docs/progress.md`); design
+Prototype milestones M1–M7, S1 (suspicion tuned on recorded real play) and S2 (noticing you can read on screen) are done (see `docs/progress.md`); design
 decisions are in `docs/decisions.md`.
 
 ## Layout
@@ -80,7 +80,17 @@ its witness straight to suspicious, and the witness alerts the people around it.
 green → yellow (uneasy) → orange (suspicious, follow you) → red (hostile, push you) → purple (searching). Break line of sight,
 hide (H) and win calm-down mini-games to make the town friendly again. Failing a mini-game costs only time.
 
+Reading the room without the toasts: a ring around you and a glow along the screen edge mean someone sees you (pale blue while
+they are all friendly, otherwise the colour of the worst watcher; stronger with more eyes). Every Projection carries its
+suspicion as a small arc above its head — the white notch is where it turns hostile — with **?** when suspicious and **!** when
+hostile. When a strange act is noticed, a ring bursts from you and from each witness: yellow = one saw it, orange = two or
+three, red = a crowd; a white ring means a witness was shocked, and white lines run to everyone it alarms. Pursuers that lost
+you show a crossed ring where they last knew you were.
+
 Visual check without the editor (needs a display, e.g. Xvfb):
 ```bash
 xvfb-run -a godot --path godot --rendering-driver opengl3 res://Tests/Screenshots.tscn -- --out /tmp/wdid-shots
 ```
+On Windows run the Godot console executable the same way (no Xvfb). Add `--script scripts/human.json --speed 2` for the
+`s2_*` shots (watched, noticed, shock, alarm, suspicious, hostile, searching): the notice pulse lasts 0.6 s, so it needs a
+watchable speed.

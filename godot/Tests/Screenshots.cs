@@ -62,6 +62,17 @@ public partial class Screenshots : Node
         if (world.State.Npcs.Count(n => n.Mood == NpcMood.Hostile) >= 1 && !world.State.Player.Hidden) Shot("02b_hostile");
         if (_root.Overlay.Showing && world.TimeSeconds > 13) Shot("03_minigame");
         if (world.State.Mission.StepIndex == 3 && world.State.Player.Position.Y < 8) Shot("04_station");
+        // S2 — noticing made readable. Pulses last 0.6 s, so use --speed 1..3 to catch them early.
+        var notice = _root.Notice;
+        var sincePulse = notice.PulseTick < 0 ? long.MaxValue : world.State.Tick - notice.PulseTick;
+        if (notice.Watchers > 0 && world.TimeSeconds > 2 && world.State.Npcs.All(n => n.Mood == NpcMood.Friendly)) Shot("s2_watched");
+        if (sincePulse <= 5 && !notice.PulseShocked) Shot("s2_noticed", 2);
+        if (sincePulse <= 5 && notice.PulseWitnesses >= 4) Shot("s2_noticed_by_many", 2);
+        if (sincePulse <= 5 && notice.PulseShocked) Shot("s2_shock", 2);
+        if (notice.AlarmTick >= 0 && world.State.Tick - notice.AlarmTick <= 5) Shot("s2_alarm", 2);
+        if (world.State.Npcs.Any(n => n.Mood == NpcMood.Suspicious)) Shot("s2_suspicious");
+        if (world.State.Npcs.Any(n => n.Mood == NpcMood.Hostile) && !world.State.Player.Hidden) Shot("s2_hostile");
+        if (world.State.Npcs.Any(n => n.Mood == NpcMood.Searching && AwarenessView.IsLookingFor(n, out var spot) && Wdid.Core.Geometry.Vec2.Distance(n.Position, spot) > 3f)) Shot("s2_searching");
         if (world.State.Mission.Completed && ++_framesAfterEnd > 8)
         {
             Shot("05_summary");
@@ -70,11 +81,11 @@ public partial class Screenshots : Node
     }
 
     /// <summary>Captures a few frames after the moment is first seen (the viewport image lags one frame behind).</summary>
-    private void Shot(string name)
+    private void Shot(string name, int afterFrames = 4)
     {
         if (_taken.Contains(name)) return;
         _pending[name] = _pending.GetValueOrDefault(name) + 1;
-        if (_pending[name] < 4) return;
+        if (_pending[name] < afterFrames) return;
         _taken.Add(name);
         var image = GetViewport().GetTexture().GetImage();
         var path = $"{_out}/{name}.png";

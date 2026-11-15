@@ -312,6 +312,27 @@ Format: date — decision. *Reason.* Alternatives considered.
   even though walking by hand slid past him.* Alt: always allow hostile tiles (auto-walk would run into chasers it could avoid).
 - No balance, norm or mission data changed.
 
+## 2026-11-16 — S2: noticing made readable
+- **One Core readout (`NoticeReadout`), no new state.** Watchers come from `NpcState.SeesPlayer`; the pulse, shocks and
+  alarms from `World.LastTickEvents`. *"Drawn from Core state only" with the playtest recordings still replaying: a field
+  in `WorldState` would change the state hash of every recording, a data key the data version.* Alt: derive the pulse from
+  `NpcState.LastNoticedTick` alone (first version; it cannot see S1's alarms, which touch no such field); let the views
+  subscribe to the bus and keep their own timers (every view would re-derive "same act?" differently).
+- **A pulse per act, not per sample.** Running in front of people is noticed every sample; a flash four times a second is
+  noise. It repeats only when more Projections see it or it first shocks someone — the two things that change what the
+  player should do.
+- **Both indicators for "watched":** ring on the player *and* screen edge. *The ring is where the eyes are while moving; the
+  edge is visible while reading the HUD or looking ahead.* Friendly watchers use a pale blue that no mood uses, so "seen"
+  and "seen by someone upset" stay different at a glance.
+- **Marks follow the brief:** "?" Suspicious, "!" Hostile; Uneasy and Searching lose their marks (arc + colour, and the
+  last-known marker, carry them). Hostile NPCs that lost sight show the marker too — they are searchers in all but name
+  for the 1.5 s before the state changes.
+- **The marker is hidden once the pursuer stands on the spot** (within 1 tile): there it says nothing and covers the NPC.
+- **Presentation numbers (pulse 0.6 s, radii, opacities, witness colour steps 1 / 2–3 / 4+) are constants in the views,**
+  not JSON. *They change nothing in the simulation, and a data key would change the data version the recordings carry.*
+- **Screenshots are not committed** (`playtests/*-screenshots/` ignored): the repo rule is no binaries; the tool
+  regenerates them in a minute.
+
 ## 2026-11-15 — S1: witness shock + alarm, fare counted once (playtest 2)
 **Diagnosis** (`SimRunner --replay <run> --timeline` on `playtests/2026-11-14`, old balance; done on branch
 `prototype/suspicion-fixes`, whose `docs/playtest-2-diagnosis.md` has the full tables):

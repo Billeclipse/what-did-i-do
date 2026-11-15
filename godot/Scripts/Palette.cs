@@ -48,6 +48,20 @@ public static class Palette
         _ => Colors.White,
     };
 
+    /// <summary>A shocked witness and the alarm it raises (the one colour no mood uses).</summary>
+    public static readonly Color Alarm = new(1f, 1f, 1f);
+
+    /// <summary>Colour of "someone is watching": the watcher's mood, or a calm pale blue while they are all friendly.</summary>
+    public static Color Watch(NpcMood worst) => worst == NpcMood.Friendly ? new Color(0.75f, 0.85f, 1f) : Mood(worst);
+
+    /// <summary>Colour of a noticed act by how many saw it: one = yellow, two or three = orange, a crowd = red.</summary>
+    public static Color Witnesses(int count) => count switch
+    {
+        <= 1 => new Color(1f, 0.9f, 0.3f),
+        <= 3 => new Color(1f, 0.55f, 0.15f),
+        _ => new Color(1f, 0.2f, 0.2f),
+    };
+
     /// <summary>Converts a Core world position (tiles) to pixels.</summary>
     public static Vector2 ToPixels(Wdid.Core.Geometry.Vec2 p) => new(p.X * Tile, p.Y * Tile);
 }

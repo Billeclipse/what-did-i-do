@@ -23,6 +23,8 @@ public partial class SmokeTest : Node
     private int _frames;
     private bool _sawOverlay;
     private bool _calmedAfterHiding;
+    private bool _sawWatched;
+    private bool _sawPulse;
     private bool _done;
 
     public override void _Ready()
@@ -48,6 +50,8 @@ public partial class SmokeTest : Node
             _runner.BeforeTick();
             _root.Step();
             _sawOverlay |= _root.Overlay.Showing;
+            _sawWatched |= _root.Notice.Watchers > 0;
+            _sawPulse |= _root.Notice.PulseTick >= 0 && _root.Notice.PulseWitnesses > 0;
             if (_events.OfType<MiniGameSucceeded>().Any() && world.State.Npcs.All(n => n.Mood == NpcMood.Friendly))
                 _calmedAfterHiding = true;
         }
@@ -89,6 +93,8 @@ public partial class SmokeTest : Node
             ("all projections calmed back to Friendly", _calmedAfterHiding),
             ("completed the mission", _events.OfType<MissionCompleted>().Any()),
             ("end-of-level summary is showing", _root.SummaryView.Showing && _root.SummaryView.Summary is { Anomalies: > 0 }),
+            ("the readout saw watchers and a noticed act", _sawWatched && _sawPulse),
+            ("awareness overlay and screen-edge indicator drew", _root.Awareness.DrawCount > 0 && _root.Vignette.PeakStrength > 0),
             ("HUD shows the mission", _root.Hud.MissionText.Contains("The Briefcase")),
             ("the scene's recording replays to the identical state", ReplayMismatches().Count == 0),
         };

@@ -10,14 +10,12 @@ namespace Wdid.Presentation;
 /// Draws Projections (coloured by state, with their vision cones) and the player (with a facing indicator).
 /// Cones are the exact visibility polygons from Core's <see cref="VisionConeBuilder"/>, built from the eye position and
 /// facing the last perception pass used — what is shaded is exactly what that NPC can see. Bodies are interpolated
-/// between ticks. All buffers are cached: drawing a frame allocates no managed memory.
+/// between ticks. All buffers are cached: drawing a frame allocates no managed memory. What the Projections think of the
+/// player (suspicion, marks, pulses) is drawn on top by <see cref="AwarenessView"/>.
 /// </summary>
 public partial class ActorsView : Node2D
 {
     private static readonly Vector2[] NoUvs = Array.Empty<Vector2>();
-    private const string MarkUneasy = "?";
-    private const string MarkSearching = "??";
-    private const string MarkAlarm = "!";
 
     private readonly Dictionary<string, Vec2> _previous = new();
     private readonly Dictionary<string, ConeCache> _cones = new();
@@ -25,7 +23,6 @@ public partial class ActorsView : Node2D
     private readonly Color[] _triangleColors = new Color[3];
     private World? _world;
     private VisionConeBuilder? _builder;
-    private Font? _font;
 
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
     public long DrawCount { get; private set; }
@@ -37,7 +34,6 @@ public partial class ActorsView : Node2D
     {
         _world = world;
         _builder = new VisionConeBuilder(world.Map, world.Context.Sight);
-        _font = ThemeDB.FallbackFont;
         foreach (var npc in world.State.Npcs) _cones[npc.Id] = new ConeCache();
         CapturePrevious();
     }
@@ -79,14 +75,6 @@ public partial class ActorsView : Node2D
         DrawArc(pos, 10, 0, Mathf.Tau, 20, new Color(0, 0, 0, 0.6f), 1.5f);
         var f = new Vector2(npc.Facing.X, npc.Facing.Y).Normalized();
         DrawLine(pos, pos + (f * 12), new Color(0, 0, 0, 0.7f), 2);
-        var mark = npc.Mood switch
-        {
-            NpcMood.Uneasy => MarkUneasy,
-            NpcMood.Searching => MarkSearching,
-            NpcMood.Suspicious or NpcMood.Hostile => MarkAlarm,
-            _ => null,
-        };
-        if (mark is not null) DrawString(_font, pos + new Vector2(-4, -14), mark, HorizontalAlignment.Left, -1, 14, color);
     }
 
     private void DrawCone(NpcState npc, float range, float halfAngle)

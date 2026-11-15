@@ -37,6 +37,11 @@ public partial class GameRoot : Node2D
     public World World { get; private set; } = null!;
     public EventBus Bus { get; } = new();
     public ActorsView Actors { get; private set; } = null!;
+
+    /// <summary>Who watches and what was just noticed; updated once per tick, read by the awareness views.</summary>
+    public NoticeReadout Notice { get; private set; } = null!;
+    public AwarenessView Awareness { get; private set; } = null!;
+    public WatchedVignette Vignette { get; private set; } = null!;
     public Hud Hud { get; private set; } = null!;
     public MiniGameOverlay Overlay { get; private set; } = null!;
     public SummaryView SummaryView { get; private set; } = null!;
@@ -68,6 +73,10 @@ public partial class GameRoot : Node2D
         Actors = new ActorsView();
         AddChild(Actors);
         Actors.Bind(World);
+        Notice = new NoticeReadout(World);
+        Awareness = new AwarenessView();
+        AddChild(Awareness);
+        Awareness.Bind(World, Actors, Notice);
         var camera = new CameraRig();
         AddChild(camera);
         camera.Bind(World, Actors);
@@ -76,6 +85,9 @@ public partial class GameRoot : Node2D
         var distortion = new DistortionLayer();
         AddChild(distortion);
         distortion.Bind(World);
+        Vignette = new WatchedVignette();
+        AddChild(Vignette);
+        Vignette.Bind(World, Actors, Notice);
         Hud = new Hud();
         AddChild(Hud);
         Hud.Bind(World);
@@ -142,6 +154,7 @@ public partial class GameRoot : Node2D
         if (World.State.Mission.Completed) return;
         Actors.CapturePrevious();
         World.Tick();
+        Notice.Update();
     }
 
     private void OnWorldEvent(IWorldEvent e)

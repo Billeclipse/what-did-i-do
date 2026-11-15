@@ -10,6 +10,7 @@
 | M6 – Godot presentation | ✅ done |
 | M7 – Balance & polish | ✅ done |
 | S1 – Suspicion that real players feel | ✅ done |
+| S2 – Noticing made readable | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -375,6 +376,35 @@ only a rude player (164 acts) or one pestering a single NPC (133) did. Diagnosis
 
 **Next:** play S1 for real (a third playtest) before touching the numbers again; S2 (making noticing readable) can show
 `AnomalyNoticed.Shocked` and `AlarmRaised`.
+
+## S2 — noticing made readable (2026-11-16)
+*Players must feel being watched without reading toasts. Built on the S1 model: shocks and alarms are shown.*
+- **Core: `NoticeReadout`** (`Wdid.Core.Simulation`), updated once per tick by `GameRoot.Step`: watchers (Projections that
+  see the player; contacts never count) and the worst mood among them from the state; the *pulse* — tick, number of
+  witnesses, shocked or not — and who alarmed whom from the tick's own events (`AnomalyNoticed`, `AlarmRaised`). Samples of
+  one continuous act share a pulse (the suspicion system's own "same act" rule); it pulses again only when more see it or
+  it shocks someone for the first time. Nothing new in `WorldState`, no data key: recordings, saves and the data version
+  are untouched.
+- **`AwarenessView`** (world space, over the actors): suspicion arc above every head (dark track, fill in the mood colour,
+  white notch at `states.hostileEnter`), **?** when Suspicious and **!** when Hostile (the old "?" for Uneasy and "??" for
+  Searching are gone — the arc says it), a throbbing ring around the player while watched (thicker with more watchers),
+  an expanding ring on the player and on each witness when an act is noticed — yellow (1), orange (2–3), red (4+) — a wider
+  white ring for a shock, white lines from a shocked witness to everyone it alarmed, and for pursuers that cannot see the
+  player (Searching, or Hostile out of sight) a line to a crossed ring at their last known player position.
+- **`WatchedVignette`** (screen edge): a glow in the watch colour while anyone sees the player (stronger with mood and
+  number), flashing in the witness colour — white for a shock — when an act is noticed.
+- **Zero per-frame allocations:** the soak test measures 0 managed bytes per frame with both views drawing (486 paused
+  frames), and `NoticeReadout.Update` is asserted to allocate nothing over whole scripted runs.
+- Tests: `NoticeReadoutTests` (8: watchers/worst mood/contacts, pulse start and witnesses, continuing samples, new act or
+  pause, shock mid-act, alarm bookkeeping, and agreement with the events on every tick of `chaotic.json` and `human.json`).
+  Smoke test: two new checks (the readout saw watchers and a noticed act; both views drew). `dotnet test`: 279 passing.
+- **Screenshots tool:** new `s2_*` shots; use `--script scripts/human.json --speed 2`. Pictures are not committed (no
+  binaries in the repo); `playtests/*-screenshots/` is ignored.
+- No balance, norm or mission value changed; every script behaves exactly as after S1.
+- **Known / open:** the indicators are untested on real players (playtest 3 should say whether the edge glow is too
+  much while merely watched by friendly people — it is on almost all the time in the café). Hearing counts as noticing:
+  an act only heard through a wall pulses too, without a visible witness cone. The soak test measures paused frames, so
+  it covers the views' steady drawing but only catches a pulse when one happens to be running. The toasts are unchanged.
 
 ## Chase stall in the kitchen corner (2026-11-05)
 Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),

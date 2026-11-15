@@ -50,6 +50,14 @@ public static class ConfigValidator
             ("friendlyBelow", s.FriendlyBelow), ("searchingExit", s.SearchingExit), ("hostileEnter", s.HostileEnter));
         if (s.HostileEnter > 1) errors.Add("balance: states.hostileEnter must be ≤ 1 (suspicion is 0..1).");
         if (s.MinStateSeconds < 0) errors.Add("balance: states.minStateSeconds must be ≥ 0.");
+        var su = b.Suspicion;
+        if (su.ShockSuspicion is < 0 or > 1) errors.Add($"balance: suspicion.shockSuspicion ({su.ShockSuspicion}) must be 0 (off) to 1.");
+        if (su.ShockSuspicion > 0 && (su.ShockMinWeight <= 0 || su.ShockMinStrength <= 0))
+            errors.Add("balance: suspicion.shockMinWeight and shockMinStrength must be > 0 when shockSuspicion is set — otherwise every glimpsed act would shock.");
+        if (su.AlertRadius < 0) errors.Add($"balance: suspicion.alertRadius ({su.AlertRadius}) must be ≥ 0 (0 = off).");
+        if (su.AlertShare is < 0 or > 1) errors.Add($"balance: suspicion.alertShare ({su.AlertShare}) must be 0 to 1.");
+        if (su.AlertRadius > 0 && su.ShockSuspicion <= 0)
+            errors.Add("balance: suspicion.alertRadius needs shockSuspicion > 0 — only a shocked witness raises the alarm.");
         var residual = b.Tension.CollapseResidualSuspicion;
         if (residual < 0 || residual >= s.HostileEnter)
             errors.Add($"balance: tension.collapseResidualSuspicion ({residual}) must be ≥ 0 and below states.hostileEnter ({s.HostileEnter}) — a collapse must end the chase.");

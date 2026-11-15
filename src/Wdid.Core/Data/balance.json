@@ -17,6 +17,9 @@
   "suspicion": {
     "gain": 0.5, "decayPerSecond": 0.025, "decayDelaySeconds": 4.0, "searchingDecayMultiplier": 0.5,
     "repeatBonusPerNotice": 0.35, "repeatBonusMax": 2.0, "warinessDecayPerSecond": 0.08,
+    // Witness shock: a heavy act (weight ≥ shockMinWeight) seen clearly (strength ≥ shockMinStrength) lifts its witness to at
+    // least shockSuspicion; the witness then alerts NPCs within alertRadius with a clear line to it (alertShare of its suspicion).
+    "shockSuspicion": 0.5, "shockMinWeight": 0.6, "shockMinStrength": 0.6, "alertRadius": 6.0, "alertShare": 0.5,
     "gossipRadius": 5.0, "gossipRatePerSecond": 0.08, "gossipCeiling": 0.8, "gossipMinSuspicion": 0.3, "suspiciousGossipBoost": 2.0
   },
   "states": {

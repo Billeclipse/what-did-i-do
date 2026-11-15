@@ -83,6 +83,32 @@ public sealed class MandatoryMechanicTests
     }
 
     [Fact]
+    public void OnePassageThroughTheGates_IsOneFareDodge_EvenAcrossTwoGateTiles()
+    {
+        // Playtest 2: the careful run slipped through diagonally, touched both gate tiles and was judged twice for one dodge.
+        var (world, _) = GateWithInspector();
+        int Dodges() => world.State.Log.Query(new() { ActionType = ActionTypes.DodgeFare }).Count();
+        void Walk(float dx, float dy, int ticks)
+        {
+            world.Enqueue(new MoveCommand(new Vec2(dx, dy)));
+            world.Run(ticks);
+        }
+
+        Walk(0, -1, 8); // into the left gate
+        GridPos.FromWorld(world.State.Player.Position).Should().Be(new GridPos(2, 2));
+        Dodges().Should().Be(1);
+
+        Walk(1, 0, 6); // sideways into the gate next to it: still the same passage
+        GridPos.FromWorld(world.State.Player.Position).Should().Be(new GridPos(3, 2));
+        Dodges().Should().Be(1);
+
+        Walk(0, -1, 6); // out on the far side…
+        GridPos.FromWorld(world.State.Player.Position).Y.Should().Be(1);
+        Walk(0, 1, 6); // …and back in: a second passage
+        Dodges().Should().Be(2);
+    }
+
+    [Fact]
     public void AfterTheTicketCheck_PassingTheGateIsNormal()
     {
         var (world, events) = GateWithInspector();

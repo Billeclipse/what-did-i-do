@@ -312,6 +312,63 @@ Format: date — decision. *Reason.* Alternatives considered.
   even though walking by hand slid past him.* Alt: always allow hostile tiles (auto-walk would run into chasers it could avoid).
 - No balance, norm or mission data changed.
 
+## 2026-11-15 — S1: witness shock + alarm, fare counted once (playtest 2)
+**Diagnosis** (`SimRunner --replay <run> --timeline` on `playtests/2026-11-14`, old balance; done on branch
+`prototype/suspicion-fixes`, whose `docs/playtest-2-diagnosis.md` has the full tables):
+
+| Run | Acts (merged) | NPCs that saw ≥ 3 acts | Peak suspicion | Hostile episodes |
+| --- | --- | --- | --- | --- |
+| normal | 11 | 1 | 0.45 | 0 |
+| careful | 13 | 0 | 0.62 (0.26 without the gate bug) | 0 |
+| one-person | 55 | 6 | 1.00 | 1 |
+| rude | 105 | 13 | 1.00 (8 NPCs) | 4 |
+
+- **One act could not do much:** gain = 0.5 × weight × perception strength × alertness × repeat bonus, so a clearly seen
+  act of weight 1.0 adds ~0.3–0.45 to an alert NPC, and hostile (0.75) needed 3+ acts seen by the *same* NPC.
+- **Normal play spreads its acts out** (café → kitchen → alley → gate → train), each seen by 1–3 different NPCs; only one
+  NPC saw three. The heaviest act (the bent cabinet) was only heard through walls.
+- **Decay and gossip were not the cause:** decay between acts totals 0.04 in the normal run, gossip 0.15.
+- **`human.json` is not normal play:** its one hostile NPC, the chef, sees 5 acts within 2 s from under 2.5 tiles.
+- **Bug:** `dodge_fare` was recorded per gate *tile* entered; the gate is 2 wide.
+
+**Decisions**
+- **Witness shock (chosen by the user, with the alarm):** a heavy act (weight ≥ 0.6) clearly seen (strength ≥ 0.6) lifts
+  its witness to at least 0.5. *It attacks the actual cause — one act had no weight of its own — and leaves light acts
+  and everything merely heard as they were.* A floor, not an extra gain: it never stacks to hostile by itself, so one
+  blatant act makes people follow you and the *next* thing they see decides. Range that works for these runs:
+  `shockSuspicion` 0.50–0.55 with `shockMinStrength` ≤ 0.6 (at 0.7 the normal run's key sighting, strength 0.69, is missed;
+  at 0.45 normal stays at 0.73).
+- **Alarm:** a shocked witness alerts NPCs within 6 tiles with a clear line to it (+0.5 × its suspicion, capped at its own,
+  +1 wariness). *Makes the dream feel social: in the normal run 7 NPCs reach Suspicious and 3 turn hostile, against 3 and 1 with
+  the shock alone; the first one turns at the same moment (61.7 s) either way.* The price: with the shock alone the rude
+  run never diverges (4 episodes, 3 collapses, as recorded); with the alarm it diverges at 76.8 s, so less of that
+  recording stays usable as evidence. It needs a line to the witness, not the receiver's gaze (a gasp turns heads); gossip stays the
+  slow, gaze-based channel. Applied after all direct witnesses reacted, so it never changes what a witness gained itself.
+- **Fare dodge once per passage,** unconditionally (no data key): entering a gate tile from another gate tile is the same
+  dodge. A bug fix, not a tunable.
+- **New keys are optional (0 = off)**, unlike every other balance key. *The data a playtest was recorded with must keep
+  loading as the reference of a loose replay; `required` keys would have made every old snapshot unreadable.* The validator
+  rejects half-set combinations (shock without thresholds, alarm without shock).
+- **Each playtest folder keeps a snapshot of its data** (`playtests/2026-11-14/data/`, found by `RecordedData`). *After a
+  balance change the built-in data no longer matches the recordings, and without the recorded data nobody can say where a
+  loose replay stops meaning what the player did.* Alt: build the reference from today's data with the new mechanics
+  switched off (breaks at the next balance change); store the player's trajectory in recordings (the four runs exist
+  already without one).
+- **Balance tests assert "up to divergence"**, with ranges rather than exact counts, and share `LooseReplayStats` with the
+  SimRunner report. `human.json` and the scripted targets are untouched: they still pass, and the real runs now cover
+  what `human.json` only approximated.
+- **Nothing new in `WorldState`.** Shock and alarm act on existing fields (suspicion, wariness, last known position).
+
+**Rejected**
+- **Notoriety** (every noticed act raises a dream-wide gain multiplier): the normal run still peaked at 0.64, the rude and
+  one-person runs diverged within 25 s, and `chaotic.json` / `caught-then-careful.json` timed out.
+- **Watching** (suspicion creeps up and doesn't decay while a Suspicious NPC sees the player): no effect on any run —
+  decay was never the problem.
+- **Raising `gain` or lowering `hostileEnter`:** not tried on the runs; they scale every act alike, so the light outdoor
+  acts of the one-person run and the careful player's small slips would rise with the heavy acts they are meant to isolate.
+- **Not addressed:** the one-person run's low-weight outdoor acts (jumping/running in the street, w 0.07–0.25) — a norms
+  question.
+
 ## 2026-11-07 — Recording real play
 - **Record commands, not state.** The simulation is deterministic, so seed + data version + `[tick, command]` reproduce a run
   exactly and stay tiny (a 30 s run is ~15 commands with click-to-move, a few hundred with WASD). The recorder hangs off

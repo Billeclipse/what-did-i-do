@@ -77,7 +77,9 @@ public sealed class SuspicionSystemTests
         var items = new[] { new Wdid.Core.Config.ItemConfig { Id = "gem", Name = "gem", X = 2, Y = 1, TheftScore = 1.0 } };
         float SuspicionFor(float alertness)
         {
-            var (world, _) = TestWorlds.Create(TestWorlds.Custom(rows, 1, 1, npcs: new[] { TestWorlds.Npc("w", 5, 1, alertness) }, items: items));
+            // Shock off: this is about the plain gain (a theft this blatant would otherwise lift both to the shock floor).
+            var (world, _) = TestWorlds.Create(TestWorlds.Custom(rows, 1, 1, npcs: new[] { TestWorlds.Npc("w", 5, 1, alertness) }, items: items,
+                balance: b => b with { Suspicion = b.Suspicion with { ShockSuspicion = 0, AlertRadius = 0 } }));
             world.State.Npcs[0].Facing = new Vec2(-1, 0);
             world.Enqueue(new TakeItemCommand());
             world.Run(2);

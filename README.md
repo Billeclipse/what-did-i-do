@@ -4,7 +4,8 @@ A dream-like town where the townspeople (**Projections**) turn hostile when you 
 Hide, calm yourself down with short mini-games, and finish the mission. See `docs/plan.md` for the full design.
 
 ## Status
-Prototype milestones M1–M7 are done (see `docs/progress.md`); design decisions are in `docs/decisions.md`.
+Prototype milestones M1–M7 and S1 (suspicion tuned on recorded real play) are done (see `docs/progress.md`); design
+decisions are in `docs/decisions.md`.
 
 ## Layout
 - `src/Wdid.Core` – pure C# simulation (no Godot), default JSON data in `src/Wdid.Core/Data`.
@@ -36,7 +37,7 @@ and is also replayed by `dotnet test`.
 **Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot
 smoke/soak tests fail), and so does hitting the script's `maxSeconds` before the last step. Mark a wait `"optional": true`
 only when it may legitimately not happen on some seeds; it is then logged as `skipped` instead.
-Options: `--seed N`, `--script file.json`, `--replay recording.json`, `--timeline` (per-NPC suspicion account),
+Options: `--seed N`, `--script file.json`, `--replay recording.json`, `--replay-loose recording.json`, `--timeline` (per-NPC suspicion account),
 `--every seconds` (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
 
 ## Recording real play
@@ -47,17 +48,23 @@ saves). Replay one exactly, with the suspicion account:
 ```bash
 dotnet run --project tools/Wdid.SimRunner -- --replay "path/to/run-2026-11-07_14-03-22.json" --timeline
 ```
-The replay must end in the recorded state (same tick, state hash and counters) or SimRunner exits with 1; a recording
-made with different data files is refused (exit 2). `--timeline` also works with `--script`, e.g. to compare with
-`scripts/human.json`.
+The replay must end in the recorded state (same tick, state hash and counters) or SimRunner exits with 1. It needs the
+data the run was recorded with: the built-in data, `--data folder`, or a `data` folder next to the recording (each
+`playtests/<date>/` keeps that snapshot); with none of them matching, the recording is refused (exit 2). `--timeline`
+also works with `--script`, e.g. to compare with `scripts/human.json`.
 
-To try a balance change on real play, replay the inputs under other data without the end-state check:
+Balance moves on after a playtest, so the real runs are also replayed *loosely* — the same inputs under today's data
+(or `--data folder`), without the end-state check:
 ```bash
-dotnet run --project tools/Wdid.SimRunner -- --replay-loose playtests/2026-11-14/normal.json --data path/to/tuned-data --quiet
+dotnet run --project tools/Wdid.SimRunner -- --replay-loose playtests/2026-11-14/normal.json --quiet
+dotnet run --project tools/Wdid.SimRunner -- --replay-loose playtests/2026-11-14/normal.json --data path/to/tuned-data --timeline
 ```
 It reports hostile episodes, collapses and peak suspicion up to the tick where the run *diverges* — where the player's
-position, hiding, step or inventory first differs from the run replayed under the recorded data — and for the whole run
-(flagged unreliable after that tick), ending with one `LOOSE …` summary line.
+position, hiding, step or inventory first differs from the run replayed under the recorded data (the snapshot) — and for
+the whole run (flagged unreliable after that tick), ending with one `LOOSE …` summary line. The four runs of
+`playtests/2026-11-14` are balance tests this way (`PlaytestBalanceTests`): normal play turns the dream hostile about once,
+rude play several NPCs, careful play nobody. Runs recorded before a rule change in *code* (here: the fare-dodge fix) no
+longer replay exactly; the report says so and measures against today's code with the recorded data.
 
 ## Play
 Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.
@@ -67,7 +74,9 @@ Mini-games (while hidden): **Space** (Breathe: hold & release in the ring; Kick:
 After the mission: **R** to play again. **F9** saves the run's recording at any time.
 
 How it plays: what counts as "strange" depends on the mission step and the zone (running is strange in the café, normal when
-catching the train). Projections only react to what they see (vision cones) or hear (loud acts through walls). They go
+catching the train). Projections only react to what they see (vision cones) or hear (loud acts through walls). Small oddities
+add up in whoever keeps seeing them; one blatant act seen clearly (a theft, the staff-only kitchen, dodging the fare) shocks
+its witness straight to suspicious, and the witness alerts the people around it. They go
 green → yellow (uneasy) → orange (suspicious, follow you) → red (hostile, push you) → purple (searching). Break line of sight,
 hide (H) and win calm-down mini-games to make the town friendly again. Failing a mini-game costs only time.
 

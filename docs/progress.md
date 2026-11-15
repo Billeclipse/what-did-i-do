@@ -9,6 +9,7 @@
 | M5 – Calm-down mini-games | ✅ done |
 | M6 – Godot presentation | ✅ done |
 | M7 – Balance & polish | ✅ done |
+| S1 – Suspicion that real players feel | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -319,6 +320,61 @@ hostile, over several runs — the re-tune fits `human.json`, not real players. 
 **Next:** waiting for 3–4 real recordings, then diagnosis only (gains, decay, peaks, witnesses, gossip vs `human.json`).
 
 **Not done from playtest 1:** item 3 (three dream layers) and item 4 (noir look, closer camera) — stopped on request; no video recorded.
+
+## S1 — suspicion that real players feel (2026-11-15)
+*Playtest 2 (`playtests/2026-11-14`, four real runs): normal play — 21 acts — never turned anyone hostile (peak 0.45);
+only a rude player (164 acts) or one pestering a single NPC (133) did. Diagnosis and the rejected candidates are in
+`docs/decisions.md`.*
+- **Witness shock** (`suspicion.shockSuspicion` 0.5, `shockMinWeight` 0.6, `shockMinStrength` 0.6): one heavy act an NPC
+  clearly *sees* lifts that witness to at least 0.5 (Suspicious) at once. Hearing never shocks.
+- **Alarm** (`alertRadius` 6, `alertShare` 0.5): a shocked witness alerts every NPC within 6 tiles that has a clear line
+  to it: + half the witness's suspicion (never beyond the witness's own), +1 wariness. New event `AlarmRaised`;
+  `AnomalyNoticed.Shocked`.
+- **Fare-dodge fix:** one passage through the gates is one `dodge_fare`, even across both gate tiles (it was counted per
+  tile: the careful run's single dodge took the gate guard to 0.62 instead of 0.26).
+- **`--replay-loose` keeps working after a balance change:** `playtests/2026-11-14/data/` is a snapshot of the data the runs
+  were recorded with (`RecordedData`); it is the reference a loose replay diverges from, and an exact `--replay` falls back
+  to it. `LooseReplayStats` (Core) holds the numbers, shared by the SimRunner report and the tests. `--timeline` shows
+  `SHOCK` and `alarmed by …` lines and an alarm total per NPC.
+- **The four runs are balance tests** (`PlaytestBalanceTests`, loose replay, judged up to divergence):
+
+| Run | Recorded (old balance) | Now, up to divergence | Diverges | Asserted |
+| --- | --- | --- | --- | --- |
+| normal (21 acts) | 0 hostile, peak 0.45 | **1** hostile episode (first 61.7 s), 0 collapses, 3 NPCs hostile, 7 ≥ suspicious | never (76.7 s, mission complete) | 1–2 episodes, 0 collapses |
+| rude (164 acts) | 4 hostile, 3 collapses (2 and 1 in its first 76.8 s) | **2** episodes (first 25.1 s), 1 collapse, 8 NPCs hostile, 10 ≥ suspicious | at 76.8 s of 115 s (whole run: 3 episodes, 3 collapses) | ≥ 2 episodes, ≥ 4 NPCs hostile, ≥ 1 collapse, first < 45 s |
+| one-person (133 acts) | 1 hostile | **1** episode (first 17.4 s), 0 collapses | never (160.2 s, mission complete) | ≥ 1, street_walker_1 hostile |
+| careful (25 acts) | 0 hostile, peak 0.62 | **0**, peak 0.50, 2 NPCs ≥ suspicious | never (43.5 s, mission complete) | 0 hostile, 0 collapses, peak < 0.60 |
+
+  In the normal run the kitchen entry (w 0.8, seen from 5 tiles) shocks one café customer, who alerts two neighbours;
+  what they see next and the briefcase theft 5 s later tip those three over; the fare dodge shocks the gate guard and a
+  waiting passenger (0.5, not hostile). The rude run was already hostile: up to its divergence it has the same episodes
+  and collapse at the same times as the recording (25.0 s, 52.3 s, 58.1 s), so "several" is unchanged there, not raised;
+  its later episodes (the recording has 4 in 115 s) lie past the divergence and cannot be judged.
+- **Script targets stay green** on seeds 1–5, 7 (all exit 0, `ScriptedRunTests` untouched, `human.json` not edited).
+  Against the old balance (seeds 1 and 7 compared): `human.json` turns hostile earlier (15.6 s, was 18.5 s) and finishes
+  in 27.8 s (was 30.1 s); `chaotic.json` finishes up to 1 s earlier or later; the other four end identically.
+
+| Script | First hostile | Hostile episodes | Collapses | Mission |
+| --- | --- | --- | --- | --- |
+| `chaotic.json` | 10.1 s | 2 | 1 | complete in 37.2–38.7 s |
+| `human.json` | 15.6 s | 1 | 0 | complete in 27.8 s |
+| `sneaky.json` | never | 0 | 0 | complete in 53.6 s |
+| `caught-then-careful.json` | 10.1 s | 1 | 1 | complete in 53.6 s |
+| `fail-minigame.json` | never | 0 | 0 | scenario ends at step 1 (12.9–17.1 s) |
+| `run-through-cafe.json` | 7.9 s | 1 | 0 | — |
+
+- Tests: `WitnessShockTests` (shock floor; light, glimpsed or only-heard acts don't shock; the floor never lowers; alarm
+  reaches only NPCs in range with a clear line, never the contact, never above the witness; both switch off; a theft in
+  plain sight through the whole pipeline), the gate passage in `MandatoryMechanicTests`, validator rules,
+  `PlaytestBalanceTests`. `dotnet test`: 271 passing; `godot-check.sh`: smoke + 6-minute soak, 0 managed bytes per frame.
+- **Known / open:** the careful run's fare dodge now leaves two NPCs Suspicious (0.50) — deliberate, it is a 0.7 act in
+  front of the inspector — with 0.25 to spare below hostile. Low-weight outdoor acts (the one-person run's jumping and
+  running in the street, w 0.07–0.25) stay low: that is a norms question, not a suspicion one. An alarm needs only a clear
+  line to the witness, not the receiver's gaze. The old recordings replay *exactly* only against the snapshot, and the
+  careful one not at all any more (its double-counted dodge is gone).
+
+**Next:** play S1 for real (a third playtest) before touching the numbers again; S2 (making noticing readable) can show
+`AnomalyNoticed.Shocked` and `AlarmRaised`.
 
 ## Chase stall in the kitchen corner (2026-11-05)
 Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),

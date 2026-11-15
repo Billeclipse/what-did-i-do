@@ -308,12 +308,17 @@ public sealed class MovementSystem : IWorldSystem
         ctx.RecordPlayerAction(ActionTypes.Jump, tags);
     }
 
-    /// <summary>Stepping into a ticket gate without having shown a ticket is recorded (and judged) as dodging the fare.</summary>
+    /// <summary>
+    /// Stepping into a ticket gate without having shown a ticket is recorded (and judged) as dodging the fare — once per
+    /// passage: moving on from one gate tile to the next (gates stand side by side) is still the same dodge.
+    /// </summary>
     private static void CheckFare(WorldContext ctx, PlayerState p, Vec2 from)
     {
         if (p.TicketChecked || p.IsJumping) return;
         var tile = GridPos.FromWorld(p.Position);
-        if (tile == GridPos.FromWorld(from) || !ctx.Map.TileAt(tile).HasTag(WellKnownTags.Gate)) return;
+        var cameFrom = GridPos.FromWorld(from);
+        if (tile == cameFrom || !ctx.Map.TileAt(tile).HasTag(WellKnownTags.Gate)) return;
+        if (ctx.Map.TileAt(cameFrom).HasTag(WellKnownTags.Gate)) return;
         ctx.RecordPlayerAction(ActionTypes.DodgeFare);
         if (ctx.State.Npcs.Any(n => ctx.Lookup.Npcs[n.Id].ChecksTickets))
             ctx.Events.Publish(new HintShown(ctx.Tick, "No ticket shown — the inspector by the gates checks them (E)."));

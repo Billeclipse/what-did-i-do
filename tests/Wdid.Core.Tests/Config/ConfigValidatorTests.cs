@@ -98,6 +98,28 @@ public sealed class ConfigValidatorTests
         Errors(config).Should().Contain(e => e.Contains("collapseResidualSuspicion"));
     }
 
+    private static GameConfig WithSuspicion(Func<SuspicionConfig, SuspicionConfig> change) =>
+        Good with { Balance = Good.Balance with { Suspicion = change(Good.Balance.Suspicion) } };
+
+    [Fact]
+    public void WitnessShock_NeedsItsThresholds_AndTheAlarmNeedsTheShock()
+    {
+        Errors(WithSuspicion(s => s with { ShockSuspicion = 1.2f })).Should().Contain(e => e.Contains("shockSuspicion"));
+        Errors(WithSuspicion(s => s with { ShockMinWeight = 0 })).Should().Contain(e => e.Contains("shockMinWeight"), "every glimpsed act would shock");
+        Errors(WithSuspicion(s => s with { ShockMinStrength = 0 })).Should().Contain(e => e.Contains("shockMinStrength"));
+        Errors(WithSuspicion(s => s with { AlertShare = 1.5f })).Should().Contain(e => e.Contains("alertShare"));
+        Errors(WithSuspicion(s => s with { AlertRadius = -1 })).Should().Contain(e => e.Contains("alertRadius"));
+        Errors(WithSuspicion(s => s with { ShockSuspicion = 0 })).Should().Contain(e => e.Contains("alertRadius needs shockSuspicion"));
+    }
+
+    [Fact]
+    public void WitnessShockAndAlarm_MayBeSwitchedOffTogether()
+    {
+        // Data from before the mechanic (playtest snapshots) has none of the keys: all 0 must be valid.
+        Errors(WithSuspicion(s => s with { ShockSuspicion = 0, ShockMinWeight = 0, ShockMinStrength = 0, AlertRadius = 0, AlertShare = 0 }))
+            .Should().BeEmpty();
+    }
+
     [Fact]
     public void DuplicateStepIds_AreReported()
     {

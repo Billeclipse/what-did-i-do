@@ -54,6 +54,9 @@ internal sealed class SuspicionTimeline
             case GossipSpread g:
                 _npcs[g.NpcId].Gossip(g.FromNpcId, g.Amount);
                 break;
+            case AlarmRaised a:
+                _npcs[a.NpcId].Alarmed(Seconds(a.Tick), a.WitnessId, a.Amount, a.SuspicionAfter);
+                break;
             case NpcStateChanged s:
                 var npc = _world.State.Npcs.First(x => x.Id == s.NpcId);
                 _npcs[s.NpcId].StateChanged(Seconds(s.Tick), s.From, s.To, npc.Suspicion);
@@ -75,6 +78,8 @@ internal sealed class SuspicionTimeline
         output.WriteLine(Inv($"== suspicion timeline — thresholds: uneasy {st.UneasyEnter}, suspicious {st.SuspiciousEnter}, hostile {st.HostileEnter}"));
         output.WriteLine(Inv($"   gain {b.Suspicion.Gain} × act weight × perception strength × alertness × repeat bonus (1 + min({b.Suspicion.RepeatBonusMax}, {b.Suspicion.RepeatBonusPerNotice} × wariness));"));
         output.WriteLine(Inv($"   decay {b.Suspicion.DecayPerSecond}/s after {b.Suspicion.DecayDelaySeconds}s without a new act; gossip {b.Suspicion.GossipRatePerSecond}/s within {b.Suspicion.GossipRadius} tiles, up to {b.Suspicion.GossipCeiling} × the source"));
+        if (b.Suspicion.ShockSuspicion > 0)
+            output.WriteLine(Inv($"   shock: an act of weight ≥ {b.Suspicion.ShockMinWeight} seen at strength ≥ {b.Suspicion.ShockMinStrength} lifts the witness to ≥ {b.Suspicion.ShockSuspicion}; it alerts NPCs within {b.Suspicion.AlertRadius} tiles (+{b.Suspicion.AlertShare} × its suspicion)"));
         var involved = _npcs.Values.Where(t => t.Involved).OrderByDescending(t => t.Peak).ToList();
         if (involved.Count == 0) output.WriteLine("   nobody perceived anything.");
         foreach (var track in involved) track.Print(output, _world, st.HostileEnter);
@@ -108,6 +113,7 @@ internal sealed class SuspicionTimeline
         public bool Involved => _lines.Count > 0 || _pending is not null || _gossipFrom.Count > 0;
         private int Acts { get; set; }
         private float GainTotal { get; set; }
+        private float AlarmTotal { get; set; }
 
         public void Noticed(AnomalyNoticed n, long mergeTicks, double seconds)
         {
@@ -139,6 +145,17 @@ internal sealed class SuspicionTimeline
             _gossipFrom[from] = _gossipFrom.GetValueOrDefault(from) + amount;
         }
 
+        /// <summary>A shocked witness alerted this NPC: its own line, and the baseline the next decay is measured from.</summary>
+        public void Alarmed(double seconds, string witness, float amount, float after)
+        {
+            Flush();
+            AlarmTotal += amount;
+            _lines.Add(Inv($"   {seconds,7:0.00}s  alarmed by {witness} → +{amount:0.00}: {after - amount:0.00} → {after:0.00}"));
+            _lastAfter = after;
+            _lastActSeconds = seconds;
+            _gossipSince = 0;
+        }
+
         public void StateChanged(double seconds, NpcMood from, NpcMood to, float suspicion)
         {
             Flush();
@@ -162,7 +179,7 @@ internal sealed class SuspicionTimeline
             var topSource = _gossipFrom.Count > 0 ? _gossipFrom.MaxBy(kv => kv.Value).Key : null;
             var gap = hostileEnter - Peak;
             output.WriteLine();
-            output.WriteLine(Inv($"-- {Id} (alertness {alertness}): {Acts} sighting(s), gain +{GainTotal:0.00}, gossip +{gossip:0.00}{(topSource is null ? "" : $" (mostly from {topSource})")}"));
+            output.WriteLine(Inv($"-- {Id} (alertness {alertness}): {Acts} sighting(s), gain +{GainTotal:0.00}, alarm +{AlarmTotal:0.00}, gossip +{gossip:0.00}{(topSource is null ? "" : $" (mostly from {topSource})")}"));
             output.WriteLine(Inv($"   peak {Peak:0.00} at {PeakSeconds:0.0}s — {(gap > 0 ? Inv($"{gap:0.00} short of hostile") : "reached hostile")}; final {_final:0.00}, {npc.Mood}"));
             foreach (var line in _lines) output.WriteLine(line);
             if (_lastAfter >= 0 && _final < _lastAfter + _gossipSince - 0.0005f)
@@ -184,6 +201,7 @@ internal sealed class SuspicionTimeline
             private readonly double _seconds;
             private readonly bool _heard;
             private readonly float _strength;
+            private bool _shocked;
             private readonly float _distance;
             private readonly float _before;
             private float _gain;
@@ -195,6 +213,7 @@ internal sealed class SuspicionTimeline
                 _anomaly = n.Anomaly;
                 _seconds = seconds;
                 _heard = n.Heard;
+                _shocked = n.Shocked;
                 _strength = n.Strength;
                 _distance = n.Distance;
                 _before = before;
@@ -215,6 +234,7 @@ internal sealed class SuspicionTimeline
                 _samples++;
                 _gain += n.Gain;
                 _repeatMax = MathF.Max(_repeatMax, n.Repeat);
+                _shocked |= n.Shocked;
                 After = n.SuspicionAfter;
                 LastSeconds = seconds;
                 LastTick = n.Tick;
@@ -222,7 +242,7 @@ internal sealed class SuspicionTimeline
 
             public string Describe() =>
                 Inv($"   {_seconds,7:0.00}s  {(_heard ? "heard" : "saw  ")} {_anomaly.NormId,-11} \"{_anomaly.Reason}\" w={_anomaly.Score:0.00} d={_distance:0.0} str={_strength:0.00} ×{_repeatMax:0.00}") +
-                Inv($"{(_samples > 1 ? Inv($" ({_samples} samples)") : "")} → +{_gain:0.00}: {_before:0.00} → {After:0.00}");
+                Inv($"{(_samples > 1 ? Inv($" ({_samples} samples)") : "")}{(_shocked ? " SHOCK" : "")} → +{_gain:0.00}: {_before:0.00} → {After:0.00}");
         }
     }
 

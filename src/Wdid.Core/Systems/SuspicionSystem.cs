@@ -1,4 +1,5 @@
 using System.Globalization;
+using Wdid.Core.Config;
 using Wdid.Core.Events;
 using Wdid.Core.Geometry;
 using Wdid.Core.Judging;
@@ -9,7 +10,8 @@ namespace Wdid.Core.Systems;
 
 /// <summary>
 /// Turns perceived anomalies into per-NPC suspicion (anomaly × perception × alertness × gain), lets suspicion fade
-/// after a quiet period, and spreads it by gossip to NPCs who can see a suspicious neighbour.
+/// after a quiet period, and spreads it by gossip to NPCs who can see a suspicious neighbour. A heavy act seen clearly
+/// shocks its witness (a suspicion floor) and the witness alarms the NPCs around it, so one blatant act is felt at once.
 /// Anomalies nobody perceives change nothing.
 /// </summary>
 public sealed class SuspicionSystem : IWorldSystem
@@ -55,6 +57,7 @@ public sealed class SuspicionSystem : IWorldSystem
     public static void Perceive(WorldContext ctx, Anomaly anomaly)
     {
         var cfg = ctx.Balance.Suspicion;
+        List<NpcState>? shocked = null;
         foreach (var npc in ctx.State.Npcs)
         {
             var config = ctx.Lookup.Npcs[npc.Id];
@@ -64,6 +67,13 @@ public sealed class SuspicionSystem : IWorldSystem
             var repeat = 1f + MathF.Min(cfg.RepeatBonusMax, npc.Wariness * cfg.RepeatBonusPerNotice);
             var before = npc.Suspicion;
             npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)anomaly.Score * strength * config.Alertness * cfg.Gain * repeat), 0f, 1f);
+            var shock = Shocks(cfg, anomaly, strength, heard);
+            if (shock)
+            {
+                npc.Suspicion = MathF.Max(npc.Suspicion, cfg.ShockSuspicion);
+                (shocked ??= new List<NpcState>()).Add(npc);
+            }
+
             var continuing = npc.LastNoticedAction == anomaly.ActionType && ctx.Tick - npc.LastNoticedTick <= (ctx.SampleTicks * 3) / 2;
             if (!continuing) npc.Wariness += 1f; // a new strange act, not the next sample of the same one
             npc.LastNoticedAction = anomaly.ActionType;
@@ -77,7 +87,37 @@ public sealed class SuspicionSystem : IWorldSystem
                 ["heard"] = heard ? "true" : "false",
             });
             ctx.Events.Publish(new AnomalyNoticed(ctx.Tick, npc.Id, anomaly, strength, heard,
-                npc.Suspicion - before, Vec2.Distance(npc.Position, anomaly.Position), repeat, npc.Suspicion));
+                npc.Suspicion - before, Vec2.Distance(npc.Position, anomaly.Position), repeat, npc.Suspicion, shock));
+        }
+
+        // After everyone has reacted for themselves, so an alarm never changes what a direct witness gained.
+        if (shocked is null || cfg.AlertRadius <= 0) return;
+        foreach (var witness in shocked) Alarm(ctx, witness, anomaly);
+    }
+
+    /// <summary>Whether perceiving <paramref name="anomaly"/> this way shocks the witness: a heavy act, seen (not heard) clearly.</summary>
+    public static bool Shocks(SuspicionConfig cfg, Anomaly anomaly, float strength, bool heard) =>
+        cfg.ShockSuspicion > 0 && !heard && anomaly.Score >= cfg.ShockMinWeight && strength >= cfg.ShockMinStrength;
+
+    /// <summary>
+    /// A shocked witness alerts the NPCs around it that have a clear line to it (they need not be looking: a gasp turns
+    /// heads). Each gains a share of the witness's suspicion, never beyond the witness's own, and grows wary.
+    /// </summary>
+    private static void Alarm(WorldContext ctx, NpcState witness, Anomaly anomaly)
+    {
+        var cfg = ctx.Balance.Suspicion;
+        foreach (var other in ctx.State.Npcs)
+        {
+            if (other == witness || ctx.Lookup.Npcs[other.Id].Contact) continue;
+            if (Vec2.Distance(other.Position, witness.Position) > cfg.AlertRadius || !ctx.Sight.IsClear(other.Position, witness.Position)) continue;
+            var target = MathF.Min(witness.Suspicion, other.Suspicion + (cfg.AlertShare * witness.Suspicion));
+            if (target <= other.Suspicion) continue;
+            var gained = target - other.Suspicion;
+            other.Suspicion = target;
+            other.Wariness += 1f;
+            other.QuietSeconds = 0;
+            other.LastKnownPlayerPosition ??= anomaly.Position;
+            ctx.Events.Publish(new AlarmRaised(ctx.Tick, other.Id, witness.Id, gained, other.Suspicion));
         }
     }
 

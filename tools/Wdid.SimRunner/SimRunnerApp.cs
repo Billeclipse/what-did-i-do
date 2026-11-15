@@ -42,6 +42,10 @@ internal static class SimRunnerApp
         if (options.ReplayPath is { } replayPath)
         {
             recording = RunRecording.Load(replayPath);
+            var recordedData = RecordedData.Find(replayPath, recording, GameDataLoader.LoadDefault());
+
+            // An exact replay needs the recorded data: without --data, fall back to the snapshot kept next to the recording.
+            if (!options.Loose && options.DataDirectory is null && recordedData is not null) config = recordedData;
             try
             {
                 world = options.Loose ? ReplayRunner.CreateLooseWorld(config, recording, bus) : ReplayRunner.CreateWorld(config, recording, bus);
@@ -52,11 +56,7 @@ internal static class SimRunnerApp
                 return 2;
             }
 
-            if (options.Loose)
-            {
-                var builtIn = GameDataLoader.LoadDefault();
-                if (builtIn.DataVersion == recording.DataVersion) divergence = new ReplayDivergence(builtIn, recording);
-            }
+            if (options.Loose && recordedData is not null) divergence = new ReplayDivergence(recordedData, recording);
 
             replay = new ReplayRunner(world, recording);
             output.WriteLine($"== replay of {Path.GetFileName(replayPath)} (seed {recording.Seed}, data {recording.DataVersion}, recorded {recording.RecordedAt}, " +
@@ -171,6 +171,7 @@ internal static class SimRunnerApp
         PlayerLeftHiding h => $"player leaves hiding ({h.SpotId}{(h.Forced ? ", FOUND" : "")})",
         HideRefused r => $"cannot hide: {r.Reason}",
         PlayerAttacked a => $"attacked by {a.NpcId}",
+        AnomalyNoticed { Shocked: true } n => $"{n.NpcId} is shocked ({n.Anomaly.Reason})",
         MiniGameSucceeded m => $"mini-game won ({m.GameId})",
         MiniGameFailed m => $"mini-game failed ({m.GameId})",
         TrainDeparted => "the train departed",

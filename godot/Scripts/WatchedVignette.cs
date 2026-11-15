@@ -4,13 +4,18 @@ using Wdid.Core.Simulation;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// The screen-edge half of "you are being watched": a soft glow along all four edges while any Projection sees the
-/// player — tinted by the worst mood among the watchers, stronger with more of them — that flashes in the witness colour
-/// when a strange act is noticed. It exists because the ring around the player is easy to miss while looking elsewhere;
-/// the edge of the screen is always in view. Four gradient quads from cached buffers: no allocation per frame.
+/// The screen-edge half of "you are being watched": a soft glow along all four edges while a Projection that is Uneasy
+/// or worse sees the player — tinted by the worst mood among the watchers, stronger with more of them — and a flash in the
+/// witness colour for about a second when a strange act is noticed. Friendly watchers leave the edge dark (playtest: in
+/// the café it never went out); they show only as the ring around the player. It exists because that ring is easy to miss
+/// while looking elsewhere; the edge of the screen is always in view. Four gradient quads from cached buffers: no
+/// allocation per frame.
 /// </summary>
 public partial class WatchedVignette : CanvasLayer
 {
+    /// <summary>How long the edge flashes after a noticed act (simulated seconds).</summary>
+    public const float FlashSeconds = 1f;
+
     private const float EdgePixels = 56f;
     private static readonly Vector2[] NoUvs = Array.Empty<Vector2>();
     private readonly Vector2[] _quad = new Vector2[4];
@@ -45,14 +50,14 @@ public partial class WatchedVignette : CanvasLayer
         var notice = _notice!;
         var size = canvas.Size;
         LastStrength = 0f;
-        if (notice.Watchers > 0)
+        if (notice.Watchers > 0 && NoticeReadout.Severity(notice.WorstWatcherMood) >= NoticeReadout.Severity(Wdid.Core.State.NpcMood.Uneasy))
         {
             var strength = MathF.Min(0.6f, 0.14f + (0.05f * NoticeReadout.Severity(notice.WorstWatcherMood)) + (0.03f * Math.Min(notice.Watchers, 6)));
             DrawEdges(canvas, size, EdgePixels, new Color(Palette.Watch(notice.WorstWatcherMood), strength));
             LastStrength = strength;
         }
 
-        var pulse = AwarenessView.Phase(_world, notice.PulseTick, _actors!.Alpha);
+        var pulse = AwarenessView.Phase(_world, notice.PulseTick, _actors!.Alpha, FlashSeconds);
         if (pulse < 1f)
         {
             var flash = (notice.PulseShocked ? 0.55f : 0.7f) * (1f - pulse);

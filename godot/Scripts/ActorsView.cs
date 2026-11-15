@@ -15,6 +15,9 @@ namespace Wdid.Presentation;
 /// </summary>
 public partial class ActorsView : Node2D
 {
+    /// <summary>Share of a friendly cone's normal opacity left while its owner does not see the player.</summary>
+    public const float IdleConeOpacity = 0.3f;
+
     private static readonly Vector2[] NoUvs = Array.Empty<Vector2>();
 
     private readonly Dictionary<string, Vec2> _previous = new();
@@ -89,7 +92,9 @@ public partial class ActorsView : Node2D
         }
 
         if (cache.Count < 2) return;
-        var color = new Color(Palette.Mood(npc.Mood), npc.Mood == NpcMood.Friendly ? 0.07f : 0.14f);
+        // A friendly Projection that does not see the player is background: its cone fades so the ones that matter stand out.
+        var opacity = npc.Mood != NpcMood.Friendly ? 0.14f : npc.SeesPlayer ? 0.07f : 0.07f * IdleConeOpacity;
+        var color = new Color(Palette.Mood(npc.Mood), opacity);
         _triangleColors[0] = _triangleColors[1] = _triangleColors[2] = color;
         _triangle[0] = cache.Eye;
         for (var i = 1; i < cache.Count; i++)

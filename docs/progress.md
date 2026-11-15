@@ -406,6 +406,21 @@ only a rude player (164 acts) or one pestering a single NPC (133) did. Diagnosis
   an act only heard through a wall pulses too, without a visible witness cone. The soak test measures paused frames, so
   it covers the views' steady drawing but only catches a pulse when one happens to be running. The toasts are unchanged.
 
+### S2 polish — after playing it (2026-11-17)
+- **Screen-edge glow only when it means something:** while a watcher is Uneasy or worse, and for 1 s after a noticed act
+  (`WatchedVignette.FlashSeconds`; the rings in the world still last 0.6 s). Friendly watchers show only the ring around the
+  player, which is unchanged. This answers the open point above: in the café the glow never went out.
+- **Suspicion arcs about twice the size** (radius 16 → 28 px, track 5 → 9, fill 3 → 6, longer notch, marks 18 → 22 pt above
+  it) and **hidden at 0 suspicion** whatever the mood (a "?"/"!" still shows without an arc).
+- **Vision cones of Friendly Projections that don't see the player fade to 30 %** of their opacity
+  (`ActorsView.IdleConeOpacity`); a friendly cone that has the player in it, and every non-friendly cone, is as before.
+- **Screenshots tool:** `s2_noticed_1`, `s2_noticed_2_3`, `s2_noticed_4plus`, `s2_shock` and `s2_alarm` are each taken from
+  a different pulse, and the plain "noticed" ones never while an alarm's lines are still fading. Checked on
+  `human.json` seed 7: five different files, pairwise SSIM 0.78–0.89 (yellow / orange / red edge and rings; white for
+  shock and alarm). In every repository script a shock also raises an alarm, so `s2_shock` and `s2_alarm` are two
+  different shocks and both show the white lines.
+- Presentation only: no Core, data or test change. `dotnet test` 279 passing; smoke + soak green, 0 managed bytes per frame.
+
 ## Chase stall in the kitchen corner (2026-11-05)
 Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),
 `bend`, `interact`, then standing still. The chef turns hostile at ~18 s, knocks the player into (18,1) (wall north/east,

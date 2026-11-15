@@ -333,6 +333,17 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Screenshots are not committed** (`playtests/*-screenshots/` ignored): the repo rule is no binaries; the tool
   regenerates them in a minute.
 
+## 2026-11-17 — S2 polish (from play)
+- **The edge glow is reserved for trouble** (Uneasy or worse watching, or 1 s after a noticed act). *Played, it was on
+  almost permanently in the café and stopped meaning anything; the ring already says "seen".* This reverses "both
+  indicators for watched" below for friendly watchers only.
+- **Edge flash 1 s, world rings still 0.6 s.** *The edge is peripheral and needs longer to register; a 1 s ring around
+  the player would overlap the next act's.*
+- **Arcs hidden at exactly 0, also for non-friendly moods.** *A Calming NPC at 0 carried an empty track; an empty arc is
+  indistinguishable from "a little" at a glance.*
+- **Idle friendly cones at 30 %, not hidden.** *They still show where it is safe to walk; they just stop competing with
+  the cones of people who are looking at you or are upset.*
+
 ## 2026-11-15 — S1: witness shock + alarm, fare counted once (playtest 2)
 **Diagnosis** (`SimRunner --replay <run> --timeline` on `playtests/2026-11-14`, old balance; done on branch
 `prototype/suspicion-fixes`, whose `docs/playtest-2-diagnosis.md` has the full tables):

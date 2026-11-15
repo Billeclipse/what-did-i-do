@@ -19,7 +19,9 @@ public partial class AwarenessView : Node2D
 
     private const string MarkSuspicious = "?";
     private const string MarkHostile = "!";
-    private const float ArcRadius = 16f;
+    private const float ArcRadius = 28f;
+    private const float ArcTrackWidth = 9f;
+    private const float ArcFillWidth = 6f;
     private const float ArcStart = -Mathf.Pi * 5f / 6f; // 120° centred above the head
     private const float ArcSpan = Mathf.Pi * 2f / 3f;
     private static readonly Color ArcBack = new(0, 0, 0, 0.55f);
@@ -43,14 +45,14 @@ public partial class AwarenessView : Node2D
     }
 
     /// <summary>
-    /// 0 at the moment something happened during <paramref name="sinceTick"/> → 1 once <see cref="PulseSeconds"/> have
+    /// 0 at the moment something happened during <paramref name="sinceTick"/> → 1 once <paramref name="seconds"/> have
     /// passed (1 = nothing to show). Interpolated between ticks with <paramref name="alpha"/>.
     /// </summary>
-    public static float Phase(World world, long sinceTick, float alpha)
+    public static float Phase(World world, long sinceTick, float alpha, float seconds = PulseSeconds)
     {
         if (sinceTick < 0) return 1f;
         var age = (world.State.Tick - sinceTick - 1 + alpha) * world.TickSeconds;
-        return Math.Clamp(age / PulseSeconds, 0f, 1f);
+        return Math.Clamp(age / seconds, 0f, 1f);
     }
 
     public override void _Process(double delta) => QueueRedraw();
@@ -102,14 +104,17 @@ public partial class AwarenessView : Node2D
 
     private void DrawSuspicion(NpcState npc, Vector2 pos)
     {
-        if (npc.Suspicion <= 0.01f && npc.Mood == NpcMood.Friendly) return;
         var color = Palette.Mood(npc.Mood);
-        DrawArc(pos, ArcRadius, ArcStart, ArcStart + ArcSpan, 12, ArcBack, 5f);
         var fill = Math.Clamp(npc.Suspicion, 0f, 1f);
-        if (fill > 0.01f) DrawArc(pos, ArcRadius, ArcStart, ArcStart + (ArcSpan * fill), 12, color, 3f);
-        var hostileAt = ArcStart + (ArcSpan * _world!.Config.Balance.States.HostileEnter);
-        var dir = new Vector2(MathF.Cos(hostileAt), MathF.Sin(hostileAt));
-        DrawLine(pos + (dir * (ArcRadius - 3f)), pos + (dir * (ArcRadius + 3f)), Notch, 1.5f);
+        if (fill > 0.005f)
+        {
+            // Nobody at 0 carries an arc: an empty track over every head hides the few that matter.
+            DrawArc(pos, ArcRadius, ArcStart, ArcStart + ArcSpan, 20, ArcBack, ArcTrackWidth);
+            DrawArc(pos, ArcRadius, ArcStart, ArcStart + (ArcSpan * fill), 20, color, ArcFillWidth);
+            var hostileAt = ArcStart + (ArcSpan * _world!.Config.Balance.States.HostileEnter);
+            var dir = new Vector2(MathF.Cos(hostileAt), MathF.Sin(hostileAt));
+            DrawLine(pos + (dir * (ArcRadius - 6f)), pos + (dir * (ArcRadius + 6f)), Notch, 2f);
+        }
 
         var mark = npc.Mood switch
         {
@@ -118,9 +123,9 @@ public partial class AwarenessView : Node2D
             _ => null,
         };
         if (mark is null) return;
-        var at = pos + new Vector2(-4, -22);
-        DrawStringOutline(_font, at, mark, HorizontalAlignment.Left, -1, 18, 5, Outline);
-        DrawString(_font, at, mark, HorizontalAlignment.Left, -1, 18, color);
+        var at = pos + new Vector2(-5, -ArcRadius - 9f);
+        DrawStringOutline(_font, at, mark, HorizontalAlignment.Left, -1, 22, 6, Outline);
+        DrawString(_font, at, mark, HorizontalAlignment.Left, -1, 22, color);
     }
 
     /// <summary>

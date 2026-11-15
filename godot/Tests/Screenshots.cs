@@ -22,6 +22,7 @@ public partial class Screenshots : Node
     private ulong _seed = 7;
     private double _speed;
     private double _tickDebt;
+    private long _usedPulse = -1;
 
     public override void _Ready()
     {
@@ -66,10 +67,22 @@ public partial class Screenshots : Node
         var notice = _root.Notice;
         var sincePulse = notice.PulseTick < 0 ? long.MaxValue : world.State.Tick - notice.PulseTick;
         if (notice.Watchers > 0 && world.TimeSeconds > 2 && world.State.Npcs.All(n => n.Mood == NpcMood.Friendly)) Shot("s2_watched");
-        if (sincePulse <= 5 && !notice.PulseShocked) Shot("s2_noticed", 2);
-        if (sincePulse <= 5 && notice.PulseWitnesses >= 4) Shot("s2_noticed_by_many", 2);
-        if (sincePulse <= 5 && notice.PulseShocked) Shot("s2_shock", 2);
-        if (notice.AlarmTick >= 0 && world.State.Tick - notice.AlarmTick <= 5) Shot("s2_alarm", 2);
+        // One pulse per picture: a pulse already used for one shot is never used for another, so the images differ.
+        if (sincePulse <= 5 && notice.PulseTick != _usedPulse)
+        {
+            // In a populated level a shocked witness nearly always has someone to alarm, so the two pictures are two
+            // different shocks: the first one seen, then the next one that raised an alarm.
+            var alarmed = notice.AlarmTick == notice.PulseTick;
+            var name = notice.PulseShocked && (!alarmed || !_taken.Contains("s2_shock")) ? "s2_shock"
+                : alarmed ? "s2_alarm"
+                : notice.PulseWitnesses >= 4 ? "s2_noticed_4plus"
+                : notice.PulseWitnesses >= 2 ? "s2_noticed_2_3"
+                : "s2_noticed_1";
+            // A plain "noticed" picture must not carry the fading lines of an earlier alarm.
+            var alarmFading = notice.AlarmTick >= 0 && world.State.Tick - notice.AlarmTick <= 20;
+            if ((notice.PulseShocked || !alarmFading) && Shot(name, 2)) _usedPulse = notice.PulseTick;
+        }
+
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Suspicious)) Shot("s2_suspicious");
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Hostile) && !world.State.Player.Hidden) Shot("s2_hostile");
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Searching && AwarenessView.IsLookingFor(n, out var spot) && Wdid.Core.Geometry.Vec2.Distance(n.Position, spot) > 3f)) Shot("s2_searching");
@@ -81,15 +94,16 @@ public partial class Screenshots : Node
     }
 
     /// <summary>Captures a few frames after the moment is first seen (the viewport image lags one frame behind).</summary>
-    private void Shot(string name, int afterFrames = 4)
+    private bool Shot(string name, int afterFrames = 4)
     {
-        if (_taken.Contains(name)) return;
+        if (_taken.Contains(name)) return false;
         _pending[name] = _pending.GetValueOrDefault(name) + 1;
-        if (_pending[name] < afterFrames) return;
+        if (_pending[name] < afterFrames) return false;
         _taken.Add(name);
         var image = GetViewport().GetTexture().GetImage();
         var path = $"{_out}/{name}.png";
         image.SavePng(path);
         GD.Print($"saved {path}");
+        return true;
     }
 }

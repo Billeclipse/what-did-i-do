@@ -11,9 +11,16 @@ public sealed class CommandRecorder
 {
     private readonly List<RecordedCommand> _commands = new();
 
-    public CommandRecorder(ulong seed) => Seed = seed;
+    public CommandRecorder(ulong seed, int startLayer = 1)
+    {
+        Seed = seed;
+        StartLayer = startLayer;
+    }
 
     public ulong Seed { get; }
+
+    /// <summary>The layer the recorded run started in (1-based).</summary>
+    public int StartLayer { get; }
 
     public IReadOnlyList<RecordedCommand> Commands => _commands;
 
@@ -24,6 +31,7 @@ public sealed class CommandRecorder
     public RunRecording ToRecording(World world, string recordedAt = "") => new()
     {
         Seed = Seed,
+        StartLayer = StartLayer,
         DataVersion = world.Config.DataVersion,
         RecordedAt = recordedAt,
         Commands = _commands.ToList(),

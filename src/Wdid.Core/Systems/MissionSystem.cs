@@ -97,6 +97,7 @@ public sealed class MissionSystem : IWorldSystem
             mission.CompletedTick = ctx.Tick;
             ctx.RecordWorld(ActionTypes.MissionComplete, properties: new Dictionary<string, string> { ["mission"] = ctx.Config.Mission.Id });
             ctx.Events.Publish(new MissionCompleted(ctx.Tick, ctx.Config.Mission.Id));
+            if (ctx.IsDeepestLayer) ctx.Events.Publish(new DreamWon(ctx.Tick));
             return;
         }
 

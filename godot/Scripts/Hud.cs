@@ -8,7 +8,7 @@ using Wdid.Core.State;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// Heads-up display: mission step, inventory, train timer, Dream Tension meter, hidden/hostile indicators and
+/// Heads-up display: mission step, the dream's layer, inventory, train timer, Dream Tension meter, hidden/hostile indicators and
 /// short toasts for events ("Someone saw you run"). Every text is rebuilt only when the values behind it change and
 /// toasts use a fixed pool of labels, so an ordinary frame allocates nothing.
 /// </summary>
@@ -24,6 +24,7 @@ public partial class Hud : CanvasLayer
     private Label _details = null!;
     private Label _status = null!;
     private Label _tensionLabel = null!;
+    private Label _layer = null!;
     private ProgressBar _tension = null!;
     private VBoxContainer _toastBox = null!;
     private double _clock;
@@ -34,9 +35,13 @@ public partial class Hud : CanvasLayer
     private int _detailsKey = int.MinValue;
     private int _statusKey = int.MinValue;
     private int _tensionKey = int.MinValue;
+    private int _layerKey = int.MinValue;
 
     /// <summary>Current mission line (read by the smoke test).</summary>
     public string MissionText => _mission.Text;
+
+    /// <summary>Current layer line, e.g. "Layer 2/3 · The Dream Beneath" (read by the smoke test).</summary>
+    public string LayerText => _layer.Text;
 
     public void Bind(World world)
     {
@@ -51,6 +56,8 @@ public partial class Hud : CanvasLayer
         _tension.Position = new Vector2(-276, 36);
         _tension.Size = new Vector2(260, 18);
         AddChild(_tension);
+        _layer = MakeLabel(new Vector2(-276, 60), font - 2, Control.LayoutPreset.TopRight);
+        _layer.Modulate = new Color(0.8f, 0.85f, 1f);
         _status = MakeLabel(new Vector2(-200, -70), font + 2, Control.LayoutPreset.CenterBottom);
         _status.HorizontalAlignment = HorizontalAlignment.Center;
         _status.Size = new Vector2(400, 30);
@@ -82,6 +89,9 @@ public partial class Hud : CanvasLayer
             AnomalyNoticed n => n.Heard ? "Someone heard something strange…" : n.Anomaly.NoticeText,
             MissionStepStarted s => "New goal: " + s.Text,
             MissionCompleted => "Mission complete!",
+            DreamWon => "You reached the bottom of the dream.",
+            LayerChanged { KickedOut: true } l => string.Create(CultureInfo.InvariantCulture, $"The dream throws you out — you wake one layer up, in layer {l.ToLayer}. The mission starts again."),
+            LayerChanged l => string.Create(CultureInfo.InvariantCulture, $"Deeper: layer {l.ToLayer}. Everything is a little stranger, and watches a little harder."),
             HideRefused r => r.Reason,
             PlayerHidden => "You hide. Breathe… calm the dream down.",
             PlayerLeftHiding { Forced: true } => "You've been found!",
@@ -135,6 +145,7 @@ public partial class Hud : CanvasLayer
 
         if (_world is null) return;
         UpdateMission();
+        UpdateLayer();
         UpdateDetails();
         UpdateTension();
         UpdateStatus();
@@ -143,13 +154,23 @@ public partial class Hud : CanvasLayer
     private void UpdateMission()
     {
         var m = _world!.State.Mission;
-        var key = m.Completed ? -1 : m.StepIndex;
+        var key = m.Completed ? -1 - _world.State.Layer.Number : m.StepIndex + (_world.State.Layer.Number * 1000);
         if (key == _missionKey) return;
         _missionKey = key;
         var mission = _world.Config.Mission;
         _mission.Text = m.Completed
             ? mission.Name + " — complete"
             : string.Create(CultureInfo.InvariantCulture, $"{mission.Name} · {m.StepIndex + 1}/{mission.Steps.Count}: {_world.Context.CurrentStep.Text}");
+    }
+
+    private void UpdateLayer()
+    {
+        var key = _world!.State.Layer.Number;
+        if (key == _layerKey) return;
+        _layerKey = key;
+        var count = _world.LayerCount;
+        _layer.Text = count == 1 ? ""
+            : string.Create(CultureInfo.InvariantCulture, $"Layer {key}/{count} · {_world.Context.Layer?.Name}");
     }
 
     private void UpdateDetails()

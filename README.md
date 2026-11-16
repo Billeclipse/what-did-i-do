@@ -4,7 +4,7 @@ A dream-like town where the townspeople (**Projections**) turn hostile when you 
 Hide, calm yourself down with short mini-games, and finish the mission. See `docs/plan.md` for the full design.
 
 ## Status
-Prototype milestones M1–M7, S1 (suspicion tuned on recorded real play) and S2 (noticing you can read on screen) are done (see `docs/progress.md`); design
+Prototype milestones M1–M7, S1 (suspicion tuned on recorded real play), S2 (noticing you can read on screen) and S3a (three dream layers) are done (see `docs/progress.md`); design
 decisions are in `docs/decisions.md`.
 
 ## Layout
@@ -31,14 +31,32 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/fail-mini
 Scripts: `sneaky.json` (careful player), `human.json` (normal, not careful), `chaotic.json` (careless player who gets caught:
 the dream collapses, then they finish from the checkpoint), `fail-minigame.json` (spotted, hides, fails one calm-down game,
 wins one), `caught-then-careful.json` (careless until the dream collapses, careful afterwards — must not collapse again),
-`run-through-cafe.json` (context demo), `idle.json`. The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
+`run-through-cafe.json` (context demo), `idle.json`, `careful-layers.json` (the careful player all the way down: three
+layers, descending in between). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
 and is also replayed by `dotnet test`.
 
 **Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot
 smoke/soak tests fail), and so does hitting the script's `maxSeconds` before the last step. Mark a wait `"optional": true`
 only when it may legitimately not happen on some seeds; it is then logged as `skipped` instead.
-Options: `--seed N`, `--script file.json`, `--replay recording.json`, `--replay-loose recording.json`, `--timeline` (per-NPC suspicion account),
-`--every seconds` (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
+Options: `--seed N`, `--script file.json`, `--layer N` (start the script in that layer of the dream), `--replay recording.json`,
+`--replay-loose recording.json`, `--timeline` (per-NPC suspicion account; of the last layer stayed in), `--every seconds`
+(timeline interval), `--data folder` (load JSON overrides), `--quiet`.
+
+## Dream layers
+The Café Dream is three layers deep (`src/Wdid.Core/Data/layers.json`). A layer is the same level and mission under
+modifiers on `balance.json`: norm weights, suspicion gain and decay, shock and alarm radius, vision range and angle,
+tension, extra watchers placed from data, and how strange the picture looks. Layer 1 is the base balance exactly.
+- Finish the mission, read the summary, press **Enter**: one layer deeper — new seed, fresh town, the mission from its
+  first step. Finishing layer 3 wins the dream.
+- The first collapse in a layer rewinds the step as always; the second one in the same stay throws you up one layer,
+  where the mission starts again (`collapsesToKick` per layer; the first layer never throws anyone out).
+- One run is one state, one action log and one recording however deep it goes; the descent is a recorded command.
+```bash
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/careful-layers.json --quiet --every 30
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/human.json --layer 2 --quiet
+```
+SimRunner ends with one line per stay in a layer (time, first hostile, episodes, collapses, anomalies). A script that is
+thrown out of a layer stops there (`THROWN OUT`); that is an outcome, not a failed wait.
 
 ## Recording real play
 Every run in the game is recorded — seed, data version and every command with its tick — and saved to
@@ -71,7 +89,7 @@ Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.
 
 Controls: **WASD** move · **Shift** run · **Space** jump · **E** interact/take · **Q** bend · **H** hide / leave hiding spot.
 Mini-games (while hidden): **Space** (Breathe: hold & release in the ring; Kick: press in the zone), **1–4** or arrows (Totem).
-After the mission: **R** to play again. **F9** saves the run's recording at any time.
+After the mission: **Enter** to go one layer deeper, **R** to start over. **F9** saves the run's recording at any time.
 
 How it plays: what counts as "strange" depends on the mission step and the zone (running is strange in the café, normal when
 catching the train). Projections only react to what they see (vision cones) or hear (loud acts through walls). Small oddities
@@ -92,6 +110,6 @@ Visual check without the editor (needs a display, e.g. Xvfb):
 ```bash
 xvfb-run -a godot --path godot --rendering-driver opengl3 res://Tests/Screenshots.tscn -- --out /tmp/wdid-shots
 ```
-On Windows run the Godot console executable the same way (no Xvfb). Add `--script scripts/human.json --speed 2` for the
+On Windows run the Godot console executable the same way (no Xvfb); `--layer 3` starts in that layer, to see its look. Add `--script scripts/human.json --speed 2` for the
 `s2_*` shots (watched, noticed by 1 / 2–3 / 4+, shock, alarm, suspicious, hostile, searching): the notice pulse lasts 0.6 s, so it needs a
 watchable speed.

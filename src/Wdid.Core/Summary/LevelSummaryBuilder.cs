@@ -8,11 +8,19 @@ namespace Wdid.Core.Summary;
 /// <summary>Builds a <see cref="LevelSummary"/> from an <see cref="ActionLog"/> using the generic judgment API.</summary>
 public static class LevelSummaryBuilder
 {
-    public static LevelSummary Build(GameConfig config, ActionLog log, long endTick)
+    public static LevelSummary Build(GameConfig config, ActionLog log, long endTick) => Build(config, log, 0, endTick);
+
+    /// <summary>
+    /// The summary of one part of the log — a stay in a layer: only records from <paramref name="fromTick"/> to
+    /// <paramref name="endTick"/> count, and times are measured from <paramref name="fromTick"/>. <paramref name="config"/>
+    /// must be the config that part was played with (the layer's), or the re-judgement uses the wrong weights.
+    /// </summary>
+    public static LevelSummary Build(GameConfig config, ActionLog log, long fromTick, long endTick)
     {
         var tickSeconds = config.Balance.Simulation.TickSeconds;
-        var anomalies = log.Query(new ActionQuery { ActorId = ActorIds.World, ActionType = ActionTypes.Anomaly });
-        var noticed = log.Query(new ActionQuery { ActionType = ActionTypes.AnomalyNoticed })
+        var window = new ActionQuery { FromTick = fromTick, ToTick = endTick };
+        var anomalies = log.Query(window with { ActorId = ActorIds.World, ActionType = ActionTypes.Anomaly });
+        var noticed = log.Query(window with { ActionType = ActionTypes.AnomalyNoticed })
             .GroupBy(r => r.Get("anomalyId") ?? "")
             .ToDictionary(g => g.Key, g => g.Select(r => r.ActorId).Distinct().Count());
 
@@ -24,36 +32,36 @@ public static class LevelSummaryBuilder
 
         var judge = DreamJudge.Create(config.Norms);
         var fallback = config.Mission.Steps[0];
-        var replay = judge.EvaluateLog(log, new ActionQuery { ActorId = ActorIds.Player },
+        var replay = judge.EvaluateLog(log, window with { ActorId = ActorIds.Player },
             r => DreamJudge.ContextFor(r, config, fallback, id => id));
 
-        var (hiddenTicks, timesHidden) = HiddenTime(log, endTick);
-        var missionEnd = log.Query(new ActionQuery { ActionType = ActionTypes.MissionComplete }).FirstOrDefault()?.Tick ?? endTick;
+        var (hiddenTicks, timesHidden) = HiddenTime(log, window, endTick);
+        var missionEnd = log.Query(window with { ActionType = ActionTypes.MissionComplete }).FirstOrDefault()?.Tick ?? endTick;
 
         return new LevelSummary
         {
-            MissionSeconds = missionEnd * (double)tickSeconds,
+            MissionSeconds = (missionEnd - fromTick) * (double)tickSeconds,
             Anomalies = highlights.Count,
             NoticedAnomalies = highlights.Count(h => h.NoticedBy > 0),
             Strangest = ranked.FirstOrDefault(),
             TopAnomalies = ranked.DistinctBy(h => h.Reason).Take(3).ToList(),
             AnomaliesByNorm = highlights.GroupBy(h => h.NormId).ToDictionary(g => g.Key, g => g.Count()),
-            HostileEpisodes = log.Query(new ActionQuery { ActionType = ActionTypes.HostileEpisode }).Count,
-            DreamCollapses = log.Query(new ActionQuery { ActionType = ActionTypes.DreamCollapse }).Count,
+            HostileEpisodes = log.Query(window with { ActionType = ActionTypes.HostileEpisode }).Count,
+            DreamCollapses = log.Query(window with { ActionType = ActionTypes.DreamCollapse }).Count,
             SecondsHidden = hiddenTicks * (double)tickSeconds,
             TimesHidden = timesHidden,
-            MiniGamesWon = log.Query(new ActionQuery { ActionType = ActionTypes.MiniGameWon }).Count,
-            MiniGamesFailed = log.Query(new ActionQuery { ActionType = ActionTypes.MiniGameLost }).Count,
+            MiniGamesWon = log.Query(window with { ActionType = ActionTypes.MiniGameWon }).Count,
+            MiniGamesFailed = log.Query(window with { ActionType = ActionTypes.MiniGameLost }).Count,
             Replay = replay,
         };
     }
 
-    private static (long Ticks, int Times) HiddenTime(ActionLog log, long endTick)
+    private static (long Ticks, int Times) HiddenTime(ActionLog log, ActionQuery window, long endTick)
     {
         long total = 0;
         long? since = null;
         var times = 0;
-        foreach (var r in log.Query(new ActionQuery { ActorId = ActorIds.Player }))
+        foreach (var r in log.Query(window with { ActorId = ActorIds.Player }))
         {
             if (r.ActionType == ActionTypes.Hide && since is null)
             {

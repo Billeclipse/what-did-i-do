@@ -4,13 +4,13 @@ namespace Wdid.Presentation;
 
 /// <summary>
 /// Registers the game's input actions at startup (WASD move, Shift run, Space jump, E interact, Q bend, H hide,
-/// Space/1–4/arrows for mini-games, R restart, F9 save the recording). Done in code so project.godot stays small and readable.
+/// Space/1–4/arrows for mini-games, Enter go one layer deeper, R restart, F9 save the recording). Done in code so project.godot stays small and readable.
 /// </summary>
 public static class InputSetup
 {
     public const string Up = "move_up", Down = "move_down", Left = "move_left", Right = "move_right";
     public const string Run = "run", Jump = "jump", Interact = "interact", Bend = "bend", Hide = "hide";
-    public const string MiniAction = "mini_action", Restart = "restart", SaveRecording = "save_recording";
+    public const string MiniAction = "mini_action", Restart = "restart", SaveRecording = "save_recording", Descend = "descend";
     public static readonly string[] MiniSymbols = { "mini_symbol_0", "mini_symbol_1", "mini_symbol_2", "mini_symbol_3" };
 
     public static void EnsureActions()
@@ -27,6 +27,7 @@ public static class InputSetup
         Add(MiniAction, Key.Space);
         Add(Restart, Key.R);
         Add(SaveRecording, Key.F9);
+        Add(Descend, Key.Enter, Key.KpEnter);
         Add(MiniSymbols[0], Key.Key1, Key.Up);
         Add(MiniSymbols[1], Key.Key2, Key.Right);
         Add(MiniSymbols[2], Key.Key3, Key.Down);

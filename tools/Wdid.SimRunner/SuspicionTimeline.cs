@@ -25,6 +25,18 @@ internal sealed class SuspicionTimeline
         foreach (var npc in world.State.Npcs) _npcs[npc.Id] = new NpcTrack(npc.Id);
     }
 
+    /// <summary>
+    /// Another layer is another town (other Projections, other thresholds): the account starts over, so what is printed
+    /// at the end is the last layer the run stayed in.
+    /// </summary>
+    public void OnLayerChanged()
+    {
+        _npcs.Clear();
+        _acts.Clear();
+        _actsByAnomaly.Clear();
+        foreach (var npc in _world.State.Npcs) _npcs[npc.Id] = new NpcTrack(npc.Id);
+    }
+
     private long MergeTicks => (_world.Context.SampleTicks * 3) / 2;
 
     public void OnEvent(IWorldEvent e)

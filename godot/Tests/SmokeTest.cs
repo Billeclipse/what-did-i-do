@@ -10,13 +10,15 @@ namespace Wdid.Presentation.Tests;
 /// <summary>
 /// Headless smoke test: loads the level, plays res://Tests/smoke_script.json through the real scene (walk into the café,
 /// run, enter the kitchen, get spotted, hide, auto-win a mini-game, wait for the town to calm, finish the mission),
-/// checks that the expected events happened and the views reacted, and that the scene's own command recording replays to the
+/// checks that the expected events happened and the views reacted, then descends one layer through the scene and lets it
+/// run and draw there, and finally checks that the scene's own command recording — descent included — replays to the
 /// identical state in a fresh Core world; then prints SMOKE TEST PASSED (exit 0) or the failures (exit 1).
 /// </summary>
 public partial class SmokeTest : Node
 {
     private const int TicksPerFrame = 40;
     private const int MaxFrames = 850;
+    private const int FramesInLayerTwo = 4;
     private readonly List<IWorldEvent> _events = new();
     private GameRoot _root = null!;
     private ScriptRunner? _runner;
@@ -26,6 +28,12 @@ public partial class SmokeTest : Node
     private bool _sawWatched;
     private bool _sawPulse;
     private bool _done;
+    private int _descendedFrames = -1;
+    private bool _summaryAtMissionEnd;
+    private string _summaryText = "";
+    private string _layerHudBefore = "";
+    private long _drawsAtDescent;
+    private int _projectionsOnSurface;
 
     public override void _Ready()
     {
@@ -56,10 +64,25 @@ public partial class SmokeTest : Node
                 _calmedAfterHiding = true;
         }
 
+        if (_descendedFrames >= 0)
+        {
+            // Second part: a few frames one layer down, so the views draw the new town (more Projections) at least once.
+            for (var i = 0; i < 10; i++) _root.Step();
+            if (++_descendedFrames < FramesInLayerTwo) return;
+            _done = true;
+            Report();
+            return;
+        }
+
         if (!_runner.Finished && !world.State.Mission.Completed && _frames < MaxFrames) return;
         if (_frames < 3) return; // let the views draw at least once
-        _done = true;
-        Report();
+        _summaryAtMissionEnd = _root.SummaryView.Showing && _root.SummaryView.Summary is { Anomalies: > 0 };
+        _summaryText = _root.SummaryView.Showing ? _root.SummaryView.Text : "";
+        _layerHudBefore = _root.Hud.LayerText;
+        _drawsAtDescent = _root.Actors.DrawCount;
+        _projectionsOnSurface = world.State.Npcs.Count;
+        _root.Descend();
+        _descendedFrames = 0;
     }
 
     private IReadOnlyList<string>? _replayMismatches;
@@ -91,8 +114,13 @@ public partial class SmokeTest : Node
             ("mini-game overlay was shown", _sawOverlay),
             ("won a calm-down mini-game", _events.OfType<MiniGameSucceeded>().Any()),
             ("all projections calmed back to Friendly", _calmedAfterHiding),
-            ("completed the mission", _events.OfType<MissionCompleted>().Any()),
-            ("end-of-level summary is showing", _root.SummaryView.Showing && _root.SummaryView.Summary is { Anomalies: > 0 }),
+            ("completed the mission", _events.OfType<MissionCompleted>().Count() == 1),
+            ("end-of-level summary was showing, offering the way down", _summaryAtMissionEnd && _summaryText.Contains("layer 1 of 3") && _summaryText.Contains("Enter")),
+            ("HUD showed the layer", _layerHudBefore.StartsWith("Layer 1/3")),
+            ("descended into layer 2 through the scene", world.State.Layer.Number == 2 && _events.OfType<LayerChanged>().Any(c => c is { ToLayer: 2, KickedOut: false })),
+            ("layer 2 is a fresh, bigger town on a restarted mission", world.State.Npcs.Count > _projectionsOnSurface && !world.State.Mission.Completed && world.State.Mission.StepIndex == 0),
+            ("summary gone, HUD shows layer 2 and its first goal", !_root.SummaryView.Showing && _root.Hud.LayerText.StartsWith("Layer 2/3") && _root.Hud.MissionText.Contains("1/5")),
+            ("the views drew the new town and its look", _root.Actors.DrawCount > _drawsAtDescent && _root.Distortion.Depth > 0),
             ("the readout saw watchers and a noticed act", _sawWatched && _sawPulse),
             ("awareness overlay and screen-edge indicator drew", _root.Awareness.DrawCount > 0 && _root.Vignette.PeakStrength > 0),
             ("HUD shows the mission", _root.Hud.MissionText.Contains("The Briefcase")),

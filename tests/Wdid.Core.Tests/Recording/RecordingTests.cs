@@ -43,6 +43,7 @@ public sealed class RecordingTests
             new MoveCommand(new Vec2(0.70710677f, -0.70710677f)), new RunCommand(true), new MoveToCommand(3, 4, true),
             new InteractCommand(), new TakeItemCommand("cake"), new TakeItemCommand(), new JumpCommand(), new BendCommand(),
             new HideCommand(), new MiniGameInputCommand(MiniGameInput.Choose(2)), new MiniGameInputCommand(MiniGameInput.Press),
+            new DescendCommand(),
         };
         var recording = new RunRecording
         {

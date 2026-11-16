@@ -1,5 +1,6 @@
 using System.Globalization;
 using Wdid.Core.Geometry;
+using Wdid.Core.Layers;
 using Wdid.Core.Map;
 using Wdid.Core.Missions;
 using Wdid.Core.Simulation;
@@ -16,6 +17,14 @@ public static class ConfigValidator
     public static IReadOnlyList<string> Validate(GameConfig config, ObjectiveRegistry? objectives = null)
     {
         objectives ??= ObjectiveRegistry.CreateDefault();
+        var errors = ValidateData(config, objectives);
+        if (errors.Count == 0) ValidateLayers(config, objectives, errors); // layers are checked against sound base data
+        return errors;
+    }
+
+    /// <summary>Everything but the layers: balance, norms, level and mission of one config as it would be played.</summary>
+    private static List<string> ValidateData(GameConfig config, ObjectiveRegistry objectives)
+    {
         var errors = new List<string>();
         ValidateBalance(config.Balance, errors);
         ValidateNorms(config, errors);
@@ -28,6 +37,80 @@ public static class ConfigValidator
         ValidateMission(config, objectives, validation, errors);
         if (errors.Count == 0) ValidateCheckpointDistances(config, objectives, validation, errors);
         return errors;
+    }
+
+    /// <summary>
+    /// The layers' own values, the promise that the first layer is the base balance, and — by composing each deeper
+    /// layer and validating the result like any data set — everything the modifiers and extra watchers could break.
+    /// </summary>
+    private static void ValidateLayers(GameConfig config, ObjectiveRegistry objectives, List<string> errors)
+    {
+        if (config.Layers is not { } layers) return;
+        if (layers.Layers.Count == 0)
+        {
+            errors.Add("layers: no layers.");
+            return;
+        }
+
+        var ids = new HashSet<string>();
+        var level = config.Level;
+        var taken = new Dictionary<GridPos, string> { [new GridPos(level.PlayerStartX, level.PlayerStartY)] = "the player start" };
+        foreach (var step in config.Mission.Steps) taken.TryAdd(new GridPos(step.CheckpointX, step.CheckpointY), $"the checkpoint of step '{step.Id}'");
+        foreach (var spot in level.HidingSpots) taken.TryAdd(new GridPos(spot.X, spot.Y), $"hiding spot '{spot.Id}'");
+
+        for (var i = 0; i < layers.Layers.Count; i++)
+        {
+            var l = layers.Layers[i];
+            var where = $"layers: layer {i + 1} ('{l.Id}')";
+            void Scale(string name, float value, bool zeroAllowed = false)
+            {
+                if (!(value > 0 || (zeroAllowed && value == 0)) || float.IsInfinity(value))
+                    errors.Add(string.Create(CultureInfo.InvariantCulture, $"{where}: {name} ({value}) must be {(zeroAllowed ? "≥" : ">")} 0."));
+            }
+
+            if (string.IsNullOrWhiteSpace(l.Id) || !ids.Add(l.Id)) errors.Add($"{where}: needs a unique id.");
+            if (string.IsNullOrWhiteSpace(l.Name)) errors.Add($"{where}: needs a name (the HUD shows it).");
+            Scale("normWeightScale", l.NormWeightScale);
+            Scale("suspicionGainScale", l.SuspicionGainScale);
+            Scale("suspicionDecayScale", l.SuspicionDecayScale, zeroAllowed: true);
+            Scale("shockRadiusScale", l.ShockRadiusScale);
+            Scale("alarmRadiusScale", l.AlarmRadiusScale, zeroAllowed: true);
+            Scale("visionRangeScale", l.VisionRangeScale);
+            Scale("visionAngleScale", l.VisionAngleScale);
+            Scale("tensionScale", l.TensionScale);
+            if (l.Distortion is < 0 or > 1 || float.IsNaN(l.Distortion))
+                errors.Add(string.Create(CultureInfo.InvariantCulture, $"{where}: distortion ({l.Distortion}) must be 0 to 1."));
+            if (l.PaletteShift is < -0.5f or > 0.5f || float.IsNaN(l.PaletteShift))
+                errors.Add(string.Create(CultureInfo.InvariantCulture, $"{where}: paletteShift ({l.PaletteShift}) must be −0.5 to 0.5 (turns of hue)."));
+            if (l.CollapsesToKick < 0) errors.Add($"{where}: collapsesToKick ({l.CollapsesToKick}) must be ≥ 0 (0 = never).");
+
+            if (i == 0)
+            {
+                if (!LayerComposer.IsNeutral(l))
+                    errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra watchers) — tests, scripts and playtest recordings are measured against it.");
+                if (l.CollapsesToKick != 0) errors.Add($"{where}: collapsesToKick must be 0 in the first layer — there is no layer above it.");
+                continue;
+            }
+
+            var perception = config.Balance.Perception;
+            if (perception.VisionHalfAngleDegrees * l.VisionAngleScale > 179f)
+                errors.Add(string.Create(CultureInfo.InvariantCulture,
+                    $"{where}: visionAngleScale ({l.VisionAngleScale}) widens the vision cone beyond 179° half-angle."));
+            if (config.Balance.Suspicion.ShockSuspicion > 0 && l.ShockRadiusScale > 0 && LayerComposer.ShockMinStrength(config.Balance, l.ShockRadiusScale) <= 0)
+                errors.Add(string.Create(CultureInfo.InvariantCulture,
+                    $"{where}: shockRadiusScale ({l.ShockRadiusScale}) reaches beyond sight — every glimpsed heavy act would shock; keep it below {perception.VisionStrength / (perception.VisionStrength - config.Balance.Suspicion.ShockMinStrength):0.##}."));
+            foreach (var watcher in l.ExtraWatchers)
+            {
+                if (watcher.Contact || watcher.ChecksTickets)
+                    errors.Add($"{where}: extra watcher '{watcher.Id}' may not be a contact or a ticket inspector — the mission must not depend on a layer.");
+                if (taken.TryGetValue(new GridPos(watcher.X, watcher.Y), out var what))
+                    errors.Add($"{where}: extra watcher '{watcher.Id}' stands on {what} ({watcher.X},{watcher.Y}).");
+            }
+
+            if (errors.Count > 0) continue;
+            foreach (var problem in ValidateData(LayerComposer.Compose(config, i + 1), objectives))
+                errors.Add($"{where}: {problem}");
+        }
     }
 
     private static void ValidateBalance(BalanceConfig b, List<string> errors)

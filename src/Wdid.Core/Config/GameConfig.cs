@@ -11,8 +11,17 @@ public sealed record GameConfig
     public required MissionConfig Mission { get; init; }
     public required LevelConfig Level { get; init; }
 
+    /// <summary>The dream's layers, or null for data without <c>layers.json</c> (a single, unmodified layer).</summary>
+    public LayersConfig? Layers { get; init; }
+
     /// <summary>
-    /// Short hash of the four data files the config was loaded from (line endings normalised), or empty for configs built
+    /// Set on the config a layer is played with (see <c>LayerComposer</c>): the loaded data it was derived from, so a
+    /// composed config can be handed to anything that expects loaded data without its modifiers being applied twice.
+    /// </summary>
+    public GameConfig? ComposedFrom { get; init; }
+
+    /// <summary>
+    /// Short hash of the data files the config was loaded from (line endings normalised), or empty for configs built
     /// in code. Recordings store it so a replay can refuse data that would not reproduce the run.
     /// </summary>
     public string DataVersion { get; init; } = "";

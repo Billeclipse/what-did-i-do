@@ -1,9 +1,10 @@
 using Godot;
 using Wdid.Core.Config;
+using Wdid.Core.Commands;
 using Wdid.Core.Events;
+using Wdid.Core.Layers;
 using Wdid.Core.Recording;
 using Wdid.Core.Simulation;
-using Wdid.Core.Summary;
 
 namespace Wdid.Presentation;
 
@@ -12,7 +13,8 @@ namespace Wdid.Presentation;
 /// <c>_PhysicsProcess</c>, forwards keyboard input as commands and builds the views. No game rules here.
 /// Every run is recorded (seed, data version, every command with its tick) and saved to
 /// <c>user://recordings/run-&lt;timestamp&gt;.json</c> when the mission ends, on restart or quit, and on F9, so SimRunner
-/// can replay real play exactly (<c>--replay</c>).
+/// can replay real play exactly (<c>--replay</c>). When a layer's mission is finished the summary stays up until the
+/// player descends (Enter) — a command like any other, so one recording holds the whole way down.
 /// </summary>
 public partial class GameRoot : Node2D
 {
@@ -34,6 +36,9 @@ public partial class GameRoot : Node2D
     /// <summary>Seed for the run (0 = derive from the clock).</summary>
     public ulong Seed { get; set; }
 
+    /// <summary>Layer the run starts in (1-based). The game starts on the surface; tools may look deeper.</summary>
+    public int StartLayer { get; set; } = 1;
+
     public World World { get; private set; } = null!;
     public EventBus Bus { get; } = new();
     public ActorsView Actors { get; private set; } = null!;
@@ -45,6 +50,7 @@ public partial class GameRoot : Node2D
     public Hud Hud { get; private set; } = null!;
     public MiniGameOverlay Overlay { get; private set; } = null!;
     public SummaryView SummaryView { get; private set; } = null!;
+    public DistortionLayer Distortion { get; private set; } = null!;
 
     /// <summary>True once the root finished building its children.</summary>
     public bool IsReady { get; private set; }
@@ -55,9 +61,9 @@ public partial class GameRoot : Node2D
         RenderingServer.SetDefaultClearColor(Palette.Background);
         var config = GameDataLoader.LoadDefault();
         var seed = Seed != 0 ? Seed : (ulong)Time.GetTicksUsec();
-        World = World.CreateNew(config, seed, Bus);
+        World = World.CreateNew(config, seed, Bus, startLayer: StartLayer);
         // Recorded in scripted mode too (so the soak test covers its cost), but only real play is written to disk.
-        _recorder = new CommandRecorder(seed);
+        _recorder = new CommandRecorder(seed, World.State.Layer.Number);
         World.Recorder = _recorder;
         _startedAt = Time.GetDatetimeStringFromSystem();
         if (!ScriptedMode)
@@ -82,9 +88,9 @@ public partial class GameRoot : Node2D
         camera.Bind(World, Actors);
         camera.MakeCurrent();
 
-        var distortion = new DistortionLayer();
-        AddChild(distortion);
-        distortion.Bind(World);
+        Distortion = new DistortionLayer();
+        AddChild(Distortion);
+        Distortion.Bind(World);
         Vignette = new WatchedVignette();
         AddChild(Vignette);
         Vignette.Bind(World, Actors, Notice);
@@ -98,7 +104,7 @@ public partial class GameRoot : Node2D
         AddChild(SummaryView);
 
         Bus.Subscribe(OnWorldEvent);
-        GD.Print($"What Did I Do? loaded '{config.Level.Name}' with {World.State.Npcs.Count} projections (seed {seed}).");
+        GD.Print($"What Did I Do? loaded '{config.Level.Name}' with {World.State.Npcs.Count} projections (seed {seed}, layer {World.State.Layer.Number} of {World.LayerCount}).");
         IsReady = true;
     }
 
@@ -115,8 +121,22 @@ public partial class GameRoot : Node2D
         Actors.Alpha = ScriptedMode || _clock is null ? ScriptedAlpha : (float)_clock.Alpha;
         if (ScriptedMode) return;
         if (Input.IsActionJustPressed(_saveRecordingAction)) SaveRecording(announce: true);
-        if (World.State.Mission.Completed && Input.IsActionJustPressed(InputSetup.Restart))
+        if (World.CanDescend && Input.IsActionJustPressed(InputSetup.Descend)) Descend();
+        else if (World.State.Mission.Completed && Input.IsActionJustPressed(InputSetup.Restart))
             GetTree().ReloadCurrentScene();
+    }
+
+    /// <summary>
+    /// Goes one layer deeper once the mission is finished (also used by the smoke test): sends the command and runs the
+    /// one tick that carries it out, since the simulation otherwise rests while the summary is up.
+    /// </summary>
+    public void Descend()
+    {
+        if (!World.CanDescend) return;
+        World.Enqueue(new DescendCommand());
+        Actors.CapturePrevious();
+        World.Tick();
+        Notice.Update();
     }
 
     /// <summary>Saves the run so far when the scene goes away (restart or quit).</summary>
@@ -160,8 +180,20 @@ public partial class GameRoot : Node2D
     private void OnWorldEvent(IWorldEvent e)
     {
         Hud.OnEvent(e);
-        if (e is not MissionCompleted) return;
-        SummaryView.Show(World.Config.Mission.Name, LevelSummaryBuilder.Build(World.Config, World.State.Log, World.State.Tick));
-        CallDeferred(MethodName.SaveAtMissionEnd); // after this tick finished, so the summary hash matches the final state
+        switch (e)
+        {
+            case LayerChanged:
+                // Another town: nothing of the old one may linger on screen or in the keys that are held.
+                SummaryView.Dismiss();
+                Actors.CapturePrevious();
+                _input.Reset();
+                break;
+            case MissionCompleted:
+                var layer = World.State.Layer.Number;
+                var next = World.CanDescend ? LayerComposer.Layer(World.LoadedConfig, layer + 1)?.Name : null;
+                SummaryView.Show(World.Config.Mission.Name, LayerReport.Current(World).Summary, layer, World.LayerCount, next);
+                CallDeferred(MethodName.SaveAtMissionEnd); // after this tick finished, so the summary hash matches the final state
+                break;
+        }
     }
 }

@@ -344,6 +344,57 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Idle friendly cones at 30 %, not hidden.** *They still show where it is safe to walk; they just stop competing with
   the cones of people who are looking at you or are upset.*
 
+## 2026-11-17 — S3a: dream layers
+- **A layer is a composed config, not a flag the systems read.** `LayerComposer.Compose(loaded, n)` scales balance values
+  and step norm weights and appends the layer's watchers to the level; the world swaps its `Config`, lookup and judge.
+  *No system changed, every layer effect is an existing, already-tested config key, and a replay of a layer's log only
+  needs that layer's config.* Alt: a `LayerModifiers` object consulted in six systems (every new modifier touches code);
+  a separate `World` per layer driven by a wrapper (recorder, replay, script runner, SimRunner and the Godot root would
+  all need to follow a world swap).
+- **Layer 1 returns the loaded config itself** (reference-equal), and the validator rejects a first layer with any
+  modifier or watcher. *"Layer 1 = today's balance exactly" should be a property of the code, not of the numbers in a
+  file someone may edit.* A composed config remembers what it was composed from (`GameConfig.ComposedFrom`), so handing
+  `world.Config` to something that composes again never stacks modifiers.
+- **Descending is a command, not automatic.** *Existing scripts and tests end at "mission complete" and stay valid
+  untouched; the player reads the summary (and, in S3b, the verdict) first; the recording contains the descent.*
+- **Layer changes happen at the start of `World.Tick()`, outside the pipeline.** *They swap what the systems read; the
+  tick then runs entirely in the new layer.* The kick is therefore two-step: the collapse rewinds as usual and sets
+  `Layer.KickPending` (saved state), the next tick moves up. A mission finished in the same tick wins over a pending kick.
+- **One state, one log, one clock for the whole run.** The state is rebuilt in place (`LayerTransition`); a stay is a tick
+  window of the log (`LayerVisit`), which is exactly what a per-layer summary and S3b's verdict need. The run's counters
+  (episodes, collapses, games) stay cumulative; per-stay numbers come from the log window.
+- **New seed = SplitMix finaliser of (RNG state, layer).** *New on every descent, identical on every replay, nothing to
+  store.* Honest limit: the town's routines are deterministic, so the seed changes little today.
+- **Layer state is omitted from the saved state while pristine** (`WorldState.SavedLayer`). *The S2 rule — a new state
+  field changes the hash of every recording — would otherwise have cost the exact replay of the playtest recordings.*
+  Collapses per stay are derived (`Dream.Collapses − Layer.CollapsesAtStart`) so that a collapse in layer 1 does not end
+  the pristine state either.
+- **`layers.json` is optional in a data folder and enters the data version only when present.** *The playtest snapshot has
+  no such file and must keep loading under its recorded version.* Missing = one unmodified layer.
+- **Extra watchers are full NPC entries** and each deeper layer is validated by composing it and running the normal
+  validation. *No second, weaker set of rules for layer NPCs.* Layers 2 and 3 list their watchers in full (no inheritance):
+  a layer file should be readable on its own, and layer 3 raises their alertness.
+- **Meaning of the scales that had no single key:** "shock radius" scales the distance at which the perception strength
+  crosses `shockMinStrength` (strength falls linearly, so the threshold becomes `visionStrength − (visionStrength −
+  threshold) × scale`); "tension rate" scales everything that feeds tension (suspicion weights, hostile bonus, attack
+  pressure), not `collapseAt`. Angle scales are kept small (×1.04, ×1.08): at ×1.1 the reading passenger sees the
+  hand-over spot out of the corner of his eye for good and no unseen moment is left.
+- **Watchers sit where the non-careful routes are strange** (the queue, the kitchen's front door, the barrier, the
+  hand-over), and the platform watcher looks away in step with passenger 1 (5 s / 7 s), so careful play stays possible;
+  for the careful route depth bites through further sight (the station guard reaching the train) and the waiter's line
+  through the kitchen door.
+- **A script stops when thrown out; that is not a failure.** *Its remaining steps were written for a layer it is no longer
+  in.* `KickedOut` is separate from `Failed`, SimRunner prints `THROWN OUT` and exits 0 unless a wait had timed out.
+- **Per-layer measurements start a run in that layer** (`--layer N`, `World.CreateNew(startLayer:)`,
+  `RunRecording.StartLayer`). *Careless scripts never reach layer 2 by themselves; comparing layers needs the same
+  script in each.*
+- **The palette shift spares saturated colours.** *Seen in the first layer-3 picture: a hue rotation over the whole
+  screen turned "friendly" green towards "uneasy" yellow — the layer would have broken S2's colour language.* The shader
+  rotates only colours below ~0.5–0.6 saturation (the world); mood colours, arcs and rings stay. Alt: draw the actors on
+  a canvas layer above the distortion (they would then no longer wobble with the ground under them).
+- **Presentation values (`distortion`, `paletteShift`) do live in `layers.json`,** unlike S2's view constants: the brief
+  asks for them per layer, and they belong with the rest of what makes a layer.
+
 ## 2026-11-15 — S1: witness shock + alarm, fare counted once (playtest 2)
 **Diagnosis** (`SimRunner --replay <run> --timeline` on `playtests/2026-11-14`, old balance; done on branch
 `prototype/suspicion-fixes`, whose `docs/playtest-2-diagnosis.md` has the full tables):

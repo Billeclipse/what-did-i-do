@@ -8,7 +8,7 @@ namespace Wdid.Presentation.Tests;
 /// <summary>
 /// Developer tool (needs a real display, e.g. xvfb-run): plays the smoke scenario at a watchable speed and saves PNGs at
 /// key moments to the folder given by <c>-- --out &lt;dir&gt;</c> (optionally <c>--script &lt;file.json&gt;</c>, <c>--seed N</c>,
-/// <c>--speed X</c> = simulated seconds per real second, e.g. for <c>--write-movie</c> recordings). Not part of the automated checks.
+/// <c>--layer N</c> = start in that layer of the dream, <c>--speed X</c> = simulated seconds per real second, e.g. for <c>--write-movie</c> recordings). Not part of the automated checks.
 /// </summary>
 public partial class Screenshots : Node
 {
@@ -20,6 +20,7 @@ public partial class Screenshots : Node
     private string _out = "user://screenshots";
     private int _framesAfterEnd;
     private ulong _seed = 7;
+    private int _layer = 1;
     private double _speed;
     private double _tickDebt;
     private long _usedPulse = -1;
@@ -34,11 +35,13 @@ public partial class Screenshots : Node
             if (args[i] == "--script") scriptPath = args[i + 1];
             if (args[i] == "--speed") _speed = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             if (args[i] == "--seed") _seed = ulong.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            if (args[i] == "--layer") _layer = int.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
         }
         DirAccess.MakeDirRecursiveAbsolute(_out);
         _root = GD.Load<PackedScene>("res://Scenes/Main.tscn").Instantiate<GameRoot>();
         _root.ScriptedMode = true;
         _root.Seed = _seed;
+        _root.StartLayer = _layer;
         AddChild(_root);
         _root.Bus.Subscribe(_events.Add);
         var json = scriptPath is null ? Godot.FileAccess.GetFileAsString("res://Tests/smoke_script.json") : System.IO.File.ReadAllText(scriptPath);

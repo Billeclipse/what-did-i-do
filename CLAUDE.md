@@ -17,6 +17,9 @@
 - World is a tile grid in Core (own line of sight + A*). Commands in, events out (`IEventBus`).
 - Systems (`IWorldSystem`) run in a fixed order: Input → Movement → Perception → NormEvaluation → Suspicion →
   NpcBehaviour → Tension → Hiding → MiniGame → Mission.
+- Dream layers (`layers.json`) are modifiers composed into the config a layer is played with (`LayerComposer`); systems never
+  ask which layer it is. Layer changes happen in `World.Tick()` before the pipeline, never inside a system. Layer 1 must stay
+  the base balance (the validator enforces it).
 - Every tunable number, norm and mission lives in JSON (`src/Wdid.Core/Data`) loaded into typed `*Config` records.
 - `WorldState` must round-trip through System.Text.Json.
 - Style: one public type per file, file-scoped namespaces, `sealed` by default, records for immutable data,

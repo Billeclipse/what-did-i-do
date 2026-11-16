@@ -22,6 +22,23 @@ public sealed class ReplayRunner
     /// <summary>True once the world reached the tick the recording was saved at.</summary>
     public bool Finished => _world.State.Tick >= _recording.Summary.FinalTick;
 
+    /// <summary>
+    /// True when the replay has nothing more to show: the recording's last tick was reached, or the mission is finished
+    /// and no recorded descent is still to come (a loose replay can finish earlier than the recorded run did).
+    /// </summary>
+    public bool Done => Finished || (_world.State.Mission.Completed && !HasDescentAhead);
+
+    private bool HasDescentAhead
+    {
+        get
+        {
+            var commands = _recording.Commands;
+            for (var i = _next; i < commands.Count; i++)
+                if (commands[i].Command is Commands.DescendCommand) return true;
+            return false;
+        }
+    }
+
     /// <summary>Enqueues the commands recorded for the coming tick, in their original order.</summary>
     public void BeforeTick()
     {
@@ -49,7 +66,7 @@ public sealed class ReplayRunner
         if (recording.DataVersion != config.DataVersion)
             throw new InvalidDataException(
                 $"The recording was made with data version {recording.DataVersion}, but the loaded data is {config.DataVersion}; it would not replay the same run.");
-        return World.CreateNew(config, recording.Seed, events);
+        return World.CreateNew(config, recording.Seed, events, startLayer: recording.StartLayer);
     }
 
     /// <summary>
@@ -57,5 +74,5 @@ public sealed class ReplayRunner
     /// recording was made with (pair it with <see cref="ReplayDivergence"/> to know how far the result means anything).
     /// </summary>
     public static World CreateLooseWorld(Wdid.Core.Config.GameConfig config, RunRecording recording, Wdid.Core.Events.IEventBus? events = null) =>
-        World.CreateNew(config, recording.Seed, events);
+        World.CreateNew(config, recording.Seed, events, startLayer: recording.StartLayer);
 }

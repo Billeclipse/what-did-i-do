@@ -15,18 +15,38 @@ public sealed class NoticeReadout
 {
     private readonly World _world;
     private readonly Dictionary<string, int> _index = new();
-    private readonly bool[] _contact;
-    private readonly long[] _noticedTick;
-    private readonly long[] _shockedTick;
-    private readonly long[] _alarmedTick;
-    private readonly int[] _alarmedBy;
+    private List<NpcState>? _npcs;
+    private bool[] _contact = Array.Empty<bool>();
+    private long[] _noticedTick = Array.Empty<long>();
+    private long[] _shockedTick = Array.Empty<long>();
+    private long[] _alarmedTick = Array.Empty<long>();
+    private int[] _alarmedBy = Array.Empty<int>();
     private long _lastNoticeTick = long.MinValue / 2;
     private string? _lastNoticeAction;
 
     public NoticeReadout(World world)
     {
         _world = world;
+        Rebuild();
+        CountWatchers();
+    }
+
+    /// <summary>
+    /// (Re)builds the per-Projection bookkeeping for the town as it is now. A layer change replaces the Projections, and
+    /// whatever was being noticed belongs to the layer that is gone.
+    /// </summary>
+    private void Rebuild()
+    {
+        var world = _world;
         var npcs = world.State.Npcs;
+        _npcs = npcs;
+        _index.Clear();
+        PulseTick = -1;
+        PulseWitnesses = 0;
+        PulseShocked = false;
+        AlarmTick = -1;
+        _lastNoticeTick = long.MinValue / 2;
+        _lastNoticeAction = null;
         _contact = new bool[npcs.Count];
         _noticedTick = new long[npcs.Count];
         _shockedTick = new long[npcs.Count];
@@ -39,8 +59,6 @@ public sealed class NoticeReadout
             _noticedTick[i] = _shockedTick[i] = _alarmedTick[i] = -1;
             _alarmedBy[i] = -1;
         }
-
-        CountWatchers();
     }
 
     /// <summary>Projections that see the player this tick.</summary>
@@ -82,6 +100,7 @@ public sealed class NoticeReadout
     /// <summary>As <see cref="Update()"/>, with the tick's events passed in (tests).</summary>
     public void Update(IReadOnlyList<IWorldEvent> events)
     {
+        if (!ReferenceEquals(_npcs, _world.State.Npcs)) Rebuild();
         CountWatchers();
         long tick = -1;
         var witnesses = 0;

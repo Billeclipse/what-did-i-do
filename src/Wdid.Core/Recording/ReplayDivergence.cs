@@ -7,7 +7,7 @@ namespace Wdid.Core.Recording;
 /// <summary>
 /// For loose replays (a recording replayed under <em>other</em> data, e.g. a balance experiment): replays the same
 /// recording under the data it was made with, in lockstep, and reports the first tick where the player's situation differs
-/// (position, hiding, mission step or inventory). Up to that tick the recorded inputs still mean what the player meant;
+/// (position, hiding, layer, mission step or inventory). Up to that tick the recorded inputs still mean what the player meant;
 /// after it they are just keystrokes in a different situation, so results past it are not evidence.
 /// </summary>
 public sealed class ReplayDivergence
@@ -52,6 +52,7 @@ public sealed class ReplayDivergence
         var moved = Vec2.Distance(a.Player.Position, b.Player.Position);
         Reason = moved > PositionTolerance ? $"player position differs by {moved:0.00} tiles"
             : a.Player.Hidden != b.Player.Hidden ? (a.Player.Hidden ? "the player is hidden here but not in the recorded run" : "the player is hidden in the recorded run but not here")
+            : a.Layer.Number != b.Layer.Number ? $"the layer differs ({a.Layer.Number} vs {b.Layer.Number})"
             : a.Mission.StepIndex != b.Mission.StepIndex || a.Mission.Completed != b.Mission.Completed ? $"mission step differs ({loose.Context.CurrentStep.Id} vs {_reference.Context.CurrentStep.Id})"
             : !a.Player.Inventory.SequenceEqual(b.Player.Inventory) ? "the inventory differs"
             : null;

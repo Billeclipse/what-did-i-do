@@ -21,16 +21,40 @@ public sealed class ScriptRunner
     private string _autoMode = "off";
     private long _lastCommandTick = -1;
     private bool _stoppedByTimeLimit;
+    private int _layer;
 
     public ScriptRunner(World world, CommandScript script)
     {
         _world = world;
         _script = script;
         _stepStartedAt = world.TimeSeconds;
+        _layer = world.State.Layer.Number;
     }
 
-    /// <summary>True when all steps ran or the script's time limit was hit.</summary>
-    public bool Finished => _index >= _script.Steps.Count || _stoppedByTimeLimit;
+    /// <summary>True when all steps ran, the script's time limit was hit or the dream threw the player out of the layer.</summary>
+    public bool Finished => _index >= _script.Steps.Count || _stoppedByTimeLimit || KickedOut;
+
+    /// <summary>
+    /// True when there is nothing left to play: the script finished, or the mission is complete and the script does not
+    /// go on to descend. Loops that play multi-layer scripts run until this; single-layer ones may stop at mission end.
+    /// </summary>
+    public bool Done => Finished || (_world.State.Mission.Completed && !HasDescentAhead);
+
+    /// <summary>
+    /// The dream collapsed too often and threw the player up one layer, where the mission starts again. A script is written
+    /// for the layers it descends through, so it stops here; whether that is a failure is the caller's call.
+    /// </summary>
+    public bool KickedOut { get; private set; }
+
+    private bool HasDescentAhead
+    {
+        get
+        {
+            for (var i = _index; i < _script.Steps.Count; i++)
+                if (_script.Steps[i].Do == "descend") return true;
+            return false;
+        }
+    }
 
     /// <summary>Notes, timeouts and step progress, in order.</summary>
     public List<string> Messages { get; } = new();
@@ -50,6 +74,14 @@ public sealed class ScriptRunner
     /// <summary>Enqueues due commands and advances past satisfied waits.</summary>
     public void BeforeTick()
     {
+        var layer = _world.State.Layer.Number;
+        if (layer < _layer && !KickedOut)
+        {
+            KickedOut = true;
+            Messages.Add($"[{_world.TimeSeconds:0.0}s] thrown out of layer {_layer}, back up to layer {layer}: the script stops here");
+        }
+
+        _layer = layer;
         var guard = 64;
         while (!Finished && guard-- > 0)
         {
@@ -126,6 +158,7 @@ public sealed class ScriptRunner
             case "hide": _world.Enqueue(new HideCommand()); break;
             case "enterHiding": if (!_world.State.Player.Hidden) _world.Enqueue(new HideCommand()); break;
             case "leaveHiding": if (_world.State.Player.Hidden) _world.Enqueue(new HideCommand()); break;
+            case "descend": _world.Enqueue(new DescendCommand()); break;
             case "autoMiniGames": _autoMode = s.Mode ?? "off"; break;
             case "note": Messages.Add($"[{_world.TimeSeconds:0.0}s] {s.Text}"); break;
             default: throw new InvalidDataException($"Unknown script action '{s.Do}'.");
@@ -143,6 +176,7 @@ public sealed class ScriptRunner
             "notHidden" => !st.Player.Hidden,
             "step" => _world.Context.CurrentStep.Id == s.Value && !st.Mission.Completed,
             "missionComplete" => st.Mission.Completed,
+            "layer" => st.Layer.Number == s.Count,
             "anyHostile" => st.Npcs.Any(n => n.Mood == NpcMood.Hostile),
             "noHostile" => st.Npcs.All(n => n.Mood != NpcMood.Hostile),
             "allFriendly" => st.Npcs.All(n => n.Mood == NpcMood.Friendly),

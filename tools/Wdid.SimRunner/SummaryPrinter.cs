@@ -1,4 +1,5 @@
 using System.Globalization;
+using Wdid.Core.Layers;
 using Wdid.Core.Simulation;
 using Wdid.Core.Summary;
 
@@ -18,5 +19,20 @@ internal static class SummaryPrinter
         output.WriteLine($"   anomalies: {summary.Anomalies} ({summary.NoticedAnomalies} noticed), strangest: {summary.Strangest?.Reason ?? "-"}");
         output.WriteLine($"   hidden: {F(summary.SecondsHidden)}s in {summary.TimesHidden} spot(s), mini-games won/failed: {summary.MiniGamesWon}/{summary.MiniGamesFailed}");
         output.WriteLine($"   replay judgement: {summary.Replay.Results.Count} findings, strongest: {summary.Replay.Strongest?.Reason ?? "-"}");
+        if (world.LayerCount == 1) return;
+
+        // One line per stay in a layer: the numbers above are the whole run's, these are each layer's own.
+        foreach (var stay in LayerReport.Stays(world))
+        {
+            var how = stay.Outcome switch
+            {
+                LayerOutcome.Completed => $"completed in {F(stay.Seconds)}s",
+                LayerOutcome.KickedOut => $"THROWN OUT after {F(stay.Seconds)}s",
+                _ => $"in progress after {F(stay.Seconds)}s",
+            };
+            var l = stay.Summary;
+            output.WriteLine($"   layer {stay.Layer} ({stay.Name}): {how}, first hostile {(stay.FirstHostileSeconds is { } f ? F(f) + "s" : "never")}, " +
+                             $"hostile episodes {l.HostileEpisodes}, collapses {l.DreamCollapses}, anomalies {l.Anomalies} ({l.NoticedAnomalies} noticed)");
+        }
     }
 }

@@ -22,6 +22,9 @@ public sealed record RunSummary
     public required int HostileEpisodes { get; init; }
     public required int Collapses { get; init; }
 
+    /// <summary>The layer the run stood in (1-based). Recordings from before layers existed have none: layer 1.</summary>
+    public int Layer { get; init; } = 1;
+
     public static RunSummary Of(World world)
     {
         var s = world.State;
@@ -37,6 +40,7 @@ public sealed record RunSummary
             NoticedAnomalies = summary.NoticedAnomalies,
             HostileEpisodes = s.Dream.HostileEpisodes,
             Collapses = s.Dream.Collapses,
+            Layer = s.Layer.Number,
         };
     }
 
@@ -50,6 +54,7 @@ public sealed record RunSummary
         }
 
         Check("final tick", FinalTick, expected.FinalTick);
+        Check("layer", Layer, expected.Layer);
         Check("step", StepId, expected.StepId);
         Check("mission completed", MissionCompleted, expected.MissionCompleted);
         Check("anomalies", Anomalies, expected.Anomalies);

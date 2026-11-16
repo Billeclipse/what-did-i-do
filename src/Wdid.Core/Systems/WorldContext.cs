@@ -3,6 +3,7 @@ using Wdid.Core.Commands;
 using Wdid.Core.Config;
 using Wdid.Core.Events;
 using Wdid.Core.Judging;
+using Wdid.Core.Layers;
 using Wdid.Core.Map;
 using Wdid.Core.Missions;
 using Wdid.Core.Randomness;
@@ -32,12 +33,13 @@ public sealed class WorldContext
         Judge = DreamJudge.Create(config.Norms);
     }
 
-    public GameConfig Config { get; }
+    /// <summary>The config of the current layer (see <see cref="LayerComposer"/>).</summary>
+    public GameConfig Config { get; private set; }
     public BalanceConfig Balance => Config.Balance;
     public WorldMap Map { get; }
     public LineOfSight Sight { get; }
     public GridPathfinder Paths { get; }
-    public LevelLookup Lookup { get; }
+    public LevelLookup Lookup { get; private set; }
     public WorldState State { get; }
     public IRandom Random { get; }
     public IEventBus Events { get; }
@@ -46,7 +48,7 @@ public sealed class WorldContext
     public ObjectiveRegistry Objectives { get; }
 
     /// <summary>The dream's judge: norms as judgment rules.</summary>
-    public Judge<DreamContext> Judge { get; }
+    public Judge<DreamContext> Judge { get; private set; }
 
     /// <summary>Seconds per tick.</summary>
     public float Dt => Balance.Simulation.TickSeconds;
@@ -60,6 +62,23 @@ public sealed class WorldContext
 
     /// <summary>Number of ticks per continuous-behaviour sample.</summary>
     public int SampleTicks => Math.Max(1, (int)MathF.Round(Balance.Actions.SampleSeconds / Dt));
+
+    /// <summary>The current layer's entry in <c>layers.json</c>, or null for data without layers.</summary>
+    public LayerConfig? Layer => LayerComposer.Layer(Config, State.Layer.Number);
+
+    /// <summary>True in the last layer (always, for data without layers): finishing the mission here wins the dream.</summary>
+    public bool IsDeepestLayer => State.Layer.Number >= LayerComposer.Count(Config);
+
+    /// <summary>
+    /// Switches to another layer's config (same map; other balance, norm weights and Projections). Only the world calls
+    /// this, between ticks.
+    /// </summary>
+    internal void Rebind(GameConfig config)
+    {
+        Config = config;
+        Lookup = new LevelLookup(config.Level);
+        Judge = DreamJudge.Create(config.Norms);
+    }
 
     /// <summary>The mission step currently in progress (the last one once the mission is complete).</summary>
     public MissionStepConfig CurrentStep =>

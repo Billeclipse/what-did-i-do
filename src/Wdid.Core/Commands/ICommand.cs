@@ -17,6 +17,7 @@ namespace Wdid.Core.Commands;
 [JsonDerivedType(typeof(BendCommand), "bend")]
 [JsonDerivedType(typeof(HideCommand), "hide")]
 [JsonDerivedType(typeof(MiniGameInputCommand), "miniGame")]
+[JsonDerivedType(typeof(DescendCommand), "descend")]
 public interface ICommand
 {
 }

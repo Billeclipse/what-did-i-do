@@ -11,6 +11,7 @@
 | M7 – Balance & polish | ✅ done |
 | S1 – Suspicion that real players feel | ✅ done |
 | S2 – Noticing made readable | ✅ done |
+| S3a – Dream layers | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -420,6 +421,78 @@ only a rude player (164 acts) or one pestering a single NPC (133) did. Diagnosis
   shock and alarm). In every repository script a shock also raises an alarm, so `s2_shock` and `s2_alarm` are two
   different shocks and both show the white lines.
 - Presentation only: no Core, data or test change. `dotnet test` 279 passing; smoke + soak green, 0 managed bytes per frame.
+
+## S3a — dream layers (2026-11-17)
+*Progression: the same level and mission, three layers deep; each layer is modifiers on the existing config.*
+- **`layers.json`** (new, embedded like the other data; optional in a data folder so the playtest snapshot still loads):
+  per layer `normWeightScale`, `suspicionGainScale`, `suspicionDecayScale`, `shockRadiusScale`, `alarmRadiusScale`,
+  `visionRangeScale`, `visionAngleScale`, `tensionScale`, `distortion`, `paletteShift`, `collapsesToKick`, `extraWatchers`
+  (full NPC entries). **`LayerComposer`** turns loaded data + layer number into the config that layer is played with;
+  a layer without modifiers returns the loaded config itself, so layer 1 is the base balance bit for bit.
+
+  | Layer | norms | gain | decay | shock r. | alarm r. | vision range / angle | tension | watchers | kick at collapse |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 1 The Café Dream | ×1 | ×1 | ×1 | ×1 | ×1 | ×1 / ×1 | ×1 | 25 (base) | never |
+  | 2 The Dream Beneath | ×1.1 | ×1.2 | ×0.8 | ×1.1 | ×1.25 | ×1.1 / ×1.04 | ×1.15 | +2 = 27 (queue, platform) | 2nd |
+  | 3 The Deep Dream | ×1.2 | ×1.4 | ×0.6 | ×1.25 | ×1.5 | ×1.2 / ×1.08 | ×1.3 | +4 = 29 (+ kitchen door, conductor) | 2nd |
+- **Descent:** `DescendCommand` (Enter in the game, `descend` in scripts) once the mission is finished — a command, so the
+  summary is read first and the descent is part of the recording. `LayerTransition` rebuilds the state in place: fresh
+  player, Projections, items, props and mission under a new seed (derived from the run's RNG state and the layer); the
+  clock, the action log, the run's counters and the layer history go on. Finishing the deepest layer publishes `DreamWon`.
+- **Collapse:** the first in a stay rewinds the step as before; the collapse numbered `collapsesToKick` (2) also flags the
+  kick, and the next tick starts one layer up with the mission from step one (`LayerChanged { KickedOut }`). Layer 1 never
+  kicks (0, enforced). Collapses are counted per stay, not per run.
+- **State / recordings:** `WorldState.Layer` (number, start tick, collapses at start, pending kick, history of stays). It
+  is left out of the saved state while pristine, so runs that never left layer 1 — every recording made before layers —
+  keep their state hash: `playtests/2026-11-14` normal / rude / one-person still replay exactly (now a test).
+  `RunSummary.Layer`, `RunRecording.StartLayer`; `ReplayDivergence` also compares the layer. The data version now includes
+  `layers.json` when present (the snapshot's version is unchanged).
+- **Validator:** ids, names, positive scales, distortion 0..1, palette shift ±0.5, `collapsesToKick ≥ 0`; the first layer
+  must be neutral and cannot kick; vision angle ≤ 179°, shock radius within sight; extra watchers may not be contacts or
+  ticket inspectors nor stand on the player start, a checkpoint or a hiding spot; and every deeper layer is composed and
+  run through the whole normal validation (walkable tiles, duplicate ids, routines, reachability, checkpoints).
+- **Godot:** HUD line "Layer 2/3 · The Dream Beneath" under the tension meter; the distortion shader gained `depth` (constant
+  wobble, slower sway, slight desaturation, vignette) and `hue_shift` (palette rotation), both from the layer and faded
+  in over about a second — strongly saturated colours (the mood colours, arcs and rings of S2) keep their hue, only the
+  muted world palette turns; the summary panel grew (its last line no longer overflows); the summary names the layer and offers Enter (deeper) / R (start over), or announces the bottom
+  of the dream; toasts for descending, being thrown out and winning. The views follow the new town (cones for new
+  Projections, readout rebuilt, held keys re-sent). Still 0 managed bytes per frame.
+- **SimRunner:** `--layer N`, `DESCENT` / `THROWN OUT` lines, and one line per stay at the end (`LayerReport`, shared
+  with the tests and the summary screen). `ScriptRunner`: `descend`, wait `layer`, `Done`, and it stops when thrown out.
+- **Layer 1 is unchanged:** no existing test, script or balance value was edited; every repository script ends in the
+  byte-identical state with and without `layers.json` (`LayerOne_IsTheGameWithoutLayers`); all scripts exit 0 on seeds
+  1–5, 7; the four playtest balance tests pass as they were.
+
+**Per layer, each script started in that layer** (`--layer N`, seeds 1–5 and 7; the numbers do not vary with the seed):
+
+| Script | Layer 1 | Layer 2 | Layer 3 |
+| --- | --- | --- | --- |
+| careful (`careful-layers.json`, one run through all three) | never hostile, 0 episodes, **53.5 s** | never, 0, **80.5 s** | never, 0, **53.1 s** |
+| `human.json` | first hostile 15.6 s, 1 episode, 0 collapses, **27.8 s** | first hostile **9.6 s**, 1 episode, 1 collapse; not finished as scripted | first hostile **9.6 s**, 2 episodes, **thrown out at 18.4 s** |
+| `chaotic.json` | first hostile 10.1 s, 2 episodes, 1 collapse, **37.2–38.7 s** | first hostile **4.5 s**, 2 episodes, **thrown out at 19.2 s** | first hostile **3.5 s**, 2 episodes, **thrown out at 46.3 s** |
+
+  The careful run is 187.3 s in total with 36 strange acts, none noticed. Its route changes with depth: in layer 2 the
+  station guard sees the train from the hall (range ×1.1), so the hand-over moves to the far side of the contact and waits
+  longer for an unseen moment (hence 80.5 s); in layer 3 a waiter watches the kitchen through its front door, so the key is
+  taken while the chef is at the stove and the cabinet opened from beside the back door. The plain `sneaky.json` route
+  fails below layer 1 (layer 2: the hand-over is seen; layer 3: the waiter is shocked by the pickpocketing, the alarm turns
+  the chef round, hostile at 36.3 s, collapse).
+- Tests (+42, `tests/Wdid.Core.Tests/Layers`): composer (scales, norm weights, no stacking, layer 1 is the same instance),
+  descent, seeds, winning, kick rules and their configuration, state round-trip and resume in layer 3, stays report,
+  the validator rules, data version, script and readout across a layer change, the careful run on all swept seeds, layer 1
+  = no layers on 7 script/seed pairs, human hostile sooner per layer, careless thrown out of layers 2 and 3, recording and
+  exact replay through three layers and from a deeper start, old playtest recordings still exact. `dotnet test`: 321
+  passing. Smoke test: 6 new checks (descends through the scene, bigger town, HUD, look) and its recording replays with
+  the descent.
+- **Known / open:** the deeper layers are untested on real players. The human and careless scripts are linear and cannot
+  adapt after a collapse, so "not finished as scripted" in layer 2 says the script broke, not that the layer cannot be
+  finished. Cutting the queue (weight 0.6 × 1.1) in front of the queue watcher is enough to turn layer 2 hostile at
+  9.6 s — steep next to layer 1's 15.6 s; a playtest should say whether layer 2 needs to be gentler. A new seed changes
+  little by itself: the routines are deterministic, the RNG only decides searches and mini-games. Layer 3 has 29
+  Projections, above the plan's 15–25 for the base level. `--timeline` covers only the last layer stayed in. The look was
+  checked once on a real display (Screenshots tool, `--layer 1` and `--layer 3`, OpenGL on Windows), not on other GPUs.
+
+**Next:** S3b — a verdict per layer from `Wdid.Judgment`, carried into the next layer.
 
 ## Chase stall in the kitchen corner (2026-11-05)
 Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),

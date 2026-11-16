@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Wdid.Judgment;
 
 namespace Wdid.Core.State;
@@ -19,6 +20,22 @@ public sealed class WorldState
     public MiniGameSessionState MiniGames { get; set; } = new();
     public ActionLog Log { get; set; } = new();
     public long NextAnomalyId { get; set; } = 1;
+
+    /// <summary>Which layer of the dream this is and the stays before it.</summary>
+    [JsonIgnore]
+    public LayerState Layer { get; set; } = new();
+
+    /// <summary>
+    /// <see cref="Layer"/> as it is saved: left out while pristine, so the saved state (and with it the state hash in
+    /// recordings) of a run that never left the first layer is what it was before layers existed.
+    /// </summary>
+    [JsonPropertyName("layer")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LayerState? SavedLayer
+    {
+        get => Layer.IsPristine ? null : Layer;
+        set => Layer = value ?? new LayerState();
+    }
 
     /// <summary>Simulation time in seconds.</summary>
     public double TimeSeconds(float tickSeconds) => Tick * (double)tickSeconds;

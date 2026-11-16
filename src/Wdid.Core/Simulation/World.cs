@@ -1,6 +1,7 @@
 using Wdid.Core.Commands;
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Layers;
 using Wdid.Core.Map;
 using Wdid.Core.MiniGames;
 using Wdid.Core.Missions;
@@ -12,7 +13,9 @@ namespace Wdid.Core.Simulation;
 
 /// <summary>
 /// The simulation facade: owns the state, runs the systems in their fixed order once per <see cref="Tick"/>,
-/// takes commands in and publishes events out. Engine-agnostic and fully deterministic.
+/// takes commands in and publishes events out. Engine-agnostic and fully deterministic. It also moves the run between
+/// the dream's layers — between ticks, never inside the system pipeline, because a layer change swaps the config the
+/// systems read.
 /// </summary>
 public sealed class World
 {
@@ -25,7 +28,9 @@ public sealed class World
     public World(GameConfig config, WorldState state, IRandom random, IEventBus events, MiniGameRegistry? registry = null,
         ObjectiveRegistry? objectives = null)
     {
-        Config = config;
+        LoadedConfig = config.ComposedFrom ?? config;
+        Config = LayerComposer.Compose(LoadedConfig, state.Layer.Number);
+        config = Config;
         State = state;
         Events = events;
         _random = random;
@@ -37,7 +42,11 @@ public sealed class World
         events.Subscribe(_tickEvents.Add);
     }
 
-    public GameConfig Config { get; }
+    /// <summary>The config of the current layer: what the systems and the views read. Changes when the layer does.</summary>
+    public GameConfig Config { get; private set; }
+
+    /// <summary>The data as loaded, with every layer in it.</summary>
+    public GameConfig LoadedConfig { get; }
     public WorldState State { get; }
     public WorldMap Map { get; }
     public IEventBus Events { get; }
@@ -60,12 +69,22 @@ public sealed class World
     /// <summary>Simulation time in seconds.</summary>
     public double TimeSeconds => State.TimeSeconds(TickSeconds);
 
-    /// <summary>Creates a fresh run of the configured level.</summary>
-    public static World CreateNew(GameConfig config, ulong seed, IEventBus? events = null, ObjectiveRegistry? objectives = null)
+    /// <summary>Number of layers the dream has (1 for data without layers).</summary>
+    public int LayerCount => LayerComposer.Count(LoadedConfig);
+
+    /// <summary>True once the mission is finished in a layer that has another one below it: a <see cref="DescendCommand"/> goes deeper.</summary>
+    public bool CanDescend => State.Mission.Completed && State.Layer.Number < LayerCount;
+
+    /// <summary>True once the mission is finished in the deepest layer.</summary>
+    public bool DreamWon => State.Mission.Completed && Context.IsDeepestLayer;
+
+    /// <summary>Creates a fresh run of the configured level, in the first layer unless <paramref name="startLayer"/> (1-based) says otherwise.</summary>
+    public static World CreateNew(GameConfig config, ulong seed, IEventBus? events = null, ObjectiveRegistry? objectives = null,
+        int startLayer = 1)
     {
         objectives ??= ObjectiveRegistry.CreateDefault();
-        return new World(config, WorldStateFactory.Create(config, seed, objectives), new SplitMix64Random(seed), events ?? new EventBus(),
-            objectives: objectives);
+        return new World(config, WorldStateFactory.Create(config, seed, objectives, startLayer), new SplitMix64Random(seed),
+            events ?? new EventBus(), objectives: objectives);
     }
 
     /// <summary>The system pipeline, in the order defined by the plan (§3.2).</summary>
@@ -110,9 +129,55 @@ public sealed class World
         Context.Frame.Clear();
         Context.Commands = _pending.ToArray();
         _pending.Clear();
+        ChangeLayerIfDue();
         foreach (var system in _systems) system.Update(Context);
         State.Tick++;
         State.RngState = _random.State;
+    }
+
+    /// <summary>
+    /// Layer changes happen at the start of a tick, so the tick then runs entirely in the new layer: up when the last
+    /// collapse threw the player out, down when a <see cref="DescendCommand"/> arrives after a finished mission.
+    /// </summary>
+    private void ChangeLayerIfDue()
+    {
+        var layer = State.Layer;
+        if (layer.KickPending)
+        {
+            layer.KickPending = false;
+            if (!State.Mission.Completed && layer.Number > 1)
+            {
+                EnterLayer(layer.Number - 1, kickedOut: true);
+                return;
+            }
+        }
+
+        if (!CanDescend) return;
+        var commands = Context.Commands;
+        for (var i = 0; i < commands.Count; i++)
+        {
+            if (commands[i] is not DescendCommand) continue;
+            EnterLayer(layer.Number + 1, kickedOut: false);
+            return;
+        }
+    }
+
+    private void EnterLayer(int number, bool kickedOut)
+    {
+        var from = State.Layer.Number;
+        var seed = LayerTransition.SeedFor(_random.State, number);
+        Config = LayerComposer.Compose(LoadedConfig, number);
+        Context.Rebind(Config);
+        LayerTransition.Enter(State, Config, Context.Objectives, number, kickedOut, seed);
+        _random.Restore(seed);
+        Context.RecordWorld(ActionTypes.LayerStart, properties: new Dictionary<string, string>
+        {
+            ["layer"] = number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["kickedOut"] = kickedOut ? "true" : "false",
+        });
+        Events.Publish(new LayerChanged(State.Tick, from, number, kickedOut));
+        var step = Context.CurrentStep;
+        Events.Publish(new MissionStepStarted(State.Tick, 0, step.Id, step.Text));
     }
 
     /// <summary>Runs <paramref name="ticks"/> steps.</summary>

@@ -60,6 +60,11 @@ public static class DreamCollapse
         state.Dream.Collapses++;
         ctx.RecordWorld(ActionTypes.DreamCollapse, properties: new Dictionary<string, string> { ["step"] = ctx.CurrentStep.Id });
         ctx.Events.Publish(new DreamCollapsed(ctx.Tick, mission.StepIndex));
+
+        // Too many collapses in one stay: the step is rewound as always, and the next tick starts one layer up.
+        if (ctx.Layer is { CollapsesToKick: > 0 } layer && state.Layer.Number > 1 &&
+            state.Dream.Collapses - state.Layer.CollapsesAtStart >= layer.CollapsesToKick)
+            state.Layer.KickPending = true;
     }
 
     /// <summary>

@@ -82,7 +82,8 @@ public partial class ActorsView : Node2D
 
     private void DrawCone(NpcState npc, float range, float halfAngle)
     {
-        var cache = _cones[npc.Id];
+        // A deeper layer brings Projections this view has not drawn yet (allocates once per new Projection, on a layer change).
+        if (!_cones.TryGetValue(npc.Id, out var cache)) _cones[npc.Id] = cache = new ConeCache();
         if (cache.Tick != _world!.State.Tick)
         {
             _builder!.Build(npc.EyePosition, npc.EyeFacing, range, halfAngle, cache.Rim);

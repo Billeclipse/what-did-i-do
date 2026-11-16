@@ -12,7 +12,8 @@ namespace Wdid.SimRunner;
 /// Plays a command script — or replays a recording of real play (<c>--replay</c>) — headless and prints a timeline (tick,
 /// anomalies, tension, NPCs per state) so balance changes can be judged from numbers instead of play sessions;
 /// <c>--timeline</c> adds the per-NPC suspicion account; <c>--replay-loose</c> replays a recording under the current (or
-/// <c>--data</c>) data without the end-state check, to try balance changes on real play. Exits with 1 when a required script
+/// <c>--data</c>) data without the end-state check, to try balance changes on real play; <c>--layer N</c> starts a script
+/// in a deeper layer of the dream. A script that descends is played through every layer it reaches. Exits with 1 when a required script
 /// wait timed out or an exact replay did not reproduce its recording, and with 2 on bad arguments or (exact replay) a
 /// recording made with other data.
 /// </summary>
@@ -67,9 +68,15 @@ internal static class SimRunnerApp
             var script = options.ScriptPath is null
                 ? new CommandScript { Name = "idle", MaxSeconds = 30, Steps = new[] { new ScriptStep { Wait = "seconds", Seconds = 30 } } }
                 : CommandScript.Load(options.ScriptPath);
-            world = World.CreateNew(config, options.Seed, bus);
+            if (options.Layer > Wdid.Core.Layers.LayerComposer.Count(config))
+            {
+                output.WriteLine($"--layer {options.Layer}: the dream has only {Wdid.Core.Layers.LayerComposer.Count(config)} layer(s).");
+                return 2;
+            }
+
+            world = World.CreateNew(config, options.Seed, bus, startLayer: options.Layer);
             runner = new ScriptRunner(world, script);
-            output.WriteLine($"== {script.Name} (seed {options.Seed}) — {script.Description}");
+            output.WriteLine($"== {script.Name} (seed {options.Seed}{(options.Layer > 1 ? $", starting in layer {options.Layer}" : "")}) — {script.Description}");
         }
 
         var timeline = options.Timeline ? new SuspicionTimeline(world) : null;
@@ -85,6 +92,7 @@ internal static class SimRunnerApp
             switch (e)
             {
                 case DreamTurnedHostile: firstHostile ??= world.TimeSeconds; break;
+                case LayerChanged: timeline?.OnLayerChanged(); break;
                 case AnomalyCommitted: anomaliesSinceLine++; break;
                 case AnomalyNoticed: noticedSinceLine++; break;
             }
@@ -95,7 +103,7 @@ internal static class SimRunnerApp
 
         output.WriteLine("  time   tick  step             anom  seen  tension  Fr Un Su Ho Se Ca  hidden");
         var everyTicks = Math.Max(1, (int)Math.Round(options.EverySeconds / world.TickSeconds));
-        bool Finished() => (runner?.Finished ?? replay!.Finished) || world.State.Mission.Completed;
+        bool Finished() => runner?.Done ?? replay!.Done;
         while (!Finished())
         {
             runner?.BeforeTick();
@@ -124,7 +132,8 @@ internal static class SimRunnerApp
         }
 
         if (replay is not null) return ReportReplay(replay, world, output);
-        if (!runner!.Failed) return 0;
+        if (runner!.KickedOut) output.WriteLine("== THROWN OUT: the dream collapsed too often in this layer; the script stops where the layer above begins");
+        if (!runner.Failed) return 0;
 
         // A scenario that no longer happens as written must not look like a pass (exit 1, like a failing test).
         output.WriteLine($"== SCRIPT FAILED: {runner.Timeouts} required wait(s) timed out (mark a step \"optional\": true if it may legitimately not happen)");
@@ -164,6 +173,9 @@ internal static class SimRunnerApp
         MissionStepCompleted m => $"mission step completed: {m.StepId}",
         MissionStepStarted m => $"mission step: {m.Text}",
         MissionCompleted => "MISSION COMPLETE",
+        DreamWon => "THE DREAM IS WON",
+        LayerChanged { KickedOut: true } l => $"THROWN OUT of layer {l.FromLayer} — the mission starts again in layer {l.ToLayer} ({w.State.Npcs.Count} projections)",
+        LayerChanged l => $"DESCENT: layer {l.FromLayer} → layer {l.ToLayer} ({w.Context.Layer?.Name}, {w.State.Npcs.Count} projections)",
         DreamTurnedHostile => "THE DREAM TURNS HOSTILE",
         DreamCalmed => "the dream calms down",
         DreamCollapsed => "DREAM COLLAPSED — respawn at checkpoint",

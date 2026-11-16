@@ -17,12 +17,15 @@ public static class GameDataLoader
     public const string MissionFile = "mission_briefcase.json";
     public const string LevelFile = "level_cafe_dream.json";
 
-    /// <summary>Loads the embedded default data and validates it.</summary>
-    public static GameConfig LoadDefault() => Build(ReadEmbedded);
+    /// <summary>Optional in a folder: data recorded before layers existed has none and is one unmodified layer.</summary>
+    public const string LayersFile = "layers.json";
 
-    /// <summary>Loads data from a folder containing the four JSON files and validates it.</summary>
+    /// <summary>Loads the embedded default data and validates it.</summary>
+    public static GameConfig LoadDefault() => Build(ReadEmbedded, _ => true);
+
+    /// <summary>Loads data from a folder containing the four JSON files (and optionally <see cref="LayersFile"/>) and validates it.</summary>
     public static GameConfig LoadFromDirectory(string directory) =>
-        Build(name => File.ReadAllText(Path.Combine(directory, name)));
+        Build(name => File.ReadAllText(Path.Combine(directory, name)), name => File.Exists(Path.Combine(directory, name)));
 
     /// <summary>Deserializes one JSON document with the shared options; throws with the file name on failure.</summary>
     public static T Parse<T>(string json, string sourceName)
@@ -49,23 +52,31 @@ public static class GameDataLoader
         return reader.ReadToEnd();
     }
 
-    /// <summary>First 12 hex digits of SHA-256 over the four files (CRLF → LF, so Windows and Linux checkouts agree).</summary>
-    public static string DataVersionOf(string balance, string norms, string mission, string level)
+    /// <summary>
+    /// First 12 hex digits of SHA-256 over the four files (CRLF → LF, so Windows and Linux checkouts agree), followed by
+    /// the optional files that are present — a data set without them keeps the version it always had.
+    /// </summary>
+    public static string DataVersionOf(string balance, string norms, string mission, string level, params (string Name, string? Text)[] optional)
     {
-        var text = string.Join("\n\u0000\n", new[] { balance, norms, mission, level }.Select(t => t.Replace("\r\n", "\n")));
+        var parts = new List<string> { balance, norms, mission, level };
+        foreach (var (name, content) in optional)
+            if (content is not null) parts.Add(name + "\n" + content);
+        var text = string.Join("\n\u0000\n", parts.Select(t => t.Replace("\r\n", "\n")));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12].ToLowerInvariant();
     }
 
-    private static GameConfig Build(Func<string, string> read)
+    private static GameConfig Build(Func<string, string> read, Func<string, bool> exists)
     {
         var (balance, norms, mission, level) = (read(BalanceFile), read(NormsFile), read(MissionFile), read(LevelFile));
+        var layers = exists(LayersFile) ? read(LayersFile) : null;
         var config = new GameConfig
         {
             Balance = Parse<BalanceConfig>(balance, BalanceFile),
             Norms = Parse<NormsConfig>(norms, NormsFile),
             Mission = Parse<MissionConfig>(mission, MissionFile),
             Level = Parse<LevelConfig>(level, LevelFile),
-            DataVersion = DataVersionOf(balance, norms, mission, level),
+            Layers = layers is null ? null : Parse<LayersConfig>(layers, LayersFile),
+            DataVersion = DataVersionOf(balance, norms, mission, level, (LayersFile, layers)),
         };
         var errors = ConfigValidator.Validate(config);
         if (errors.Count > 0)

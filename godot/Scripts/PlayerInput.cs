@@ -15,6 +15,16 @@ public sealed class PlayerInput
     private Vec2 _lastMove;
     private bool _lastRun;
 
+    /// <summary>
+    /// Forgets what was last sent, so held keys are sent again: after a layer change the player state is new and knows
+    /// nothing of a direction or run key that is still down.
+    /// </summary>
+    public void Reset()
+    {
+        _lastMove = Vec2.Zero;
+        _lastRun = false;
+    }
+
     public void Poll(World world)
     {
         var hidden = world.State.Player.Hidden;

@@ -31,4 +31,7 @@ public static class ActionTypes
     public const string MiniGameLost = "minigame_lost";
     public const string MissionStep = "mission_step";
     public const string MissionComplete = "mission_complete";
+
+    /// <summary>A stay in another layer began (property "layer"; "kickedOut" = thrown up by a collapse).</summary>
+    public const string LayerStart = "layer_start";
 }

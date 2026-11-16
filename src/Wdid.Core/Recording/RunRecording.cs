@@ -16,6 +16,9 @@ public sealed record RunRecording
     public required ulong Seed { get; init; }
     public required string DataVersion { get; init; }
 
+    /// <summary>The layer the run started in (1-based; the game always starts in 1, tools may start deeper).</summary>
+    public int StartLayer { get; init; } = 1;
+
     /// <summary>When the run started (local time as the recorder's host reported it; informational only).</summary>
     public string RecordedAt { get; init; } = "";
     public required IReadOnlyList<RecordedCommand> Commands { get; init; }

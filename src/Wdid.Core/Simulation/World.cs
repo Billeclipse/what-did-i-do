@@ -1,6 +1,7 @@
 using Wdid.Core.Commands;
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Judging;
 using Wdid.Core.Layers;
 using Wdid.Core.Map;
 using Wdid.Core.MiniGames;
@@ -29,7 +30,7 @@ public sealed class World
         ObjectiveRegistry? objectives = null)
     {
         LoadedConfig = config.ComposedFrom ?? config;
-        Config = LayerComposer.Compose(LoadedConfig, state.Layer.Number);
+        Config = LayerComposer.Compose(LoadedConfig, state.Layer.Number, state.Layer.Carry);
         config = Config;
         State = state;
         Events = events;
@@ -78,12 +79,16 @@ public sealed class World
     /// <summary>True once the mission is finished in the deepest layer.</summary>
     public bool DreamWon => State.Mission.Completed && Context.IsDeepestLayer;
 
-    /// <summary>Creates a fresh run of the configured level, in the first layer unless <paramref name="startLayer"/> (1-based) says otherwise.</summary>
+    /// <summary>
+    /// Creates a fresh run of the configured level, in the first layer unless <paramref name="startLayer"/> (1-based) says
+    /// otherwise; <paramref name="startCarry"/> starts that layer as if the one above had ended with this verdict tier
+    /// (tools and tests: what does a clean or a bad history do to this layer?).
+    /// </summary>
     public static World CreateNew(GameConfig config, ulong seed, IEventBus? events = null, ObjectiveRegistry? objectives = null,
-        int startLayer = 1)
+        int startLayer = 1, string? startCarry = null)
     {
         objectives ??= ObjectiveRegistry.CreateDefault();
-        return new World(config, WorldStateFactory.Create(config, seed, objectives, startLayer), new SplitMix64Random(seed),
+        return new World(config, WorldStateFactory.Create(config, seed, objectives, startLayer, startCarry), new SplitMix64Random(seed),
             events ?? new EventBus(), objectives: objectives);
     }
 
@@ -114,6 +119,9 @@ public sealed class World
         get => Context.Diagnostics;
         set => Context.Diagnostics = value;
     }
+
+    /// <summary>Commands queued for the next tick (a host that rests after the mission still has to run that tick).</summary>
+    public int PendingCommands => _pending.Count;
 
     /// <summary>Queues a command for the next tick.</summary>
     public void Enqueue(ICommand command)
@@ -166,9 +174,14 @@ public sealed class World
     {
         var from = State.Layer.Number;
         var seed = LayerTransition.SeedFor(_random.State, number);
-        Config = LayerComposer.Compose(LoadedConfig, number);
+
+        // The stay that ends is judged from its part of the log; going down, that verdict shapes the next layer.
+        // Thrown out, nothing carries: the layer above has forgotten the player.
+        var verdict = DreamVerdict.ForWindow(Config, State.Log, State.Layer.StartTick, State.Tick - 1);
+        var carry = kickedOut ? null : verdict?.Tier.Id;
+        Config = LayerComposer.Compose(LoadedConfig, number, carry);
         Context.Rebind(Config);
-        LayerTransition.Enter(State, Config, Context.Objectives, number, kickedOut, seed);
+        LayerTransition.Enter(State, Config, Context.Objectives, number, kickedOut, seed, verdict, carry);
         _random.Restore(seed);
         Context.RecordWorld(ActionTypes.LayerStart, properties: new Dictionary<string, string>
         {

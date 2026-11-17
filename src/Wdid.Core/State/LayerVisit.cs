@@ -15,4 +15,11 @@ public sealed class LayerVisit
 
     /// <summary>True if the stay ended with the player thrown out by a collapse; false if the mission was finished.</summary>
     public bool KickedOut { get; set; }
+
+    /// <summary>The verdict carry this stay was played under (tier id), or null.</summary>
+    public string? Carry { get; set; }
+
+    /// <summary>The verdict tier the stay ended with, or null for data without verdicts.</summary>
+    public string? Verdict { get; set; }
+    public double VerdictScore { get; set; }
 }

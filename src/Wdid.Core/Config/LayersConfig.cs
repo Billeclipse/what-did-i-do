@@ -8,4 +8,10 @@ namespace Wdid.Core.Config;
 public sealed record LayersConfig
 {
     public required IReadOnlyList<LayerConfig> Layers { get; init; }
+
+    /// <summary>
+    /// Verdict tier id (from <c>verdicts.json</c>) → what that verdict on one layer does to the start of the next.
+    /// A tier that is not listed changes nothing. Never applies to the first layer or after being thrown out.
+    /// </summary>
+    public IReadOnlyDictionary<string, VerdictCarryConfig> VerdictCarry { get; init; } = new Dictionary<string, VerdictCarryConfig>();
 }

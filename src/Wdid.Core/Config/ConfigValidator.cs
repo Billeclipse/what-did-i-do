@@ -18,6 +18,7 @@ public static class ConfigValidator
     {
         objectives ??= ObjectiveRegistry.CreateDefault();
         var errors = ValidateData(config, objectives);
+        ValidateVerdicts(config, errors);
         if (errors.Count == 0) ValidateLayers(config, objectives, errors); // layers are checked against sound base data
         return errors;
     }
@@ -39,6 +40,87 @@ public static class ConfigValidator
         return errors;
     }
 
+    /// <summary>The verdict rules and the scale: usable rules, tiers that rise and end open.</summary>
+    private static void ValidateVerdicts(GameConfig config, List<string> errors)
+    {
+        if (config.Verdicts is not { } v) return;
+        if (v.Rules.Count == 0) errors.Add("verdicts: no rules — every stay would get the mildest verdict.");
+        var ruleIds = new HashSet<string>();
+        foreach (var rule in v.Rules)
+        {
+            if (string.IsNullOrWhiteSpace(rule.Id) || !ruleIds.Add(rule.Id)) errors.Add($"verdicts: rule '{rule.Id}' needs a unique id.");
+            if (string.IsNullOrWhiteSpace(rule.Action)) errors.Add($"verdicts: rule '{rule.Id}' needs an action (the log record type it scores).");
+            if (!(rule.Score > 0)) errors.Add(string.Create(CultureInfo.InvariantCulture, $"verdicts: rule '{rule.Id}' score ({rule.Score}) must be > 0."));
+            if (string.IsNullOrWhiteSpace(rule.Reason)) errors.Add($"verdicts: rule '{rule.Id}' needs a reason.");
+        }
+
+        if (v.Tiers.Count < 2)
+        {
+            errors.Add("verdicts: at least two tiers are needed — one verdict for everyone is no verdict.");
+            return;
+        }
+
+        var tierIds = new HashSet<string>();
+        for (var i = 0; i < v.Tiers.Count; i++)
+        {
+            var tier = v.Tiers[i];
+            var last = i == v.Tiers.Count - 1;
+            if (string.IsNullOrWhiteSpace(tier.Id) || !tierIds.Add(tier.Id)) errors.Add($"verdicts: tier '{tier.Id}' needs a unique id.");
+            if (string.IsNullOrWhiteSpace(tier.Title) || string.IsNullOrWhiteSpace(tier.Text)) errors.Add($"verdicts: tier '{tier.Id}' needs a title and a text.");
+            if (last && tier.Below is not null) errors.Add($"verdicts: the last tier ('{tier.Id}') must have no 'below' — it takes every remaining score.");
+            if (last) continue;
+            if (tier.Below is not { } below) errors.Add($"verdicts: tier '{tier.Id}' needs 'below' — only the last tier is open.");
+            else if (below is <= 0 or > 1) errors.Add(string.Create(CultureInfo.InvariantCulture, $"verdicts: tier '{tier.Id}' below ({below}) must be above 0 and at most 1 (scores are 0..1)."));
+            else if (i > 0 && v.Tiers[i - 1].Below is { } before && !(below > before))
+                errors.Add(string.Create(CultureInfo.InvariantCulture, $"verdicts: tier '{tier.Id}' below ({below}) must be higher than the tier before it ({before})."));
+        }
+    }
+
+    /// <summary>
+    /// What a verdict carries into the next layer: known tiers, sane values, never a reward for a worse verdict, and
+    /// enough watchers in every layer for the change it asks for.
+    /// </summary>
+    private static void ValidateCarry(GameConfig config, LayersConfig layers, List<string> errors)
+    {
+        if (layers.VerdictCarry.Count == 0) return;
+        if (config.Verdicts is not { } verdicts)
+        {
+            errors.Add("layers: verdictCarry needs verdicts.json — without verdicts nothing can carry.");
+            return;
+        }
+
+        var order = verdicts.Tiers.Select(t => t.Id).ToList();
+        foreach (var (tier, carry) in layers.VerdictCarry)
+        {
+            var where = $"layers: verdictCarry '{tier}'";
+            if (!order.Contains(tier)) errors.Add($"{where}: no such verdict tier (known: {string.Join(", ", order)}).");
+            if (!(carry.SuspicionGainScale > 0)) errors.Add(string.Create(CultureInfo.InvariantCulture, $"{where}: suspicionGainScale ({carry.SuspicionGainScale}) must be > 0."));
+            if (!(carry.StartSuspicion >= 0 && carry.StartSuspicion < config.Balance.States.SuspiciousEnter))
+                errors.Add(string.Create(CultureInfo.InvariantCulture,
+                    $"{where}: startSuspicion ({carry.StartSuspicion}) must be ≥ 0 and below states.suspiciousEnter ({config.Balance.States.SuspiciousEnter}) — a layer may start on edge, not already after you."));
+            for (var i = 1; i < layers.Layers.Count; i++)
+            {
+                var l = layers.Layers[i];
+                if (-carry.Watchers > l.ExtraWatchers.Count)
+                    errors.Add($"{where}: watchers {carry.Watchers} drops more than layer {i + 1} ('{l.Id}') has ({l.ExtraWatchers.Count} extraWatchers).");
+                if (carry.Watchers > l.ReserveWatchers.Count)
+                    errors.Add($"{where}: watchers +{carry.Watchers} needs that many reserveWatchers in layer {i + 1} ('{l.Id}'), which has {l.ReserveWatchers.Count}.");
+            }
+        }
+
+        // Along the scale, mildest verdict first: a worse verdict must never start the next layer easier.
+        VerdictCarryConfig? previous = null;
+        string? previousTier = null;
+        foreach (var tier in order)
+        {
+            if (!layers.VerdictCarry.TryGetValue(tier, out var carry)) carry = new VerdictCarryConfig();
+            if (previous is not null && (carry.StartSuspicion < previous.StartSuspicion || carry.SuspicionGainScale < previous.SuspicionGainScale || carry.Watchers < previous.Watchers))
+                errors.Add($"layers: verdictCarry '{tier}' starts the next layer easier than the milder verdict '{previousTier}' — a worse verdict must never be rewarded.");
+            previous = carry;
+            previousTier = tier;
+        }
+    }
+
     /// <summary>
     /// The layers' own values, the promise that the first layer is the base balance, and — by composing each deeper
     /// layer and validating the result like any data set — everything the modifiers and extra watchers could break.
@@ -58,6 +140,7 @@ public static class ConfigValidator
         foreach (var step in config.Mission.Steps) taken.TryAdd(new GridPos(step.CheckpointX, step.CheckpointY), $"the checkpoint of step '{step.Id}'");
         foreach (var spot in level.HidingSpots) taken.TryAdd(new GridPos(spot.X, spot.Y), $"hiding spot '{spot.Id}'");
 
+        ValidateCarry(config, layers, errors);
         for (var i = 0; i < layers.Layers.Count; i++)
         {
             var l = layers.Layers[i];
@@ -87,7 +170,7 @@ public static class ConfigValidator
             if (i == 0)
             {
                 if (!LayerComposer.IsNeutral(l))
-                    errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra watchers) — tests, scripts and playtest recordings are measured against it.");
+                    errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra or reserve watchers) — tests, scripts and playtest recordings are measured against it.");
                 if (l.CollapsesToKick != 0) errors.Add($"{where}: collapsesToKick must be 0 in the first layer — there is no layer above it.");
                 continue;
             }
@@ -99,7 +182,7 @@ public static class ConfigValidator
             if (config.Balance.Suspicion.ShockSuspicion > 0 && l.ShockRadiusScale > 0 && LayerComposer.ShockMinStrength(config.Balance, l.ShockRadiusScale) <= 0)
                 errors.Add(string.Create(CultureInfo.InvariantCulture,
                     $"{where}: shockRadiusScale ({l.ShockRadiusScale}) reaches beyond sight — every glimpsed heavy act would shock; keep it below {perception.VisionStrength / (perception.VisionStrength - config.Balance.Suspicion.ShockMinStrength):0.##}."));
-            foreach (var watcher in l.ExtraWatchers)
+            foreach (var watcher in l.ExtraWatchers.Concat(l.ReserveWatchers))
             {
                 if (watcher.Contact || watcher.ChecksTickets)
                     errors.Add($"{where}: extra watcher '{watcher.Id}' may not be a contact or a ticket inspector — the mission must not depend on a layer.");
@@ -108,7 +191,11 @@ public static class ConfigValidator
             }
 
             if (errors.Count > 0) continue;
-            foreach (var problem in ValidateData(LayerComposer.Compose(config, i + 1), objectives))
+
+            // The layer as it is played with every watcher it can ever have (a bad verdict adds the reserve): if that
+            // town is sound, so is every smaller one.
+            var fullest = config with { Layers = layers with { Layers = layers.Layers.Select((x, n) => n == i ? x with { ExtraWatchers = x.ExtraWatchers.Concat(x.ReserveWatchers).ToList(), ReserveWatchers = Array.Empty<NpcConfig>() } : x).ToList() } };
+            foreach (var problem in ValidateData(LayerComposer.Compose(fullest, i + 1), objectives))
                 errors.Add($"{where}: {problem}");
         }
     }

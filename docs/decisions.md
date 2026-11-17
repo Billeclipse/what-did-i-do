@@ -344,6 +344,46 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Idle friendly cones at 30 %, not hidden.** *They still show where it is safe to walk; they just stop competing with
   the cones of people who are looking at you or are upset.*
 
+## 2026-11-17 — S3b: the dream's verdict, carried down
+- **What is judged: what the dream noticed, not what the player did.** Rules score `anomaly_noticed` records (0.01 each —
+  one per Projection per noticed sample), `hostile_episode` (0.25) and `dream_collapse` (0.3), summed and clamped to 1.
+  *The brief calls the verdict the reward for careful play; careful means unseen, and a strange act nobody saw is exactly
+  what the mission asks for (every careful run has 10–13 anomalies, 0 noticed).* Alt: re-judge every player action by the
+  norms (`LevelSummary.Replay`) — it gives the careful run the same score as a reckless one with the same route; weight the
+  anomaly scores — noticed counts already carry how blatant and how public an act was.
+- **Tiers (below 0.05 / 0.4 / 0.75 / rest)** were placed on the existing scenarios: careful scripts 0.00–0.01
+  (unnoticed); the real careful playtest run 0.17 and the spotted-then-recovering smoke run 0.36 (curious); `human.json` 0.55
+  and the real normal run 0.54 (wary: one hostile episode); every run with a collapse 1.00 (disturbing).
+- **`Wdid.Judgment` stays generic:** new `ActionMatchRule<TContext>` (action type, optional tag, score or score × a
+  property — rules that can live in data), `VerdictTier`, `VerdictScale` (tiers → words, mean for an overall verdict) and
+  `Verdict`. The game side is `DreamVerdict` (config → judge + scale) with `VerdictWindow` as context, evaluated with the
+  existing `Judge.EvaluateLog` over the stay's tick window. Nothing in the module knows about layers, dreams or NPCs.
+- **The verdict is computed, the carry is stored.** The verdict is a pure function of the log window, so the end screen,
+  SimRunner and the tests recompute it (`LayerReport`); only what changes simulation — the tier a layer is played under
+  (`LayerState.Carry`) — is saved, plus the verdict on each finished stay in its `LayerVisit` for the record. The descent
+  computes the verdict with the same call the end screen uses, so what the player read is what carries.
+- **What carries, and why these three:** starting suspicion (= starting tension: tension is computed from suspicion — a
+  separate "starting tension" would be overwritten in the first tick), a suspicion-gain factor for the whole stay, and ±n
+  watchers (a clean verdict drops the last listed extra watcher; a bad one adds from a new `reserveWatchers` list). The
+  brief offered "lower starting tension or fewer watchers"; a calm start alone does nothing for a player whom nobody
+  suspects to begin with, so the clean side works through fewer eyes and slower suspicion. Values: unnoticed (gain ×0.85,
+  −1 watcher), curious (nothing), wary (start 0.08, ×1.1), disturbing (start 0.15, ×1.2, +1 watcher).
+- **Starting suspicion stays below `uneasyEnter`** in the data (validator: below `suspiciousEnter`): "on edge" means the
+  first strange act tips people over, not that they stare from the start.
+- **Layer 3 lists the kitchen-door waiter last,** so a clean verdict keeps exactly him away: he is the watcher who catches
+  the unadapted careful route in layer 3. The careful route therefore works in layer 3 *only* after clean verdicts.
+- **Thrown out = no carry.** *A grudge on top of the kick would stack two penalties; a reward would make being thrown out
+  pay.* Nothing carries into layer 1 either (it stays the base balance).
+- **Validator: a worse verdict may never start the next layer easier** — along the tiers, start suspicion, gain factor and
+  watchers must not fall. Plus known tiers, enough extra / reserve watchers in every layer, and each layer validated with
+  its reserve watchers included (the fullest town it can have).
+- **Overall verdict = mean score of all stays on the same scale,** stays the player was thrown out of included. *They
+  happened; a final screen that forgets them flatters.* Alt: worst tier (one bad layer would define a careful descent).
+- **`verdicts.json` is optional in a data folder** and part of the data version when present, like `layers.json`.
+- **`--carry` / `World.CreateNew(startCarry:)` / `RunRecording.StartCarry`:** start a layer as if the one above ended with
+  a tier. *The scripted careless players never reach layer 2 by themselves, and "does careful play pay off" is a question
+  about the same play under different histories.*
+
 ## 2026-11-17 — S3a: dream layers
 - **A layer is a composed config, not a flag the systems read.** `LayerComposer.Compose(loaded, n)` scales balance values
   and step norm weights and appends the layer's watchers to the level; the world swaps its `Config`, lookup and judge.

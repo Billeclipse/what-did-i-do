@@ -2,6 +2,7 @@ using Wdid.Core.Config;
 using Wdid.Core.Missions;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
+using Wdid.Judgment;
 
 namespace Wdid.Core.Layers;
 
@@ -28,18 +29,21 @@ public static class LayerTransition
     }
 
     /// <summary>
-    /// Ends the current stay and starts one in <paramref name="layer"/>. <paramref name="layerConfig"/> is that layer's
-    /// composed config; the caller restores its random source to <paramref name="seed"/>.
+    /// Ends the current stay — with the <paramref name="verdict"/> it earned — and starts one in <paramref name="layer"/>
+    /// under <paramref name="carry"/> (the verdict tier that travels down; null when thrown out). <paramref name="layerConfig"/>
+    /// is the new layer's composed config; the caller restores its random source to <paramref name="seed"/>.
     /// </summary>
-    public static void Enter(WorldState state, GameConfig layerConfig, ObjectiveRegistry objectives, int layer, bool kickedOut, ulong seed)
+    public static void Enter(WorldState state, GameConfig layerConfig, ObjectiveRegistry objectives, int layer, bool kickedOut, ulong seed,
+        Verdict? verdict = null, string? carry = null)
     {
         var progress = state.Layer;
         progress.History.Add(new LayerVisit
         {
             Layer = progress.Number, FromTick = progress.StartTick, ToTick = state.Tick - 1, KickedOut = kickedOut,
+            Carry = progress.Carry, Verdict = verdict?.Tier.Id, VerdictScore = verdict?.Score ?? 0,
         });
 
-        var fresh = WorldStateFactory.Create(layerConfig, seed, objectives, layer);
+        var fresh = WorldStateFactory.Create(layerConfig, seed, objectives, layer, carry);
         state.RngState = seed;
         state.Player = fresh.Player;
         state.Npcs = fresh.Npcs;
@@ -57,6 +61,7 @@ public static class LayerTransition
         state.MiniGames.SessionSuccesses = 0;
 
         progress.Number = layer;
+        progress.Carry = fresh.Layer.Carry;
         progress.StartTick = state.Tick;
         progress.CollapsesAtStart = state.Dream.Collapses;
         progress.KickPending = false;

@@ -128,15 +128,13 @@ public partial class GameRoot : Node2D
 
     /// <summary>
     /// Goes one layer deeper once the mission is finished (also used by the smoke test): sends the command and runs the
-    /// one tick that carries it out, since the simulation otherwise rests while the summary is up.
+    /// one tick that carries it out.
     /// </summary>
     public void Descend()
     {
         if (!World.CanDescend) return;
         World.Enqueue(new DescendCommand());
-        Actors.CapturePrevious();
-        World.Tick();
-        Notice.Update();
+        Step();
     }
 
     /// <summary>Saves the run so far when the scene goes away (restart or quit).</summary>
@@ -168,10 +166,13 @@ public partial class GameRoot : Node2D
 
     private void SaveAtMissionEnd() => SaveRecording(announce: true);
 
-    /// <summary>Runs exactly one simulation tick (also used by the smoke test).</summary>
+    /// <summary>
+    /// Runs exactly one simulation tick (also used by the smoke test). After a finished mission the simulation rests —
+    /// unless a command is waiting, which is how a descent (from the key or from a script) gets carried out.
+    /// </summary>
     public void Step()
     {
-        if (World.State.Mission.Completed) return;
+        if (World.State.Mission.Completed && World.PendingCommands == 0) return;
         Actors.CapturePrevious();
         World.Tick();
         Notice.Update();
@@ -189,9 +190,14 @@ public partial class GameRoot : Node2D
                 _input.Reset();
                 break;
             case MissionCompleted:
+                // The verdict shown is the one the descent will carry: both are judged from this stay's part of the log.
                 var layer = World.State.Layer.Number;
                 var next = World.CanDescend ? LayerComposer.Layer(World.LoadedConfig, layer + 1)?.Name : null;
-                SummaryView.Show(World.Config.Mission.Name, LayerReport.Current(World).Summary, layer, World.LayerCount, next);
+                var stays = World.DreamWon ? LayerReport.Stays(World) : null;
+                var stay = stays?[^1] ?? LayerReport.Current(World);
+                SummaryView.Show(World.Config.Mission.Name, stay, World.LayerCount, next,
+                    next is null ? null : LayerComposer.CarryOf(World.LoadedConfig, layer + 1, stay.Verdict?.Tier.Id),
+                    stays, stays is null ? null : LayerReport.Overall(World, stays));
                 CallDeferred(MethodName.SaveAtMissionEnd); // after this tick finished, so the summary hash matches the final state
                 break;
         }

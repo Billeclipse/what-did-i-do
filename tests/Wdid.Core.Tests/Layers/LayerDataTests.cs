@@ -179,7 +179,7 @@ public sealed class LayerDataTests
 
         act.Should().NotThrow();
         var last = world.State.Npcs.Count - 1;
-        world.State.Npcs[last].Id.Should().Be("platform_watcher");
+        world.State.Npcs.Count.Should().BeGreaterThan(Good.Level.Npcs.Count, "layer 2 brought Projections the readout had no slot for");
         readout.IsWitness(last).Should().BeFalse();
         readout.AlarmedBy(last).Should().Be(-1);
         readout.PulseTick.Should().Be(-1, "what was noticed belongs to the layer that is gone");

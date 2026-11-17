@@ -57,4 +57,10 @@ public sealed record LayerConfig
 
     /// <summary>Projections that only exist in this layer: full NPC entries (position, routine, alertness) added to the level's.</summary>
     public IReadOnlyList<NpcConfig> ExtraWatchers { get; init; } = Array.Empty<NpcConfig>();
+
+    /// <summary>
+    /// Watchers held back for a bad verdict on the layer above (<c>verdictCarry.*.watchers</c> &gt; 0 adds them in this
+    /// order). A clean verdict instead drops watchers from the end of <see cref="ExtraWatchers"/>.
+    /// </summary>
+    public IReadOnlyList<NpcConfig> ReserveWatchers { get; init; } = Array.Empty<NpcConfig>();
 }

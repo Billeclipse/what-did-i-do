@@ -4,7 +4,7 @@ A dream-like town where the townspeople (**Projections**) turn hostile when you 
 Hide, calm yourself down with short mini-games, and finish the mission. See `docs/plan.md` for the full design.
 
 ## Status
-Prototype milestones M1–M7, S1 (suspicion tuned on recorded real play), S2 (noticing you can read on screen) and S3a (three dream layers) are done (see `docs/progress.md`); design
+Prototype milestones M1–M7, S1 (suspicion tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict, carried down) are done (see `docs/progress.md`); design
 decisions are in `docs/decisions.md`.
 
 ## Layout
@@ -38,7 +38,7 @@ and is also replayed by `dotnet test`.
 **Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot
 smoke/soak tests fail), and so does hitting the script's `maxSeconds` before the last step. Mark a wait `"optional": true`
 only when it may legitimately not happen on some seeds; it is then logged as `skipped` instead.
-Options: `--seed N`, `--script file.json`, `--layer N` (start the script in that layer of the dream), `--replay recording.json`,
+Options: `--seed N`, `--script file.json`, `--layer N` (start the script in that layer of the dream), `--carry tier` (as if the layer above ended with that verdict), `--replay recording.json`,
 `--replay-loose recording.json`, `--timeline` (per-NPC suspicion account; of the last layer stayed in), `--every seconds`
 (timeline interval), `--data folder` (load JSON overrides), `--quiet`.
 
@@ -55,8 +55,20 @@ tension, extra watchers placed from data, and how strange the picture looks. Lay
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/careful-layers.json --quiet --every 30
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/human.json --layer 2 --quiet
 ```
-SimRunner ends with one line per stay in a layer (time, first hostile, episodes, collapses, anomalies). A script that is
-thrown out of a layer stops there (`THROWN OUT`); that is an outcome, not a failed wait.
+SimRunner ends with one line per stay in a layer (time, first hostile, episodes, collapses, anomalies) and its verdict. A
+script that is thrown out of a layer stops there (`THROWN OUT`); that is an outcome, not a failed wait.
+
+## The verdict
+After every layer the dream judges that stay from its part of the action log (`src/Wdid.Core/Data/verdicts.json`: rules
+that score noticed acts, hostile episodes and collapses, and four tiers from "The dream barely noticed you" to "The dream
+found you disturbing"). The verdict travels down (`verdictCarry` in `layers.json`): a clean one keeps a watcher away and
+slows suspicion in the next layer, a bad one makes everyone start on edge, speeds suspicion up and adds a reserve watcher.
+Being thrown out carries nothing. After layer 3 the final screen lists every layer's verdict and the verdict on the whole
+descent. To see what a history does to a layer:
+```bash
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json --layer 3 --carry unnoticed --quiet
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json --layer 3 --carry curious --quiet
+```
 
 ## Recording real play
 Every run in the game is recorded — seed, data version and every command with its tick — and saved to

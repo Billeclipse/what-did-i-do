@@ -19,7 +19,8 @@
   NpcBehaviour → Tension → Hiding → MiniGame → Mission.
 - Dream layers (`layers.json`) are modifiers composed into the config a layer is played with (`LayerComposer`); systems never
   ask which layer it is. Layer changes happen in `World.Tick()` before the pipeline, never inside a system. Layer 1 must stay
-  the base balance (the validator enforces it).
+  the base balance (the validator enforces it). Verdicts (`verdicts.json`) judge a stay's log window through
+  `Wdid.Judgment` (`ActionMatchRule`, `VerdictScale`); their carry into the next layer is composed the same way.
 - Every tunable number, norm and mission lives in JSON (`src/Wdid.Core/Data`) loaded into typed `*Config` records.
 - `WorldState` must round-trip through System.Text.Json.
 - Style: one public type per file, file-scoped namespaces, `sealed` by default, records for immutable data,

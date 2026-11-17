@@ -11,11 +11,15 @@ public sealed class CommandRecorder
 {
     private readonly List<RecordedCommand> _commands = new();
 
-    public CommandRecorder(ulong seed, int startLayer = 1)
+    public CommandRecorder(ulong seed, int startLayer = 1, string? startCarry = null)
     {
         Seed = seed;
         StartLayer = startLayer;
+        StartCarry = startCarry;
     }
+
+    /// <summary>The verdict carry the start layer was played under, or null.</summary>
+    public string? StartCarry { get; }
 
     public ulong Seed { get; }
 
@@ -32,6 +36,7 @@ public sealed class CommandRecorder
     {
         Seed = Seed,
         StartLayer = StartLayer,
+        StartCarry = StartCarry,
         DataVersion = world.Config.DataVersion,
         RecordedAt = recordedAt,
         Commands = _commands.ToList(),

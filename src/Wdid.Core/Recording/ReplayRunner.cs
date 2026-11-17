@@ -66,7 +66,7 @@ public sealed class ReplayRunner
         if (recording.DataVersion != config.DataVersion)
             throw new InvalidDataException(
                 $"The recording was made with data version {recording.DataVersion}, but the loaded data is {config.DataVersion}; it would not replay the same run.");
-        return World.CreateNew(config, recording.Seed, events, startLayer: recording.StartLayer);
+        return World.CreateNew(config, recording.Seed, events, startLayer: recording.StartLayer, startCarry: recording.StartCarry);
     }
 
     /// <summary>
@@ -74,5 +74,5 @@ public sealed class ReplayRunner
     /// recording was made with (pair it with <see cref="ReplayDivergence"/> to know how far the result means anything).
     /// </summary>
     public static World CreateLooseWorld(Wdid.Core.Config.GameConfig config, RunRecording recording, Wdid.Core.Events.IEventBus? events = null) =>
-        World.CreateNew(config, recording.Seed, events, startLayer: recording.StartLayer);
+        World.CreateNew(config, recording.Seed, events, startLayer: recording.StartLayer, startCarry: recording.StartCarry);
 }

@@ -83,7 +83,8 @@ public sealed class DreamLayerTests
         s.Mission.StepIndex.Should().Be(0, "same mission, from its first step");
         world.Context.CurrentStep.Id.Should().Be("order_coffee");
         s.Player.Inventory.Should().BeEmpty();
-        s.Npcs.Should().HaveCount(Config.Level.Npcs.Count + Config.Layers!.Layers[1].ExtraWatchers.Count);
+        s.Npcs.Should().HaveCount(Config.Level.Npcs.Count + Config.Layers!.Layers[1].ExtraWatchers.Count - 1,
+            "layer 2's watchers, minus the one a clean stay on the surface keeps away (see VerdictCarryTests)");
         s.Npcs.Should().Contain(n => n.Id == "queue_watcher");
         world.Context.Lookup.Npcs.Should().ContainKey("queue_watcher");
         s.RngState.Should().NotBe(rngBefore, "a new seed");
@@ -91,7 +92,7 @@ public sealed class DreamLayerTests
         s.Log.Count.Should().BeGreaterThan(logBefore, "the log goes on too");
         s.Log.Query(new ActionQuery { ActionType = ActionTypes.LayerStart }).Should().ContainSingle()
             .Which.Get("layer").Should().Be("2");
-        s.Layer.History.Should().ContainSingle().Which.Should().BeEquivalentTo(new LayerVisit { Layer = 1, FromTick = 0, ToTick = tick - 1, KickedOut = false });
+        s.Layer.History.Should().ContainSingle().Which.Should().Match<LayerVisit>(v => v.Layer == 1 && v.FromTick == 0 && v.ToTick == tick - 1 && !v.KickedOut);
         events.OfType<LayerChanged>().Should().ContainSingle().Which.Should().Be(new LayerChanged(tick, 1, 2, false));
         events.OfType<MissionStepStarted>().Last().StepId.Should().Be("order_coffee");
         world.Config.Balance.Suspicion.Gain.Should().BeGreaterThan(Config.Balance.Suspicion.Gain, "the world now runs on layer 2's config");
@@ -168,7 +169,7 @@ public sealed class DreamLayerTests
         s.Npcs.Should().HaveCount(Config.Level.Npcs.Count, "layer 2's watchers are gone");
         s.Npcs.Should().OnlyContain(n => n.Suspicion == 0 && n.Mood == NpcMood.Friendly);
         s.Dream.Collapses.Should().Be(2);
-        s.Layer.History.Should().ContainSingle().Which.Should().BeEquivalentTo(new LayerVisit { Layer = 2, FromTick = 0, ToTick = tick - 1, KickedOut = true });
+        s.Layer.History.Should().ContainSingle().Which.Should().Match<LayerVisit>(v => v.Layer == 2 && v.FromTick == 0 && v.ToTick == tick - 1 && v.KickedOut);
         events.OfType<LayerChanged>().Should().ContainSingle().Which.Should().Be(new LayerChanged(tick, 2, 1, true));
         world.Config.Should().BeSameAs(Config, "back on the base balance");
     }

@@ -21,10 +21,16 @@ public sealed class LayerState
     /// <summary>A collapse threw the player out of this layer: the next tick starts one layer up.</summary>
     public bool KickPending { get; set; }
 
+    /// <summary>
+    /// Verdict tier the layer above ended with when the player descended into this one (null: none — the first layer, a
+    /// start by a tool, or after being thrown out). The layer's config is composed with it.
+    /// </summary>
+    public string? Carry { get; set; }
+
     /// <summary>Earlier stays, oldest first (completed and descended from, or kicked out of).</summary>
     public List<LayerVisit> History { get; set; } = new();
 
     /// <summary>True while nothing layer-related has happened yet.</summary>
     [JsonIgnore]
-    public bool IsPristine => Number == 1 && StartTick == 0 && CollapsesAtStart == 0 && !KickPending && History.Count == 0;
+    public bool IsPristine => Number == 1 && StartTick == 0 && CollapsesAtStart == 0 && !KickPending && Carry is null && History.Count == 0;
 }

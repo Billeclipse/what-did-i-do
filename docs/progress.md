@@ -12,6 +12,7 @@
 | S1 – Suspicion that real players feel | ✅ done |
 | S2 – Noticing made readable | ✅ done |
 | S3a – Dream layers | ✅ done |
+| S3b – Verdict, carried down | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -492,9 +493,80 @@ only a rude player (164 acts) or one pestering a single NPC (133) did. Diagnosis
   Projections, above the plan's 15–25 for the base level. `--timeline` covers only the last layer stayed in. The look was
   checked once on a real display (Screenshots tool, `--layer 1` and `--layer 3`, OpenGL on Windows), not on other GPUs.
 
-**Next:** S3b — a verdict per layer from `Wdid.Judgment`, carried into the next layer.
+## S3b — the dream's verdict, carried down (2026-11-17)
+*The reward for careful play: every layer ends with a verdict, and the verdict shapes the next layer.*
+- **`verdicts.json`** (new): rules over the stay's action log — each noticed sample 0.01, each hostile episode 0.25, each
+  collapse 0.3, summed — and four tiers: *The dream barely noticed you* (< 0.05), *found you curious* (< 0.4), *grew wary
+  of you* (< 0.75), *found you disturbing*. Judged with `Judge.EvaluateLog` over the stay's tick window.
+- **`Wdid.Judgment`** (still game-agnostic): `ActionMatchRule<TContext>`, `VerdictTier`, `VerdictScale` (score → tier,
+  mean for an overall verdict), `Verdict`. Core: `DreamVerdict` (config → judge + scale), `VerdictWindow`.
+- **Carry** (`verdictCarry` in `layers.json`, keyed by tier; composed into the next layer like the layer's own modifiers):
 
-## Chase stall in the kitchen corner (2026-11-05)
+  | Verdict on the layer above | Next layer starts with | Gain | Watchers |
+  | --- | --- | --- | --- |
+  | unnoticed | 0 suspicion | ×0.85 | −1 (layer 2: platform watcher, layer 3: kitchen-door waiter stay away) |
+  | curious | — | ×1 | ±0 |
+  | wary | 0.08 suspicion (tension ≈ 6) | ×1.1 | ±0 |
+  | disturbing | 0.15 suspicion (tension ≈ 11) | ×1.2 | +1 reserve (layer 2: kitchen-door waiter, layer 3: alley stranger) |
+
+  Thrown out → nothing carries; nothing carries into layer 1. The tier is saved (`LayerState.Carry`), each finished stay
+  keeps its verdict (`LayerVisit`); recordings store a tool's start carry (`RunRecording.StartCarry`).
+- **Screens:** the end-of-layer screen opens with the verdict and one line on what it does below ("Below: one watcher
+  fewer, suspicion grows 15 % slower."); after layer 3 the final screen lists every layer's verdict ("The way down") and
+  the overall verdict (mean score of all stays). SimRunner prints the verdict per stay and the overall one; `--carry tier`.
+- **Validator:** rules (ids, action, score > 0), tiers (≥ 2, rising, last open, bounds in (0, 1]), carry (known tiers,
+  gain > 0, start suspicion below `suspiciousEnter`, enough extra / reserve watchers per layer) and **a worse verdict may
+  never start the next layer easier** (start suspicion, gain and watchers must not fall along the tiers). Each layer is
+  validated with its reserve watchers.
+
+**Verdicts on the existing play (layer 1):**
+
+| Play | Score | Verdict |
+| --- | --- | --- |
+| `sneaky.json`, `careful-layers.json` (each layer) | 0.00 | barely noticed |
+| real careful run (playtest 2, loose replay) | 0.17 | curious |
+| `smoke_script.json` (spotted, hides, recovers) | 0.36 | curious |
+| real normal run / `human.json` | 0.54 / 0.55 | wary |
+| `chaotic.json`, `caught-then-careful.json`, real rude and one-person runs | 1.00 | disturbing |
+
+**Careful play pays off over three layers — the same play under each history** (`--layer N --carry tier`, seed 7; every
+number is the same on seeds 1 and 7):
+
+| Play, layer | after *unnoticed* | after *curious* | after *wary* | after *disturbing* |
+| --- | --- | --- | --- | --- |
+| `sneaky.json` (layer-1 careful route, not adapted), layer 2 | done 83.5 s, 0 hostile, unnoticed | done, 0 hostile, unnoticed | done, 0 hostile, unnoticed | **hostile at 36.3 s, not finished**, curious |
+| `sneaky.json`, layer 3 | **done 83.5 s, 0 hostile**, unnoticed (0.01) | hostile 36.3 s, 1 collapse, wary | same | hostile 34.5 s, 1 collapse, 15 noticed, disturbing |
+| `smoke_script.json` (spotted, recovers), layer 2 | done 106.5 s, **0 hostile**, wary (0.42) | same | **hostile at 5.0 s, 1 collapse**, 140.8 s, disturbing | hostile 4.5 s, 2 episodes, not finished |
+| `smoke_script.json`, layer 3 | done, 1 episode, 0 collapses, wary (0.71) | 2 episodes, 1 collapse, disturbing | same | **thrown out at 79.8 s** |
+
+  The careful descent (`careful-layers.json`, seeds 1–5, 7): three times *barely noticed*, so layers 2 and 3 are played
+  with one watcher fewer (26 and 28 Projections) and ×0.85 suspicion gain; overall verdict *barely noticed*; times
+  unchanged (53.5 / 80.5 / 53.1 s) — the route was already unseen. The route as played on the surface still works in
+  layer 3 *only* after clean verdicts (the waiter it would shock is the one who stays away). A test (`AWorseHistory_
+  NeverMakesTheSamePlayGoBetter`) asserts on both scripts in layers 2 and 3 that hostile episodes, collapses and the
+  verdict's score never fall along the tiers.
+
+  Careless play under the history it earns (layer 1 gives `human.json` *wary* and `chaotic.json` *disturbing*):
+  `human.json` in layer 2 after *wary*: hostile at 9.6 s, 2 episodes, 1 collapse, not finished as scripted (was 1 episode
+  without a carry); in layer 3 after *disturbing*: thrown out at 18.4 s. `chaotic.json` in layer 3 after *disturbing*:
+  hostile at 3.0 s, thrown out at 14.4 s (46.3 s without a carry). **Artifact:** `chaotic.json` in layer 2 after
+  *disturbing* finishes (48.7 s, 1 collapse) where every milder history throws it out at ~19–21 s — the town catches it
+  sooner (hostile 3.5 s, collapse 8.2 s instead of 9.4 s), and that early collapse satisfies the script's "stay with the
+  cake until the dream collapses" wait, so it skips the beat that brings the second collapse. A linear script, not a
+  reward; not asserted by any test.
+- Tests: Judgment +11 (`VerdictTests`: rule, tag/property, tier bounds, invalid scales, verdict over a log window,
+  overall mean); Core +35 (`VerdictCarryTests`: tiers of every script and three real runs, verdict per stay only, no
+  verdict data, clean / bad / middle carry, carry on descent but not when thrown out, save/load and replay under a carry,
+  the careful descent on all swept seeds, careful route in layer 3, worse history never better, recovering player,
+  validator cases, data version). `dotnet test`: 356 + 24 passing. Smoke test: 2 new checks (verdict and "Below:" on the
+  screen; the descent carried that verdict). Final screen checked on a display (`careful-layers.json` via the
+  Screenshots tool, which now plays descending scripts through every layer).
+- **Known / open:** verdict and carry numbers are tuned on scripts and the four playtest-2 runs, not on players who know
+  about layers. The middle tier (*curious*) changes nothing below — on purpose, but the player is told so ("nothing
+  changes"). The overall verdict is a mean, so a careful descent with one bad layer reads *curious*/*wary*. Being thrown
+  out wipes the grudge as well as the reward. Watchers dropped by a clean verdict are always the last listed, not chosen.
+
+## Chase stall in the kitchen corner (2026-11-05)## Chase stall in the kitchen corner (2026-11-05)
 Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),
 `bend`, `interact`, then standing still. The chef turns hostile at ~18 s, knocks the player into (18,1) (wall north/east,
 the cabinet (18,2) south) and from ~22 s stands at (17.69, 1.9999) forever: tension settles at 35.7 (no collapse), he stays

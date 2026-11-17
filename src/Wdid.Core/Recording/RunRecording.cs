@@ -19,6 +19,9 @@ public sealed record RunRecording
     /// <summary>The layer the run started in (1-based; the game always starts in 1, tools may start deeper).</summary>
     public int StartLayer { get; init; } = 1;
 
+    /// <summary>The verdict carry the start layer was played under (tools only; the game starts without one).</summary>
+    public string? StartCarry { get; init; }
+
     /// <summary>When the run started (local time as the recorder's host reported it; informational only).</summary>
     public string RecordedAt { get; init; } = "";
     public required IReadOnlyList<RecordedCommand> Commands { get; init; }

@@ -116,6 +116,8 @@ public partial class SmokeTest : Node
             ("all projections calmed back to Friendly", _calmedAfterHiding),
             ("completed the mission", _events.OfType<MissionCompleted>().Count() == 1),
             ("end-of-level summary was showing, offering the way down", _summaryAtMissionEnd && _summaryText.Contains("layer 1 of 3") && _summaryText.Contains("Enter")),
+            ("the summary gave the dream's verdict and what it carries below", _summaryText.Contains("“The dream") && _summaryText.Contains("Below:")),
+            ("the descent carried that verdict into layer 2", world.State.Layer.Carry is not null && world.State.Layer.History.Count == 1 && world.State.Layer.History[0].Verdict == world.State.Layer.Carry),
             ("HUD showed the layer", _layerHudBefore.StartsWith("Layer 1/3")),
             ("descended into layer 2 through the scene", world.State.Layer.Number == 2 && _events.OfType<LayerChanged>().Any(c => c is { ToLayer: 2, KickedOut: false })),
             ("layer 2 is a fresh, bigger town on a restarted mission", world.State.Npcs.Count > _projectionsOnSurface && !world.State.Mission.Completed && world.State.Mission.StepIndex == 0),

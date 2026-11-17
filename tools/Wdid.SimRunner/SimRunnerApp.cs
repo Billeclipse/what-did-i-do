@@ -74,9 +74,15 @@ internal static class SimRunnerApp
                 return 2;
             }
 
-            world = World.CreateNew(config, options.Seed, bus, startLayer: options.Layer);
+            if (options.Carry is not null && config.Layers?.VerdictCarry.ContainsKey(options.Carry) != true)
+            {
+                output.WriteLine($"--carry {options.Carry}: no such verdict tier in verdictCarry (known: {string.Join(", ", config.Layers?.VerdictCarry.Keys ?? Enumerable.Empty<string>())}).");
+                return 2;
+            }
+
+            world = World.CreateNew(config, options.Seed, bus, startLayer: options.Layer, startCarry: options.Carry);
             runner = new ScriptRunner(world, script);
-            output.WriteLine($"== {script.Name} (seed {options.Seed}{(options.Layer > 1 ? $", starting in layer {options.Layer}" : "")}) — {script.Description}");
+            output.WriteLine($"== {script.Name} (seed {options.Seed}{(options.Layer > 1 ? $", starting in layer {options.Layer}{(options.Carry is null ? "" : $" after the verdict '{options.Carry}'")}" : "")}) — {script.Description}");
         }
 
         var timeline = options.Timeline ? new SuspicionTimeline(world) : null;

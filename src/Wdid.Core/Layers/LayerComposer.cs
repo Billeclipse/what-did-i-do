@@ -3,10 +3,10 @@ using Wdid.Core.Config;
 namespace Wdid.Core.Layers;
 
 /// <summary>
-/// Turns the loaded data plus a layer number into the config that layer is actually played with: balance values scaled,
-/// norm weights scaled, the layer's extra watchers added to the level. Systems therefore never ask "which layer is this?" —
-/// they read the same config keys as always. A layer without modifiers returns the loaded config itself, so the first
-/// layer is the base balance bit for bit.
+/// Turns the loaded data plus a layer number — and the verdict the layer above ended with — into the config that layer
+/// is actually played with: balance values scaled, norm weights scaled, the layer's extra watchers added to the level.
+/// Systems therefore never ask "which layer is this?" — they read the same config keys as always. A layer without
+/// modifiers returns the loaded config itself, so the first layer is the base balance bit for bit.
 /// </summary>
 public static class LayerComposer
 {
@@ -17,17 +17,27 @@ public static class LayerComposer
     public static LayerConfig? Layer(GameConfig config, int number) =>
         config.Layers is { Layers.Count: > 0 } layers ? layers.Layers[Math.Clamp(number, 1, layers.Layers.Count) - 1] : null;
 
-    /// <summary>The config layer <paramref name="number"/> (1-based) is played with.</summary>
-    public static GameConfig Compose(GameConfig loaded, int number)
+    /// <summary>
+    /// What a verdict of tier <paramref name="carry"/> on the layer above does to layer <paramref name="number"/>, or
+    /// null when it does nothing: no such tier in <c>verdictCarry</c>, no verdict, or the first layer (nothing is above it).
+    /// </summary>
+    public static VerdictCarryConfig? CarryOf(GameConfig config, int number, string? carry) =>
+        carry is not null && number > 1 && config.Layers is { } layers && layers.VerdictCarry.TryGetValue(carry, out var c) ? c : null;
+
+    /// <summary>The config layer <paramref name="number"/> (1-based) is played with after a verdict of tier <paramref name="carry"/> above it.</summary>
+    public static GameConfig Compose(GameConfig loaded, int number, string? carry = null)
     {
         loaded = loaded.ComposedFrom ?? loaded; // never stack one layer's modifiers on another's
-        if (Layer(loaded, number) is not { } layer || IsNeutral(layer)) return loaded;
+        if (Layer(loaded, number) is not { } layer) return loaded;
+        var verdict = CarryOf(loaded, number, carry);
+        if (IsNeutral(layer) && verdict is null) return loaded;
+
         var b = loaded.Balance;
         var balance = b with
         {
             Suspicion = b.Suspicion with
             {
-                Gain = b.Suspicion.Gain * layer.SuspicionGainScale,
+                Gain = b.Suspicion.Gain * layer.SuspicionGainScale * (verdict?.SuspicionGainScale ?? 1f),
                 DecayPerSecond = b.Suspicion.DecayPerSecond * layer.SuspicionDecayScale,
                 ShockMinStrength = ShockMinStrength(b, layer.ShockRadiusScale),
                 AlertRadius = b.Suspicion.AlertRadius * layer.AlarmRadiusScale,
@@ -50,15 +60,24 @@ public static class LayerComposer
             ComposedFrom = loaded,
             Balance = balance,
             Mission = loaded.Mission with { Steps = loaded.Mission.Steps.Select(s => Scale(s, loaded.Norms, layer.NormWeightScale)).ToList() },
-            Level = loaded.Level with { Npcs = loaded.Level.Npcs.Concat(layer.ExtraWatchers).ToList() },
+            Level = loaded.Level with { Npcs = loaded.Level.Npcs.Concat(Watchers(layer, verdict?.Watchers ?? 0)).ToList() },
         };
     }
+
+    /// <summary>
+    /// The layer's watchers after a verdict changed their number by <paramref name="delta"/>: fewer drops from the end of
+    /// <c>extraWatchers</c>, more adds from the start of <c>reserveWatchers</c> (as far as either list goes).
+    /// </summary>
+    public static IEnumerable<NpcConfig> Watchers(LayerConfig layer, int delta) =>
+        delta < 0 ? layer.ExtraWatchers.Take(Math.Max(0, layer.ExtraWatchers.Count + delta))
+        : delta > 0 ? layer.ExtraWatchers.Concat(layer.ReserveWatchers.Take(delta))
+        : layer.ExtraWatchers;
 
     /// <summary>True when the layer changes nothing in the simulation (its look may still differ).</summary>
     public static bool IsNeutral(LayerConfig l) =>
         l.NormWeightScale == 1f && l.SuspicionGainScale == 1f && l.SuspicionDecayScale == 1f && l.ShockRadiusScale == 1f &&
         l.AlarmRadiusScale == 1f && l.VisionRangeScale == 1f && l.VisionAngleScale == 1f && l.TensionScale == 1f &&
-        l.ExtraWatchers.Count == 0;
+        l.ExtraWatchers.Count == 0 && l.ReserveWatchers.Count == 0;
 
     /// <summary>
     /// The shock threshold for a shock radius scaled by <paramref name="scale"/>: perception strength falls linearly from

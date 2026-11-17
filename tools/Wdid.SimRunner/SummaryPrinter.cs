@@ -22,7 +22,8 @@ internal static class SummaryPrinter
         if (world.LayerCount == 1) return;
 
         // One line per stay in a layer: the numbers above are the whole run's, these are each layer's own.
-        foreach (var stay in LayerReport.Stays(world))
+        var stays = LayerReport.Stays(world);
+        foreach (var stay in stays)
         {
             var how = stay.Outcome switch
             {
@@ -33,6 +34,13 @@ internal static class SummaryPrinter
             var l = stay.Summary;
             output.WriteLine($"   layer {stay.Layer} ({stay.Name}): {how}, first hostile {(stay.FirstHostileSeconds is { } f ? F(f) + "s" : "never")}, " +
                              $"hostile episodes {l.HostileEpisodes}, collapses {l.DreamCollapses}, anomalies {l.Anomalies} ({l.NoticedAnomalies} noticed)");
+            var start = world.LoadedConfig.Layers is null ? "" :
+                $"started {(stay.Carry is null ? "plain" : $"after '{stay.Carry}'")} with {LayerComposer.Compose(world.LoadedConfig, stay.Layer, stay.Carry).Level.Npcs.Count} projections; ";
+            if (stay.Verdict is { } v)
+                output.WriteLine($"      {start}verdict{(stay.Outcome == LayerOutcome.InProgress ? " so far" : "")}: {v.Tier.Title} ({v.Tier.Id}, {v.Score.ToString("0.00", CultureInfo.InvariantCulture)})");
         }
+
+        if (world.DreamWon && LayerReport.Overall(world, stays) is { } overall)
+            output.WriteLine($"   THE DREAM IS WON — overall verdict: {overall.Tier.Title} ({overall.Tier.Id}, {overall.Score.ToString("0.00", CultureInfo.InvariantCulture)})");
     }
 }

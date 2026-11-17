@@ -12,7 +12,22 @@
   //   collapsesToKick      the collapse with this number within one stay throws you up one layer, where the mission
   //                        starts again (earlier ones rewind the step as usual); 0 = never
   //   extraWatchers        Projections that only exist in this layer (full NPC entries, as in the level file)
+  //   reserveWatchers      watchers held back for a bad verdict on the layer above (see verdictCarry)
   // The first layer must stay the base balance: tests, scripts and playtest recordings are measured against it.
+  //
+  // verdictCarry: what the verdict on one layer (tier ids from verdicts.json) does to the start of the next, so that
+  // careful play pays off over the whole descent and not only within a layer. Nothing carries into layer 1 or after
+  // being thrown out.
+  //   startSuspicion       suspicion every Projection starts with (this is the layer's starting Dream Tension)
+  //   suspicionGainScale   multiplies the layer's suspicion gain for the whole stay
+  //   watchers             -n drops the last n of the layer's extraWatchers, +n adds the first n of its reserveWatchers
+  // A worse verdict may never be rewarded: all three values must not fall from one tier to the next.
+  "verdictCarry": {
+    "unnoticed": { "startSuspicion": 0.0, "suspicionGainScale": 0.85, "watchers": -1 },
+    "curious": { "startSuspicion": 0.0, "suspicionGainScale": 1.0, "watchers": 0 },
+    "wary": { "startSuspicion": 0.08, "suspicionGainScale": 1.1, "watchers": 0 },
+    "disturbing": { "startSuspicion": 0.15, "suspicionGainScale": 1.2, "watchers": 1 }
+  },
   "layers": [
     {
       "id": "surface", "name": "The Café Dream",
@@ -45,6 +60,12 @@
             { "x": 29, "y": 4, "wait": 7, "activity": "check watch", "faceX": 0, "faceY": 1 }
           ]
         }
+      ],
+      "reserveWatchers": [
+        {
+          "id": "kitchen_door_watcher", "name": "Waiter by the kitchen door", "x": 15, "y": 8, "alertness": 0.65, "walkSpeed": 1.4,
+          "routine": [ { "x": 15, "y": 8, "wait": 1000, "activity": "watch", "faceX": 0, "faceY": -1 } ]
+        }
       ]
     },
     {
@@ -69,12 +90,21 @@
           ]
         },
         {
-          "id": "kitchen_door_watcher", "name": "Waiter by the kitchen door", "x": 15, "y": 8, "alertness": 0.7, "walkSpeed": 1.4,
-          "routine": [ { "x": 15, "y": 8, "wait": 1000, "activity": "watch", "faceX": 0, "faceY": -1 } ]
-        },
-        {
           "id": "conductor", "name": "Conductor", "x": 35, "y": 4, "alertness": 0.8, "walkSpeed": 1.4,
           "routine": [ { "x": 35, "y": 4, "wait": 1000, "activity": "watch", "faceX": 0, "faceY": 1 } ]
+        },
+        {
+          "id": "kitchen_door_watcher", "name": "Waiter by the kitchen door", "x": 15, "y": 8, "alertness": 0.7, "walkSpeed": 1.4,
+          "routine": [ { "x": 15, "y": 8, "wait": 1000, "activity": "watch", "faceX": 0, "faceY": -1 } ]
+        }
+      ],
+      "reserveWatchers": [
+        {
+          "id": "alley_watcher", "name": "Stranger in the alley", "x": 21, "y": 2, "alertness": 0.7, "walkSpeed": 1.4,
+          "routine": [
+            { "x": 21, "y": 2, "wait": 6, "activity": "watch", "faceX": -1, "faceY": 0.3 },
+            { "x": 21, "y": 2, "wait": 8, "activity": "smoke", "faceX": 0, "faceY": 1 }
+          ]
         }
       ]
     }

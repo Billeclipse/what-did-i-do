@@ -1,4 +1,5 @@
 using Wdid.Core.Config;
+using Wdid.Core.Judging;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
 using Wdid.Core.Summary;
@@ -18,7 +19,7 @@ public static class LayerReport
         var state = world.State;
         var stays = new List<LayerStay>();
         foreach (var visit in state.Layer.History)
-            stays.Add(Stay(world.LoadedConfig, state.Log, visit.Layer, visit.FromTick, visit.ToTick,
+            stays.Add(Stay(world.LoadedConfig, state.Log, visit.Layer, visit.Carry, visit.FromTick, visit.ToTick,
                 visit.KickedOut ? LayerOutcome.KickedOut : LayerOutcome.Completed));
         stays.Add(Current(world));
         return stays;
@@ -28,18 +29,26 @@ public static class LayerReport
     public static LayerStay Current(World world)
     {
         var state = world.State;
-        return Stay(world.LoadedConfig, state.Log, state.Layer.Number, state.Layer.StartTick, state.Tick,
+        return Stay(world.LoadedConfig, state.Log, state.Layer.Number, state.Layer.Carry, state.Layer.StartTick, state.Tick,
             state.Mission.Completed ? LayerOutcome.Completed : LayerOutcome.InProgress);
     }
 
-    private static LayerStay Stay(GameConfig loaded, ActionLog log, int layer, long fromTick, long toTick, LayerOutcome outcome)
+    /// <summary>
+    /// The verdict over the whole run: the mean of every stay's score on the same scale (stays the player was thrown out
+    /// of count too — they happened). Null for data without verdicts.
+    /// </summary>
+    public static Verdict? Overall(World world, IReadOnlyList<LayerStay> stays) =>
+        DreamVerdict.Scale(world.LoadedConfig)?.Overall(stays.Where(s => s.Verdict is not null).Select(s => s.Verdict!).ToList());
+
+    private static LayerStay Stay(GameConfig loaded, ActionLog log, int layer, string? carry, long fromTick, long toTick, LayerOutcome outcome)
     {
-        var config = LayerComposer.Compose(loaded, layer);
+        var config = LayerComposer.Compose(loaded, layer, carry);
         var tickSeconds = config.Balance.Simulation.TickSeconds;
         var summary = LevelSummaryBuilder.Build(config, log, fromTick, toTick);
         var firstHostile = log.Query(new ActionQuery { FromTick = fromTick, ToTick = toTick, ActionType = ActionTypes.HostileEpisode }).FirstOrDefault();
         var seconds = outcome == LayerOutcome.Completed ? summary.MissionSeconds : (toTick - fromTick) * (double)tickSeconds;
         return new LayerStay(layer, LayerComposer.Layer(loaded, layer)?.Name ?? config.Level.Name, fromTick, toTick, outcome, seconds,
-            firstHostile is null ? null : (firstHostile.Tick - fromTick) * (double)tickSeconds, summary);
+            firstHostile is null ? null : (firstHostile.Tick - fromTick) * (double)tickSeconds, summary, carry,
+            DreamVerdict.ForWindow(config, log, fromTick, toTick));
     }
 }

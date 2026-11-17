@@ -91,7 +91,7 @@ public partial class Hud : CanvasLayer
             MissionCompleted => "Mission complete!",
             DreamWon => "You reached the bottom of the dream.",
             LayerChanged { KickedOut: true } l => string.Create(CultureInfo.InvariantCulture, $"The dream throws you out — you wake one layer up, in layer {l.ToLayer}. The mission starts again."),
-            LayerChanged l => string.Create(CultureInfo.InvariantCulture, $"Deeper: layer {l.ToLayer}. Everything is a little stranger, and watches a little harder."),
+            LayerChanged l => string.Create(CultureInfo.InvariantCulture, $"Deeper: layer {l.ToLayer}. Everything is a little stranger — and it has heard about you."),
             HideRefused r => r.Reason,
             PlayerHidden => "You hide. Breathe… calm the dream down.",
             PlayerLeftHiding { Forced: true } => "You've been found!",

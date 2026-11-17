@@ -54,7 +54,7 @@ public partial class Screenshots : Node
         // --speed N: N simulated seconds per real second (use with --write-movie --fixed-fps for videos); default 2 ticks/frame.
         _tickDebt += _speed > 0 ? delta * _speed / world.TickSeconds : 2;
         _root.ScriptedAlpha = _speed > 0 ? (float)Math.Clamp(_tickDebt - Math.Floor(_tickDebt), 0, 1) : 1f;
-        while (_tickDebt >= 1 && !_runner.Finished && !world.State.Mission.Completed)
+        while (_tickDebt >= 1 && !_runner.Done) // a script that descends is played through every layer
         {
             _tickDebt -= 1;
             _runner.BeforeTick();
@@ -89,7 +89,7 @@ public partial class Screenshots : Node
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Suspicious)) Shot("s2_suspicious");
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Hostile) && !world.State.Player.Hidden) Shot("s2_hostile");
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Searching && AwarenessView.IsLookingFor(n, out var spot) && Wdid.Core.Geometry.Vec2.Distance(n.Position, spot) > 3f)) Shot("s2_searching");
-        if (world.State.Mission.Completed && ++_framesAfterEnd > 8)
+        if (world.State.Mission.Completed && _runner.Done && ++_framesAfterEnd > 8)
         {
             Shot("05_summary");
             if (_taken.Contains("05_summary")) GetTree().Quit(0);

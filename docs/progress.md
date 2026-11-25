@@ -566,6 +566,31 @@ number is the same on seeds 1 and 7):
   changes"). The overall verdict is a mean, so a careful descent with one bad layer reads *curious*/*wary*. Being thrown
   out wipes the grudge as well as the reward. Watchers dropped by a clean verdict are always the last listed, not chosen.
 
+## S3 follow-up — recovery guards (2026-11-25)
+*S3's tests proved a worse history is never easier; nothing proved it is still winnable.*
+- **`RecoveryGuardTests`** (both on the route of `careful-layers.json`, sliced at its "LAYER n" notes):
+  - careful play finishes layer 3 without being thrown out after *curious* and after *wary* (seeds 1, 7);
+  - caught once in layer 1 (`caught-then-careful.json`), then the careful route down: exactly one collapse and a
+    *disturbing* verdict in layer 1, layer 2 finished without a second collapse, never thrown out, dream won
+    (seeds 1–5, 7).
+- **Measured** (no tuning; seeds 1–5 and 7 alike unless noted): the careful route in layer 3 after *curious* or *wary*
+  is identical to after *unnoticed* — 53.1 s, nobody hostile. In layer 2 after *disturbing*: hostile once, no collapse.
+  Caught once in layer 1: layer 2 hostile once at 36.3 s, 0 collapses, finished in 89.1 s (106.5 s on seeds 5 and 7),
+  verdict *curious* (score 0.36); layer 3 clean in 53.1 s; overall *wary* (0.45). It recovers, no spiral.
+- **The script had to become tolerant, not the seeds skipped:** after *disturbing* layer 2 has the kitchen-door waiter,
+  who sees the pocket-pick; the chef then shoves the player around the hand-over spot for ~30 s and the single
+  hand-over attempt missed, after which every later step fell out of step. New script option **`"unless": "<wait
+  condition>"`** skips a step whose goal already holds; the careful route's hand-over is now three attempts, each skipped
+  once the mission is complete. The careful descent itself is unchanged (53.5 / 80.5 / 53.1 s, nothing skipped).
+- **How strong the guards are** (checked by mutating `verdictCarry`, then restored): *wary* at start suspicion 0.3
+  (already uneasy) with one extra watcher fails the layer-3 guard on both seeds. A much faster suspicion gain (×1.8) with
+  start 0.18 does **not** — the careful route is never seen, so gain cannot reach it. The caught-once guard still passed
+  with *disturbing* at start 0.35: it guards against a second collapse, not against layer 2 merely getting harsher.
+- Tests: +10 guards and 1 `unless` unit test. `dotnet test`: 367 + 24 passing.
+- **Still open:** these are scripts that know the safe route. Whether a person notices the waiter by the kitchen door in
+  layer 3 before he catches them is a readability question for playtest 3 (`playtests/2026-11-25/`); if not, make him
+  readable (S2 style) rather than soften layer 3.
+
 ## Chase stall in the kitchen corner (2026-11-05)## Chase stall in the kitchen corner (2026-11-05)
 Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),
 `bend`, `interact`, then standing still. The chef turns hostile at ~18 s, knocks the player into (18,1) (wall north/east,

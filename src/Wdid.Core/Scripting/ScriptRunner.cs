@@ -86,6 +86,12 @@ public sealed class ScriptRunner
         while (!Finished && guard-- > 0)
         {
             var step = _script.Steps[_index];
+            if (step.Unless is not null && IsSatisfied(step with { Wait = step.Unless }, 0))
+            {
+                Advance(); // already achieved: nothing to do or wait for
+                continue;
+            }
+
             if (step.Do is not null)
             {
                 Execute(step);

@@ -29,6 +29,35 @@ public sealed class ScriptRunnerTests
     }
 
     [Fact]
+    public void Unless_SkipsAStepWhoseGoalAlreadyHolds_AndRunsItOtherwise()
+    {
+        var script = CommandScript.Parse("""
+            { "name": "t", "steps": [
+              { "do": "moveTo", "x": 9, "y": 9, "unless": "missionComplete" },
+              { "wait": "arrived", "timeout": 60, "unless": "missionComplete" },
+              { "wait": "seconds", "seconds": 1, "unless": "arrived" }
+            ] }
+            """);
+        var done = World.CreateNew(TestWorlds.DefaultConfig, 1);
+        done.State.Mission.Completed = true;
+        var start = done.State.Player.Position;
+        var skipping = new ScriptRunner(done, script);
+
+        for (var i = 0; i < 40 && !skipping.Finished; i++) { skipping.BeforeTick(); done.Tick(); }
+
+        skipping.Finished.Should().BeTrue();
+        done.State.Player.Position.Should().Be(start, "the moveTo was skipped: the mission was already complete");
+        done.State.Tick.Should().BeLessThan(20, "the one-second wait was skipped too: the player was standing still");
+
+        var open = World.CreateNew(TestWorlds.DefaultConfig, 1);
+        var running = new ScriptRunner(open, script);
+        while (!running.Finished) { running.BeforeTick(); open.Tick(); }
+
+        running.Timeouts.Should().Be(0);
+        GridPos.FromWorld(open.State.Player.Position).Should().Be(new GridPos(9, 9));
+    }
+
+    [Fact]
     public void ImpossibleWait_TimesOutInsteadOfHanging()
     {
         var script = CommandScript.Parse("""{ "name": "t", "steps": [ { "wait": "missionComplete", "timeout": 2 } ] }""");

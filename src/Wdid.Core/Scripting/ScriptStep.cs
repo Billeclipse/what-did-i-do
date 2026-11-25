@@ -26,6 +26,13 @@ public sealed record ScriptStep
     /// logged as skipped and does not fail the run; any other timeout does.
     /// </summary>
     public bool Optional { get; init; }
+
+    /// <summary>
+    /// A wait condition (any of <see cref="Wait"/>'s, with this step's parameters): when it already holds, the step is
+    /// skipped. Lets a script retry something that a chase may knock off course — e.g. the hand-over, repeated with
+    /// <c>"unless": "missionComplete"</c> — without the extra attempts acting once it has worked.
+    /// </summary>
+    public string? Unless { get; init; }
     public int X { get; init; }
     public int Y { get; init; }
     public float Dx { get; init; }
@@ -41,5 +48,5 @@ public sealed record ScriptStep
     /// <summary>Short description for logs.</summary>
     public string Describe() => Do is not null
         ? $"do {Do}{(Text is null ? "" : $" \"{Text}\"")}"
-        : $"wait {Wait}{(Value is null ? "" : $" {Value}")}{(Seconds > 0 ? $" {Seconds}s" : "")}{(Optional ? " (optional)" : "")}";
+        : $"wait {Wait}{(Value is null ? "" : $" {Value}")}{(Seconds > 0 ? $" {Seconds}s" : "")}{(Optional ? " (optional)" : "")}{(Unless is null ? "" : $" unless {Unless}")}";
 }

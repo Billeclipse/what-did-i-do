@@ -344,6 +344,17 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Idle friendly cones at 30 %, not hidden.** *They still show where it is safe to walk; they just stop competing with
   the cones of people who are looking at you or are upset.*
 
+## 2026-11-25 — Recovery guards
+- **Guard "still winnable", not only "never easier".** *A tuning pass could turn layer 3 into a wall for anyone without a
+  perfect record and every existing test would stay green.* Two scenario tests on the careful route: layer 3 after
+  *curious* / *wary*, and caught once in layer 1 then careful. No tuning: they pass on today's data.
+- **Tolerant scripts over skipped seeds:** a step option `"unless"` (any wait condition) skips a step whose goal already
+  holds, so a script can retry what a chase knocks off course without the extra attempts acting once it worked. Alt:
+  loops or branches in the script language (scripts stay linear and readable); drop seeds 5 and 7 (would hide exactly
+  the case the guard is for).
+- **The route is sliced from `careful-layers.json` at its "LAYER n" notes** instead of copied into per-layer scripts, so
+  improving the careful route improves every guard with it.
+
 ## 2026-11-17 — S3b: the dream's verdict, carried down
 - **What is judged: what the dream noticed, not what the player did.** Rules score `anomaly_noticed` records (0.01 each —
   one per Projection per noticed sample), `hostile_episode` (0.25) and `dream_collapse` (0.3), summed and clamped to 1.

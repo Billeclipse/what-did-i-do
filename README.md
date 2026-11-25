@@ -35,6 +35,9 @@ wins one), `caught-then-careful.json` (careless until the dream collapses, caref
 layers, descending in between). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
 and is also replayed by `dotnet test`.
 
+A step can carry `"unless": "<wait condition>"` (e.g. `"missionComplete"`): it is skipped when that already holds — how
+`careful-layers.json` retries the hand-over after a chase shoved the player off the spot.
+
 **Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot
 smoke/soak tests fail), and so does hitting the script's `maxSeconds` before the last step. Mark a wait `"optional": true`
 only when it may legitimately not happen on some seeds; it is then logged as `skipped` instead.

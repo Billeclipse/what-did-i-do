@@ -352,6 +352,9 @@ Format: date — decision. *Reason.* Alternatives considered.
   holds, so a script can retry what a chase knocks off course without the extra attempts acting once it worked. Alt:
   loops or branches in the script language (scripts stay linear and readable); drop seeds 5 and 7 (would hide exactly
   the case the guard is for).
+- **(2026-11-26) Skipped steps print one line per run and reason**, not one per step and not nothing: silent skips hid
+  whether a retry was needed; a line per step would add ~30 lines to every careful run. Not counted as `skipped`
+  (`OptionalTimeouts`), which means a wait gave up — an `unless` skip means the goal was already reached.
 - **The route is sliced from `careful-layers.json` at its "LAYER n" notes** instead of copied into per-layer scripts, so
   improving the careful route improves every guard with it.
 

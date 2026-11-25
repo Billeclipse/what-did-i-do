@@ -48,12 +48,16 @@ public sealed class ScriptRunnerTests
         skipping.Finished.Should().BeTrue();
         done.State.Player.Position.Should().Be(start, "the moveTo was skipped: the mission was already complete");
         done.State.Tick.Should().BeLessThan(20, "the one-second wait was skipped too: the player was standing still");
+        skipping.Messages.Should().Equal(
+            new[] { "[0.0s] already missionComplete: skipped 2 steps", "[0.0s] already arrived: skipped 1 step" },
+            "a run of skipped steps is one line per reason, so a report shows which retries a run needed");
 
         var open = World.CreateNew(TestWorlds.DefaultConfig, 1);
         var running = new ScriptRunner(open, script);
         while (!running.Finished) { running.BeforeTick(); open.Tick(); }
 
         running.Timeouts.Should().Be(0);
+        running.Messages.Should().ContainSingle().Which.Should().EndWith("already arrived: skipped 1 step", "only the wait after arriving was skipped");
         GridPos.FromWorld(open.State.Player.Position).Should().Be(new GridPos(9, 9));
     }
 

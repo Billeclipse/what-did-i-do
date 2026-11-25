@@ -83,14 +83,29 @@ public sealed class ScriptRunner
 
         _layer = layer;
         var guard = 64;
+        string? skippedBecause = null;
+        var skipped = 0;
         while (!Finished && guard-- > 0)
         {
             var step = _script.Steps[_index];
             if (step.Unless is not null && IsSatisfied(step with { Wait = step.Unless }, 0))
             {
-                Advance(); // already achieved: nothing to do or wait for
+                // Already achieved: nothing to do or wait for. A run of such steps is reported as one line.
+                if (step.Unless != skippedBecause)
+                {
+                    ReportSkipped(skippedBecause, skipped);
+                    skippedBecause = step.Unless;
+                    skipped = 0;
+                }
+
+                skipped++;
+                Advance();
                 continue;
             }
+
+            ReportSkipped(skippedBecause, skipped);
+            skippedBecause = null;
+            skipped = 0;
 
             if (step.Do is not null)
             {
@@ -128,6 +143,7 @@ public sealed class ScriptRunner
             break;
         }
 
+        ReportSkipped(skippedBecause, skipped);
         if (!Finished && _world.TimeSeconds >= _script.MaxSeconds)
         {
             _stoppedByTimeLimit = true;
@@ -136,6 +152,13 @@ public sealed class ScriptRunner
         }
 
         AutoPlayMiniGame();
+    }
+
+    /// <summary>One line for a run of steps skipped by their <c>unless</c>, so a run shows which retries it needed.</summary>
+    private void ReportSkipped(string? because, int count)
+    {
+        if (because is null || count == 0) return;
+        Messages.Add($"[{_world.TimeSeconds:0.0}s] already {because}: skipped {count} step{(count == 1 ? "" : "s")}");
     }
 
     private void Advance()

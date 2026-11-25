@@ -590,8 +590,12 @@ number is the same on seeds 1 and 7):
 - **Still open:** these are scripts that know the safe route. Whether a person notices the waiter by the kitchen door in
   layer 3 before he catches them is a readability question for playtest 3 (`playtests/2026-11-25/`); if not, make him
   readable (S2 style) rather than soften layer 3.
+- **Follow-up (2026-11-26): skipped steps are reported.** A run of steps skipped by their `unless` used to pass silently,
+  so a report could not tell a first-try hand-over from one that needed a retry. Now each run prints one line, e.g.
+  `[53.6s] already missionComplete: skipped 4 steps` (one line per run and reason, not per step). The careful descent
+  prints two such lines per layer: attempts 2 and 3 were not needed. Log text only; no state, recording or data change.
 
-## Chase stall in the kitchen corner (2026-11-05)## Chase stall in the kitchen corner (2026-11-05)
+## Chase stall in the kitchen corner (2026-11-05)
 Found while asking why collapses are cheap. Repro (every seed): `human.json` with its kitchen part replaced by moveTo (17,2),
 `bend`, `interact`, then standing still. The chef turns hostile at ~18 s, knocks the player into (18,1) (wall north/east,
 the cabinet (18,2) south) and from ~22 s stands at (17.69, 1.9999) forever: tension settles at 35.7 (no collapse), he stays

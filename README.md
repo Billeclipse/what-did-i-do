@@ -36,7 +36,8 @@ layers, descending in between). The Godot smoke scenario lives in `godot/Tests/s
 and is also replayed by `dotnet test`.
 
 A step can carry `"unless": "<wait condition>"` (e.g. `"missionComplete"`): it is skipped when that already holds — how
-`careful-layers.json` retries the hand-over after a chase shoved the player off the spot.
+`careful-layers.json` retries the hand-over after a chase shoved the player off the spot. Skipped steps are reported as
+one line per run, e.g. `already missionComplete: skipped 4 steps`, so the output shows which retries a run needed.
 
 **Scripted runs never pass silently:** a wait that times out fails the run (SimRunner exits with 1, the tests and the Godot
 smoke/soak tests fail), and so does hitting the script's `maxSeconds` before the last step. Mark a wait `"optional": true`

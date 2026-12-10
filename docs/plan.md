@@ -16,7 +16,7 @@
   3. Update `README.md` and `docs/progress.md` (what was done, what is next, known issues).
   4. Make **one commit per milestone** with a clear message (e.g. `M3: suspicion and NPC hostility`).
 - Prefer small, readable classes over clever code. This is a **base to build on for years**, not a game jam.
-- Never add paid assets, binary art, or external services. Placeholder visuals = Godot shapes, `ColorRect`, `Polygon2D`, default font.
+- Never add paid assets or external services. Code-drawn visuals only, no binary art: Godot shapes, `Polygon2D`, `_Draw` calls, shaders and the default font (sound, when it comes, is generated in code too).
 - No network calls at runtime. No telemetry.
 - If a milestone is too big to finish, finish a smaller vertical slice of it cleanly rather than leaving half-broken code.
 - Create `AGENTS.md` and `CLAUDE.md` at the repo root (identical content): a short summary of the rules in sections 0, 3 and 6 so future agents pick them up automatically.

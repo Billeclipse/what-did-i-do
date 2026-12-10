@@ -13,6 +13,7 @@
 | S2 – Noticing made readable | ✅ done |
 | S3a – Dream layers | ✅ done |
 | S3b – Verdict, carried down | ✅ done |
+| R0 – Go-public prep (Roles update) | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -619,6 +620,26 @@ hostile at suspicion 1.0 (no calming), and the player's auto-walk out never arri
   completion unchanged (53.6 s).
 - **Seen, not changed:** path-mode NPC steps head straight for the next node's centre without a tile check, so an NPC starting
   off-centre (after a direct step, slide or give-way) could clip a furniture corner on its first path step.
+
+## R0 — go-public prep (2026-12-10)
+*First milestone of the Roles update (`docs/GDD-roles.md`, now committed). Nothing in code or data changed.*
+- **Audit of the working tree and the whole history** (every commit on every local branch, `origin` has `main` and
+  `claude/dazzling-babbage-t1uvn2`): no API keys, tokens, passwords, private keys, connection strings, `.env` or
+  credential files; no local paths (`C:\Users\…`, `/home/…`), URLs, IPs or phone numbers in any file; no binaries
+  (largest blob: a 113 KB playtest recording; 335 paths ever, all text). Playtest recordings hold only a seed, data hash,
+  `recordedAt` timestamp and commands. Commit messages contain no private data.
+- **Not clean — commit metadata:** author emails are public once the repo is. 18 commits carry the email configured in
+  this checkout's git identity, 2 (GitHub web merges) the owner's full name and a second personal email; the remaining
+  commits are by `Claude <noreply@anthropic.com>`. Fixing that means rewriting history and force-pushing (or accepting
+  it); left to the owner, nothing rewritten. The local branch `prototype/suspicion-fixes` was never pushed.
+- **`LICENSE`:** MIT for the code (holder: the GitHub account name). Dependencies are compatible: Godot (MIT), xUnit
+  (Apache-2.0), FluentAssertions pinned to 6.12.0 (Apache-2.0).
+- **Rule wording:** `CLAUDE.md` / `AGENTS.md` / `docs/plan.md` §0 now say "code-drawn visuals only, no binary art"
+  (procedural audio included) instead of "placeholder visuals only".
+- **README:** public demo front (pitch, GIF placeholder, controls table, how it plays, build from source, status and
+  roadmap, license) above a "For developers" part that keeps every earlier section.
+
+**Next:** R1 — roles core.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

@@ -518,3 +518,19 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Diagnostics are opt-in** (`World.Diagnostics`): gossip happens every tick, and publishing it in the game would allocate
   for nothing. Per-act gain lives on the existing `AnomalyNoticed` event (no extra event). Decay is not published at all —
   the timeline derives it from sampled suspicion between acts.
+
+## 2026-12-10 — R0: going public
+- **MIT for the code.** *The GDD's default; nothing argues against it: no third-party code is vendored, every dependency
+  (Godot MIT, xUnit and FluentAssertions 6.12 Apache-2.0) allows it, and the game ships no art or audio files.* Alt:
+  Apache-2.0 (patent grant, longer), GPL (would keep forks open, scares off reuse of `Wdid.Judgment`).
+- **Copyright holder is the GitHub account name, not a legal name.** *The repo URL carries that name already; a legal
+  name would add personal data the audit tries to keep out.* The owner can change the line at any time.
+- **History left as it is.** *The only finding is author emails in commit metadata; rewriting 30 commits and
+  force-pushing a shared branch is the owner's call, not a milestone's.* Alt: `git filter-repo --mailmap` to a GitHub
+  `noreply` address before the repo goes public (a `.mailmap` alone only changes how `git log` shows them; the
+  addresses stay in the objects).
+- **README GIF is a placeholder** (an HTML comment + one line). *Recording it needs the noir look (R4); whether the GIF is
+  committed or linked from a Release asset is decided in R6 together with the itch.io media.*
+- **Rule reworded to "code-drawn visuals only, no binary art", procedural audio included,** in `CLAUDE.md`, `AGENTS.md`
+  and `docs/plan.md` §0. *The noir look and sound are drawn/generated in code, so they fit; "placeholder" undersold them.*
+

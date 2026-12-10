@@ -1,11 +1,84 @@
 # What Did I Do?
 
-A dream-like town where the townspeople (**Projections**) turn hostile when you behave strangely for your current mission.
-Hide, calm yourself down with short mini-games, and finish the mission. See `docs/plan.md` for the full design.
+*You're in someone else's dream, on a small errand: order a coffee, find a briefcase, catch a train. The dream doesn't
+care what you do. It cares whether what you do is **strange for who you are and what you're doing here**. Run through a
+quiet café and the Projections start watching; take something in plain sight and one of them won't let it go. Push your
+luck and the whole town turns on you.*
 
-## Status
-Prototype milestones M1–M7, S1 (suspicion tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict, carried down) are done (see `docs/progress.md`); design
-decisions are in `docs/decisions.md`.
+A top-down stealth-of-manners game in Godot 4 / C#. Every glance, every alarm and every chase comes from a deterministic
+simulation you can replay tick by tick, and every visual is drawn in code.
+
+<!-- GIF placeholder: a 10–15 s loop (walk into the café, get noticed, hide, calm down, catch the train).
+     Added in milestone R6; see docs/GDD-roles.md §4.10. -->
+> 🎞️ *Gameplay GIF coming soon.*
+
+## Play
+- **Download:** a Windows build on itch.io and GitHub Releases is planned (see the roadmap below). Until then, build it
+  from source.
+- **From source:** see [Build from source](#build-from-source); then open `godot/project.godot` in Godot and press Play.
+
+### Controls
+| Key | Action |
+| --- | --- |
+| **W A S D** | move (physical key positions, so it works on any keyboard layout) |
+| **Shift** | run |
+| **Space** | jump |
+| **E** | interact / take |
+| **Q** | bend (things that shouldn't bend) |
+| **H** | hide / leave a hiding spot |
+| **Space**, **1–4** / arrows | calm-down mini-games while hidden (Breathe, Kick / Totem) |
+| **Enter** | after a layer: go one layer deeper |
+| **R** | start over |
+| **F9** | save a recording of the run |
+
+### How it plays
+What counts as "strange" depends on the mission step and the zone: running is strange in the café, normal when catching the
+train. Projections only react to what they see (vision cones) or hear (loud acts through walls). Small oddities add up in
+whoever keeps seeing them; one blatant act seen clearly (a theft, the staff-only kitchen, dodging the fare) shocks its
+witness straight to suspicious, and the witness alerts the people around it. They go
+green → yellow (uneasy) → orange (suspicious, follow you) → red (hostile, push you) → purple (searching). Break line of
+sight, hide (**H**) and win calm-down mini-games to make the town friendly again. Failing a mini-game costs only time.
+Deeper in the dream it gets harsher: get caught twice in layer 2 or 3 and the dream throws you out, one layer up.
+
+Reading the room without the toasts: a ring around you means someone sees you (pale blue while they are all friendly,
+otherwise the colour of the worst watcher; thicker with more eyes). The screen edge glows only once a watcher is uneasy or
+worse, and for a second after something you did was noticed. Friendly Projections that don't see you have faint vision
+cones, so the cones that matter stand out. Every Projection with any suspicion carries it as an arc above its head — the
+white notch is where it turns hostile — with **?** when suspicious and **!** when hostile. When a strange act is noticed, a
+ring bursts from you and from each witness: yellow = one saw it, orange = two or three, red = a crowd; a white ring means a
+witness was shocked, and white lines run to everyone it alarms. Pursuers that lost you show a crossed ring where they last
+knew you were.
+
+## Build from source
+Requirements: the **.NET 8 SDK** and the **Godot 4.7.2 .NET** editor (the standard Godot build cannot run C#). No other
+downloads: no asset packs, no services, no network at runtime.
+```bash
+git clone https://github.com/Billeclipse/what-did-i-do.git
+cd what-did-i-do
+dotnet build WhatDidIDo.sln      # simulation + tools
+dotnet test WhatDidIDo.sln       # the whole rule set is under test
+```
+Then open `godot/project.godot` in the Godot .NET editor, let the first import finish, press **Build** (hammer icon) once,
+then **Play**. To watch the simulation without Godot, run a scripted player headless:
+```bash
+dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json
+```
+
+## Status & roadmap
+A playable prototype: one level (the Café Dream), three dream layers, a verdict per layer. Milestones M1–M7, S1 (suspicion
+tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict,
+carried down) are done; see `docs/progress.md`. Next is the **Roles** update (`docs/GDD-roles.md`): wear a waiter's
+apron or a conductor's cap and what's strange changes with you, then a code-drawn noir look, procedural sound and a
+downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+
+## License
+Code under the [MIT License](LICENSE). The game has no third-party art or audio: everything you see is drawn in code.
+
+---
+
+# For developers
+Everything below is for working on the game: architecture, the headless tools, and how balance is tested against real
+play. Agent and contributor rules are in `CLAUDE.md`.
 
 ## Layout
 - `src/Wdid.Core` – pure C# simulation (no Godot), default JSON data in `src/Wdid.Core/Data`.
@@ -100,28 +173,7 @@ the whole run (flagged unreliable after that tick), ending with one `LOOSE …` 
 rude play several NPCs, careful play nobody. Runs recorded before a rule change in *code* (here: the fare-dodge fix) no
 longer replay exactly; the report says so and measures against today's code with the recorded data.
 
-## Play
-Open `godot/project.godot` in the Godot 4.7.2 **.NET** editor and press Play.
-
-Controls: **WASD** move · **Shift** run · **Space** jump · **E** interact/take · **Q** bend · **H** hide / leave hiding spot.
-Mini-games (while hidden): **Space** (Breathe: hold & release in the ring; Kick: press in the zone), **1–4** or arrows (Totem).
-After the mission: **Enter** to go one layer deeper, **R** to start over. **F9** saves the run's recording at any time.
-
-How it plays: what counts as "strange" depends on the mission step and the zone (running is strange in the café, normal when
-catching the train). Projections only react to what they see (vision cones) or hear (loud acts through walls). Small oddities
-add up in whoever keeps seeing them; one blatant act seen clearly (a theft, the staff-only kitchen, dodging the fare) shocks
-its witness straight to suspicious, and the witness alerts the people around it. They go
-green → yellow (uneasy) → orange (suspicious, follow you) → red (hostile, push you) → purple (searching). Break line of sight,
-hide (H) and win calm-down mini-games to make the town friendly again. Failing a mini-game costs only time.
-
-Reading the room without the toasts: a ring around you means someone sees you (pale blue while they are all friendly,
-otherwise the colour of the worst watcher; thicker with more eyes). The screen edge glows only once a watcher is uneasy or
-worse, and for a second after something you did was noticed. Friendly Projections that don't see you have faint vision
-cones, so the cones that matter stand out. Every Projection with any suspicion carries it as an arc above its head — the
-white notch is where it turns hostile — with **?** when suspicious and **!** when hostile. When a strange act is noticed, a ring bursts from you and from each witness: yellow = one saw it, orange = two or
-three, red = a crowd; a white ring means a witness was shocked, and white lines run to everyone it alarms. Pursuers that lost
-you show a crossed ring where they last knew you were.
-
+## Visual check
 Visual check without the editor (needs a display, e.g. Xvfb):
 ```bash
 xvfb-run -a godot --path godot --rendering-driver opengl3 res://Tests/Screenshots.tscn -- --out /tmp/wdid-shots

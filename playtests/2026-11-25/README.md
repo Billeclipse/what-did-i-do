@@ -1,6 +1,6 @@
 # Playtest 3 — all three dream layers (2026-11-25)
 
-`data/` is the game data these runs are played with (commit 9597971, including `layers.json` and `verdicts.json`), so
+`data/` is the game data these runs are played with (commit 7102427, including `layers.json` and `verdicts.json`), so
 the recordings stay replayable exactly after balance moves on.
 
 ## The runs

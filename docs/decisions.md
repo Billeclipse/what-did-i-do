@@ -534,3 +534,11 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Rule reworded to "code-drawn visuals only, no binary art", procedural audio included,** in `CLAUDE.md`, `AGENTS.md`
   and `docs/plan.md` §0. *The noir look and sound are drawn/generated in code, so they fit; "placeholder" undersold them.*
 
+
+## 2026-12-10 — History rewritten before going public
+- **Every commit hash from before 2026-12-10 changed.** Author and committer emails in all history were mapped to the
+  owner's GitHub `noreply` address (and the author name to the account name) with `git filter-repo --mailmap`, then
+  `main` and `claude/dazzling-babbage-t1uvn2` were force-pushed. *Commit metadata was the audit's only finding (see R0).*
+  File contents are unchanged (every branch's tree hash is identical); only hashes moved. Old → new hashes:
+  `.git/filter-repo/commit-map` in the owner's checkout (e.g. `9597971` → `7102427`, updated in
+  `playtests/2026-11-25/README.md`). Older clones must re-clone or reset to the new history.

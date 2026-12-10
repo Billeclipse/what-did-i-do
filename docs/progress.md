@@ -768,7 +768,7 @@ bytes per frame in the soak), 11 is the human gate (the playtest after this mile
 
   The same routing without the apron is only 1.3 s faster than `sneaky.json` (53.6 s): the waiter's 14–16 s come from the
   role (no queue, the kitchen's front door), not from the station routing.
-- **Finding (not changed, needs a design call):** in layer 1 the conductor's uniform spot `kiosk_back` (31,8) is always in
+- **Finding (fixed in the R3 follow-up below):** in layer 1 the conductor's uniform spot `kiosk_back` (31,8) is always in
   view of the traveller `platform_waiter_1` standing at (30,4) and looking through the see-through barrier, so the change
   can never be unseen (`wait unwatched` timed out on every seed). `conductor-role.json` therefore changes in sight of her:
   she knows (eye), the change is a 0.8 act, and walking through the gate without a ticket in front of a knower turns the
@@ -784,6 +784,31 @@ bytes per frame in the soak), 11 is the human gate (the playtest after this mile
   requester standing there is drawn under it. Readability gate 11 is the human playtest that follows this milestone.
 
 **Next:** playtest gate (2–3 recorded runs with roles), then R4 — noir presentation.
+
+## R3 follow-up — conductor uniform spot, badge placement (2026-12-11)
+- **Layer-1 conductor uniform moved from `kiosk_back` to `phone_booth`** (`roles.json`; layers 2 and 3 already set their own
+  spots and are unchanged). No hiding spot in the station zones is ever unwatched: `kiosk_back` is always in view of the
+  platform traveller, `platform_crowd` (beyond the gate) of the ticket inspector and a traveller (checked every 0.25 s over
+  the first 120 s on seed 7). The phone booth, at the end of the alley where the station door is, was unwatched about 80 %
+  of that time. Tests naming the old spot updated.
+- **`conductor-role.json` rerouted:** after the back door, change unseen in the phone booth (`wait unwatched`), then
+  straight through the gate without a ticket (the role's free pass: recorded, noticed by nobody), serve, hand over (0.2).
+  The test now also demands an unseen change, no ticket check and an unnoticed `dodge_fare`.
+
+  | Seed | 1 | 2 | 3 | 4 | 5 | 7 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | conductor-role, layer 1 (s) | 55.7 | 55.5 | 55.5 | 55.4 | 55.8 | 55.5 |
+  | hostile episodes | 0 | 0 | 0 | 0 | 0 | 0 |
+  | duties served / missed | 1/0 | 1/0 | 1/0 | 1/0 | 1/0 | 1/0 |
+
+  (Was 60.4–60.9 s with the ticket shown.) The only acts anyone noticed (seeds 3 and 5) are 0.1 runs along the platform after
+  the train arrives.
+- **Role badge never sits on anyone:** three places on the right edge (under the layer line, the middle, above the help
+  line); it leaves its place as soon as an actor or the marks above their head would be under it, for the first free one,
+  and stays while its place is free. Screenshots `r3_badge_moved_slot1/2`.
+- **Verify:** the 12 other scripts × 6 seeds print byte-identical SimRunner output to R3; `dotnet test` 502 passing;
+  `godot-check.sh` green, soak worst 0 managed bytes/frame (513 measured frames, 162 with role views and the badge).
+  The data version changes (roles.json), as with any data edit.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

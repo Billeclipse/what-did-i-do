@@ -48,8 +48,8 @@ public sealed class RolesConfigTests
 
     [Fact]
     public void AUniformSpotHoldsOneRoleOnly() =>
-        ErrorsWith(w => w with { UniformSpots = new[] { "kiosk_back" } })
-            .Should().Contain(e => e.Contains("uniform spot 'kiosk_back' already holds the uniform of"));
+        ErrorsWith(w => w with { UniformSpots = new[] { "phone_booth" } })
+            .Should().Contain(e => e.Contains("uniform spot 'phone_booth' already holds the uniform of"));
 
     [Fact]
     public void Overrides_MustOverrideSomethingTheNormsJudge_InsideTheHomeZones()

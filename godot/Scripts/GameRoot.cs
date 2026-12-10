@@ -104,7 +104,7 @@ public partial class GameRoot : Node2D
         Vignette.Bind(World, Actors, Notice);
         Hud = new Hud();
         AddChild(Hud);
-        Hud.Bind(World, Roles);
+        Hud.Bind(World, Roles, Actors);
         Overlay = new MiniGameOverlay();
         AddChild(Overlay);
         Overlay.Bind(World);

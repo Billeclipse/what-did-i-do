@@ -73,7 +73,10 @@ public sealed class RoleBalanceTests
         (done - roleDone).Should().BeGreaterThanOrEqualTo(10f, "the apron, not the routing, saves the queue and the long way round");
     }
 
-    /// <summary>The conductor in use: worn through the station, at least one passenger served, the dream never hostile.</summary>
+    /// <summary>
+    /// The conductor in use: changed unseen at the layer-1 uniform spot, through the gate without a ticket (the role's free
+    /// pass, noticed by nobody), at least one passenger served, the dream never hostile.
+    /// </summary>
     [Theory]
     [MemberData(nameof(ScriptedRunTests.SweptSeeds), MemberType = typeof(ScriptedRunTests))]
     public void ConductorRole_ServesAPassenger_AndFinishesWithoutHostility(ulong seed)
@@ -82,7 +85,10 @@ public sealed class RoleBalanceTests
 
         events.OfType<MissionCompleted>().Should().ContainSingle();
         events.OfType<DreamTurnedHostile>().Should().BeEmpty();
-        events.OfType<RoleChanged>().Should().Contain(e => e.RoleId == "conductor");
+        events.OfType<RoleChanged>().Should().ContainSingle(e => e.RoleId == "conductor").Which.Witnesses.Should().BeEmpty();
+        world.State.Player.TicketChecked.Should().BeFalse("the conductor walks through the gate without showing a ticket");
+        var dodge = events.OfType<AnomalyCommitted>().Should().ContainSingle(a => a.Anomaly.ActionType == ActionTypes.DodgeFare).Subject.Anomaly;
+        events.OfType<AnomalyNoticed>().Should().NotContain(n => n.Anomaly == dodge, "for a conductor the gate is normal");
         var summary = Summary(world);
         summary.RolesWorn.Should().Equal("conductor");
         summary.DutiesServed.Should().BeGreaterThanOrEqualTo(1);

@@ -39,7 +39,7 @@ public sealed class RoleNormTests
         Config.Roles.Should().NotBeNull();
         Config.Roles!.Roles.Select(r => r.Id).Should().Equal("waiter", "conductor");
         Role("waiter").UniformSpots.Should().Equal("restroom");
-        Role("conductor").UniformSpots.Should().Equal("kiosk_back");
+        Role("conductor").UniformSpots.Should().Equal("phone_booth");
     }
 
     [Theory]

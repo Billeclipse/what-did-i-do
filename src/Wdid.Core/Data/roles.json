@@ -33,7 +33,7 @@
     {
       "id": "conductor", "name": "Conductor",
       "homeZones": ["station", "station_gates", "platform", "train"],
-      "uniformSpots": ["kiosk_back"],
+      "uniformSpots": ["phone_booth"],
       "realStaff": ["gate_guard", "station_guard"],
       "requesters": ["passenger_1", "passenger_2", "platform_waiter_1", "platform_waiter_2", "commuter_1", "commuter_2"],
       "overrides": [

@@ -141,6 +141,7 @@ public partial class Screenshots : Node
         }
 
         if (world.State.Mission.Completed && _root.SummaryView.Showing && _root.SummaryView.Text.Contains("Roles worn")) Shot("r3_summary_roles", 6);
+        if (_root.Hud.Badge.Visible && _root.Hud.Badge.Slot != 0 && !world.State.Mission.Completed) Shot("r3_badge_moved_slot" + _root.Hud.Badge.Slot, 2);
     }
 
     /// <summary>A close-up of the map around <paramref name="pixels"/> (world pixels), doubled so the small shapes read.</summary>

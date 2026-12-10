@@ -48,7 +48,7 @@ public partial class Hud : CanvasLayer
     /// <summary>The role badge (hidden while no role is worn).</summary>
     public RoleBadge Badge => _badge;
 
-    public void Bind(World world, RoleReadout roles)
+    public void Bind(World world, RoleReadout roles, ActorsView actors)
     {
         _world = world;
         Layer = 2;
@@ -64,10 +64,8 @@ public partial class Hud : CanvasLayer
         _layer = MakeLabel(new Vector2(-276, 60), font - 2, Control.LayoutPreset.TopRight);
         _layer.Modulate = new Color(0.8f, 0.85f, 1f);
         _badge = new RoleBadge();
-        _badge.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        _badge.Position = new Vector2(-276, 88);
         AddChild(_badge);
-        _badge.Bind(roles);
+        _badge.Bind(roles, world, actors);
         _status = MakeLabel(new Vector2(-200, -70), font + 2, Control.LayoutPreset.CenterBottom);
         _status.HorizontalAlignment = HorizontalAlignment.Center;
         _status.Size = new Vector2(400, 30);

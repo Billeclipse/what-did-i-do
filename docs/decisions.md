@@ -668,3 +668,13 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Duty serving in `conductor-role.json` starts only after the ticket check.** *With `autoDuties` on earlier, the duty
   server walked straight through the gate (fare dodge in front of the knower → hostile on seed 7).*
 
+## R3 follow-up (2026-12-11)
+- **The layer-1 conductor uniform is in `phone_booth`, not `kiosk_back`.** *The brief preferred a station-zone spot no
+  routine watches; there is none (`kiosk_back`: the platform traveller through the barrier, all the time; `platform_crowd`:
+  the ticket inspector and a traveller, all the time), so the stated fallback applies.* The booth is in the street, outside
+  the role's home zones; the route goes straight into the station hall, and no out-of-zone act was recorded on any seed. Alternative not taken: a new hiding spot in the hall (a level change, beyond "data + view only").
+- **The badge dodges actors instead of getting its own screen strip.** *The camera follows the player across the whole
+  screen, so any overlay lies over some tiles; what matters is never hiding a person or their marks. A reserved strip
+  would shrink the map view for everyone.* Three fixed places, first free one wins, no move while the current one is free
+  (no flicker). The check uses each actor's screen position plus the reach of the marks above its head.
+

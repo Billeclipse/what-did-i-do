@@ -50,8 +50,8 @@ witness was shocked, and white lines run to everyone it alarms. Pursuers that lo
 knew you were.
 
 Roles on screen: a small uniform marks where one lies (an apron for the waiter, a cap for the conductor). Hidden there,
-**E** changes: a ring fills over 1.5 s at the spot. In a role you wear it on the map, and a badge under the layer line
-names it; the real staff wear the same uniform. Someone who wants serving gets a bell above their head inside a ring that
+**E** changes: a ring fills over 1.5 s at the spot. In a role you wear it on the map, and a badge on the right edge of the
+screen names it (it moves out of the way of anyone who would be under it); the real staff wear the same uniform. Someone who wants serving gets a bell above their head inside a ring that
 empties as the time runs out — it rings when they ask and keeps ringing, turns red when it's nearly too late and green
 while you serve (**E** next to them); a green tick or a red cross shows how it ended. Anyone who saw you change carries an
 eye: they know, and the role does nothing in front of them.
@@ -117,8 +117,8 @@ wins one), `caught-then-careful.json` (careless until the dream collapses, caref
 layers, descending in between), `careful-role.json` (careful as the waiter: changes unseen, serves every guest who asks),
 `chaotic-role.json` (the waiter who runs, steals in view and ignores guests), `careful-role-layers.json` (careful with
 roles through all three layers), `careful-routed.json` (careful without a role on careful-role's own station routing and
-hand-over timing: what the role itself saves), `conductor-role.json` (careful as the conductor: changes behind the kiosk,
-in sight of a traveller who then knows, shows the ticket anyway, serves a passenger, hands over). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
+hand-over timing: what the role itself saves), `conductor-role.json` (careful as the conductor: changes unseen in the phone
+booth, walks through the gate without a ticket, serves a passenger, hands over). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
 and is also replayed by `dotnet test`.
 
 Role steps: `"action": "changeRole"`, `"wait": "role"` (`"value"`: a role id or `"none"`), `"action": "autoDuties"`
@@ -167,8 +167,9 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.js
 
 ## Roles
 `src/Wdid.Core/Data/roles.json` (optional; data without it has no roles) defines roles the player can wear: the **waiter**
-(uniform in the café restroom; home zones café, queue, kitchen, restroom) and the **conductor** (uniform behind the
-station kiosk; home zones station hall, gates, platform, train).
+(uniform in the café restroom; home zones café, queue, kitchen, restroom) and the **conductor** (uniform in the phone
+booth on the street by the station — no hiding spot in the station itself is ever unwatched; home zones station hall,
+gates, platform, train).
 - Hidden at a uniform spot, `changeRole` (**E** while hidden) puts the uniform on; the same at any uniform spot takes it
   off. A change takes `changeSeconds` (1.5 s); leaving the spot, being forced out or a collapse cancels it.
 - In its home zones a role's `overrides` replace the base score of matching norm entries: for the waiter walking into

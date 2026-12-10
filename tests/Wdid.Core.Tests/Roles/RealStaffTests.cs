@@ -111,7 +111,7 @@ public sealed class RealStaffTests
         Spots(1, "waiter").Should().Equal("restroom");
         Spots(2, "waiter").Should().Equal("phone_booth");
         Spots(3, "waiter").Should().Equal("bush_center");
-        Spots(1, "conductor").Should().Equal("kiosk_back");
+        Spots(1, "conductor").Should().Equal("phone_booth");
         Spots(2, "conductor").Should().Equal("platform_crowd");
         Spots(3, "conductor").Should().Equal("phone_booth");
         Staff(2, "waiter").Should().Contain("kitchen_door_watcher", "the waiter by the kitchen door (a reserve watcher in layer 2) is one");

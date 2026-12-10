@@ -14,6 +14,7 @@
 | S3a – Dream layers | ✅ done |
 | S3b – Verdict, carried down | ✅ done |
 | R0 – Go-public prep (Roles update) | ✅ done |
+| R1 – Roles core | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -640,6 +641,43 @@ hostile at suspicion 1.0 (no calming), and the player's auto-walk out never arri
   roadmap, license) above a "For developers" part that keeps every earlier section.
 
 **Next:** R1 — roles core.
+
+## R1 — roles core (2026-12-11)
+*Second milestone of the Roles update (`docs/GDD-roles.md` §7). Acceptance criteria touched: 3 (exposure), 6 (no
+regressions), 8 (determinism and round-trip).*
+- **Data:** new optional `roles.json` — `changeSeconds` 1.5, `knownDisguiseGainMultiplier` 2.0 and two roles. **Waiter:**
+  uniform in the café restroom; home zones café, queue, kitchen, restroom; normal there: entering/being in the kitchen,
+  cutting the queue, taking unpocketed things in the café, hovering around people. **Conductor:** uniform behind the
+  station kiosk; home zones station hall, gates, platform, train; normal there: `dodge_fare`, walking against the crowd,
+  hovering; the hand-over weighs 0.2 instead of 0.6. `norms.json` gains the `disguise` norm: `change_clothes` 0.8,
+  `out_of_role_zone` 0.3. Real staff are listed (used from R2). The level is unchanged.
+- **Core:** `ChangeRoleCommand` (`changeRole`); `RoleChanging` in the hiding stage (request → 1.5 s → done; leaving,
+  being forced out or a collapse cancels); `PlayerState.RoleId / ChangingTo / ChangeRemaining`,
+  `NpcState.KnowsDisguise`, `MissionState.CheckpointRoleId`; `RoleChanged` event. Every act records the worn role;
+  `DreamContext.Role` + `RoleScore` let `NormRule` apply overrides; `NormEvaluationSystem` judges twice while a role is
+  worn (`Anomaly.Score` as seen, `PlainScore` as the player's own); `SuspicionSystem.WeightFor` gives knowers the own
+  weight ×2 and skips acts that weigh 0 to an NPC. The change is seen through cover (`PerceptionSystem.SightOfPlace`):
+  witnesses get a 0.8 act (a clear view shocks to ≥ 0.5) and know the disguise. The summary counts a role-normal act only
+  if a knower noticed it. Validator: roles refer to real zones, hiding spots, NPCs and judged norm actions; one role
+  per uniform spot; numbers in range; a norm must judge both role acts.
+- **Godot:** **E while hidden** sends `changeRole` (feedback is the toast; role views come in R3).
+- **No regressions (criterion 6):** all 8 scripts × seeds 1–5, 7 (48 runs, all exit 0) and the four 2026-11-14 replays,
+  exact and loose, print **byte-identical** output at the previous commit and now (normal, one-person and rude replay
+  exactly; careful still mismatches as it has since S1's fare-dodge fix). Role fields are left out of saves while
+  unused, so state hashes are unchanged; `PlaytestBalanceTests` and `ScriptedRunTests` untouched and green.
+- **Tests (37 new, `tests/Wdid.Core.Tests/Roles`):** change takes exactly 30 ticks, taking off, cancel on leaving,
+  no uniform / not hidden / no roles; changing in view → `KnowsDisguise`, shock ≥ 0.5, only actual witnesses (an alarm
+  spreads suspicion, not knowledge); unseen change costs nothing; knower gains exactly ×2, role-normal acts are nothing
+  to the fooled and their own weight ×2 to the knower, a heavy role-normal act shocks only the knower, no ×2 without a
+  role; through the pipeline a cook in the kitchen is noticed only by the NPC that saw the change; out-of-zone 0.3;
+  default overrides (home zones only, tag and zone filters, unknown role = player); replayed judgement = live;
+  validator rules and data version; JSON round-trip with a role, a knower and a change in progress, continuation after
+  load, same seed + commands = same state, stable `changeRole` name, collapse puts back the step-start role.
+  `dotnet test`: 428 passing; `godot-check.sh`: smoke + 6-minute soak, 0 managed bytes per frame, 0 orphan nodes.
+- **Known / open:** no visuals yet (R3); duties, real-staff multipliers, per-layer uniform spots and the role balance
+  targets (criteria 1, 2, 7) are R2. "Sitting" acts don't exist, so the GDD's newly-strange entries are not in the data.
+
+**Next:** R2 — duties, real staff, layers.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

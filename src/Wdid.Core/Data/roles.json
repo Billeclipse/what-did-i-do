@@ -1,0 +1,36 @@
+{
+  // Roles the player can wear. Put one on hidden at one of its uniform spots (ChangeRole, E while hidden); the same again
+  // takes it off. In its home zones the overrides replace the base score of matching norm entries (step and zone weights
+  // still apply); outside them the role gives nothing and entering a zone in it is the act "out_of_role_zone".
+  // An NPC that saw you change ("knowsDisguise") judges you by your own norms and gains knownDisguiseGainMultiplier times
+  // as much from everything it notices. Acts not listed keep their weight (running, Bend, pickpocketing, opening locks).
+  "changeSeconds": 1.5,
+  "knownDisguiseGainMultiplier": 2.0,
+  "roles": [
+    {
+      "id": "waiter", "name": "Waiter",
+      "homeZones": ["cafe", "cafe_queue", "kitchen", "restroom"],
+      "uniformSpots": ["restroom"],
+      "realStaff": ["barista", "chef", "kitchen_porter"],
+      "overrides": [
+        { "norm": "private", "action": "enter_zone", "requiredTags": ["restricted"], "score": 0 },
+        { "norm": "private", "action": "in_zone", "requiredTags": ["restricted"], "score": 0 },
+        { "norm": "conformity", "action": "cut_queue", "score": 0 },
+        { "norm": "theft", "action": "take_item", "excludedTags": ["pickpocket"], "zones": ["cafe", "cafe_queue"], "score": 0 },
+        { "norm": "linger", "action": "linger", "score": 0 }
+      ]
+    },
+    {
+      "id": "conductor", "name": "Conductor",
+      "homeZones": ["station", "station_gates", "platform", "train"],
+      "uniformSpots": ["kiosk_back"],
+      "realStaff": ["gate_guard", "station_guard"],
+      "overrides": [
+        { "norm": "conformity", "action": "dodge_fare", "score": 0 },
+        { "norm": "conformity", "action": "against_flow", "score": 0 },
+        { "norm": "discretion", "action": "give_item", "score": 0.2 },
+        { "norm": "linger", "action": "linger", "score": 0 }
+      ]
+    }
+  ]
+}

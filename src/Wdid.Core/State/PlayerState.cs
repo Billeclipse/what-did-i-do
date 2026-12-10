@@ -53,9 +53,26 @@ public sealed class PlayerState
     /// <summary>An inspector has checked the player's ticket: passing the gates is normal now.</summary>
     public bool TicketChecked { get; set; }
 
+    /// <summary>The role the player wears (<c>roles.json</c>), or null when they are only themselves.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RoleId { get; set; }
+
+    /// <summary>
+    /// While changing clothes: the role being put on, or "" when taking the current one off; null when not changing.
+    /// Left out of saves when null, like every role field, so states without roles serialize (and hash) as before.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ChangingTo { get; set; }
+
+    /// <summary>Seconds until the change completes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float ChangeRemaining { get; set; }
+
     public string? LingerNpcId { get; set; }
     public float LingerSeconds { get; set; }
 
+    [JsonIgnore]
+    public bool IsChanging => ChangingTo is not null;
     [JsonIgnore]
     public bool IsJumping => JumpRemaining > 0;
     [JsonIgnore]

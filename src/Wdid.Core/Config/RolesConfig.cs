@@ -1,0 +1,19 @@
+namespace Wdid.Core.Config;
+
+/// <summary>
+/// The roles a player can wear (<c>roles.json</c>). A role changes what counts as strange — for whoever doesn't know it
+/// is a costume. Optional: data without it (every recording made before roles existed) has no roles at all.
+/// </summary>
+public sealed record RolesConfig
+{
+    /// <summary>Seconds it takes to put a uniform on or take it off (hidden at a uniform spot).</summary>
+    public required float ChangeSeconds { get; init; }
+
+    /// <summary>
+    /// How much more an NPC that saw you change gains from what it notices: it judges you by your own norms (the role gives
+    /// nothing in front of it) and every such act counts this many times over.
+    /// </summary>
+    public required float KnownDisguiseGainMultiplier { get; init; }
+
+    public required IReadOnlyList<RoleConfig> Roles { get; init; }
+}

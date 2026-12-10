@@ -23,7 +23,7 @@ simulation you can replay tick by tick, and every visual is drawn in code.
 | **W A S D** | move (physical key positions, so it works on any keyboard layout) |
 | **Shift** | run |
 | **Space** | jump |
-| **E** | interact / take |
+| **E** | interact / take; while hidden at a uniform spot: put a uniform on or take it off |
 | **Q** | bend (things that shouldn't bend) |
 | **H** | hide / leave a hiding spot |
 | **Space**, **1–4** / arrows | calm-down mini-games while hidden (Breathe, Kick / Totem) |
@@ -67,9 +67,9 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.js
 ## Status & roadmap
 A playable prototype: one level (the Café Dream), three dream layers, a verdict per layer. Milestones M1–M7, S1 (suspicion
 tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict,
-carried down) are done; see `docs/progress.md`. Next is the **Roles** update (`docs/GDD-roles.md`): wear a waiter's
-apron or a conductor's cap and what's strange changes with you, then a code-drawn noir look, procedural sound and a
-downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core is in
+(R1): wear a waiter's or a conductor's uniform and what's strange changes with you. Still to come: duties and real staff,
+role visuals, then a code-drawn noir look, procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). The game has no third-party art or audio: everything you see is drawn in code.
@@ -146,6 +146,25 @@ descent. To see what a history does to a layer:
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json --layer 3 --carry unnoticed --quiet
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json --layer 3 --carry curious --quiet
 ```
+
+## Roles
+`src/Wdid.Core/Data/roles.json` (optional; data without it has no roles) defines roles the player can wear: the **waiter**
+(uniform in the café restroom; home zones café, queue, kitchen, restroom) and the **conductor** (uniform behind the
+station kiosk; home zones station hall, gates, platform, train).
+- Hidden at a uniform spot, `changeRole` (**E** while hidden) puts the uniform on; the same at any uniform spot takes it
+  off. A change takes `changeSeconds` (1.5 s); leaving the spot, being forced out or a collapse cancels it.
+- In its home zones a role's `overrides` replace the base score of matching norm entries: for the waiter walking into
+  and being in the kitchen, cutting the queue, taking things in the café and hovering around people are normal; for the
+  conductor passing the gates without a ticket, walking against the crowd and hovering are, and the hand-over weighs 0.2
+  instead of 0.6. Running, Bend, pickpocketing and opening the cabinet stay as strange as ever. Outside its home zones a
+  role gives nothing, and entering a zone in it is the act `out_of_role_zone` (0.3).
+- Hiding doesn't hide the change: whoever sees the spot when it completes sees `change_clothes` (0.8, so a clear view
+  shocks) and **knows the disguise** for the rest of the layer. Such an NPC judges every act by the player's own norms
+  and gains `knownDisguiseGainMultiplier` (×2) from it while a role is worn. Knowing doesn't spread: alarms and gossip
+  pass on suspicion, not the truth.
+- A role is part of the state and of the step-start snapshot (a collapse puts back what was worn when the step began).
+  Every act records the worn role, so the summary's replayed judgement matches the live one. Runs without a role save,
+  hash and replay exactly as before.
 
 ## Recording real play
 Every run in the game is recorded — seed, data version and every command with its tick — and saved to

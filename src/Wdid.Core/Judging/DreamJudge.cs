@@ -11,8 +11,8 @@ public static class DreamJudge
         new(norms.Norms.Select(n => new NormRule(n)), JudgmentAggregation.Max);
 
     /// <summary>
-    /// Rebuilds the context that applied when <paramref name="record"/> happened (step id stored on the record,
-    /// zone from the record). Falls back to <paramref name="fallbackStep"/> when the record has no step.
+    /// Rebuilds the context that applied when <paramref name="record"/> happened (step id and worn role stored on the
+    /// record, zone from the record). Falls back to <paramref name="fallbackStep"/> when the record has no step.
     /// </summary>
     public static DreamContext ContextFor(ActionRecord record, GameConfig config, MissionStepConfig fallbackStep,
         Func<string, string> nameOf)
@@ -20,6 +20,7 @@ public static class DreamJudge
         var stepId = record.Get("step");
         var step = config.Mission.Steps.FirstOrDefault(s => s.Id == stepId) ?? fallbackStep;
         var zone = config.Level.Zones.FirstOrDefault(z => z.Id == record.ZoneId);
-        return new DreamContext(step, zone, nameOf);
+        var role = record.Get("role") is { } roleId ? config.Roles?.Roles.FirstOrDefault(r => r.Id == roleId) : null;
+        return new DreamContext(step, zone, nameOf, role);
     }
 }

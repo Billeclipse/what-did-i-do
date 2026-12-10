@@ -1,0 +1,23 @@
+namespace Wdid.Core.Config;
+
+/// <summary>
+/// One role ("Waiter"): where it belongs, where its uniform lies, who the real staff are, and which acts it makes
+/// normal (or stranger) inside its home zones. Outside them it gives nothing and wearing it is itself odd.
+/// </summary>
+public sealed record RoleConfig
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>Zones where the role belongs: its overrides apply here, and entering any other zone in it is strange.</summary>
+    public required IReadOnlyList<string> HomeZones { get; init; }
+
+    /// <summary>Hiding spots where its uniform lies: hidden there, the player can put it on.</summary>
+    public required IReadOnlyList<string> UniformSpots { get; init; }
+
+    /// <summary>NPCs who really have this job (they watch the new colleague more closely; used from R2 on).</summary>
+    public IReadOnlyList<string> RealStaff { get; init; } = Array.Empty<string>();
+
+    /// <summary>How the role changes the score of acts the norms already judge.</summary>
+    public IReadOnlyList<RoleNormOverrideConfig> Overrides { get; init; } = Array.Empty<RoleNormOverrideConfig>();
+}

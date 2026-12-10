@@ -50,6 +50,8 @@ public sealed class PlayerInput
 
         if (hidden)
         {
+            // E while hidden changes clothes at a uniform spot (Core hints when there is no uniform here).
+            if (Input.IsActionJustPressed(InputSetup.Interact)) world.Enqueue(new ChangeRoleCommand());
             if (!playing) return;
             if (Input.IsActionJustPressed(InputSetup.MiniAction)) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Press));
             if (Input.IsActionJustReleased(InputSetup.MiniAction)) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Release));

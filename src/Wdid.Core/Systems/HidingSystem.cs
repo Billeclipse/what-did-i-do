@@ -8,16 +8,21 @@ namespace Wdid.Core.Systems;
 /// <summary>
 /// Enters/leaves hiding spots on request. Hiding is refused when no spot is in reach or a hostile NPC is watching.
 /// Diving into a bush in front of people is itself judged (it happens before the player disappears from view).
+/// Changing clothes at a uniform spot (<see cref="RoleChanging"/>) is part of this stage, after entering or leaving.
 /// </summary>
 public sealed class HidingSystem : IWorldSystem
 {
     /// <inheritdoc />
     public void Update(WorldContext ctx)
     {
-        if (!ctx.Frame.HideRequested) return;
-        var player = ctx.State.Player;
-        if (player.Hidden) Leave(ctx, forced: false);
-        else TryHide(ctx, player);
+        if (ctx.Frame.HideRequested)
+        {
+            var player = ctx.State.Player;
+            if (player.Hidden) Leave(ctx, forced: false);
+            else TryHide(ctx, player);
+        }
+
+        RoleChanging.Update(ctx);
     }
 
     /// <summary>A searching NPC found the player: they are pushed out of the spot.</summary>
@@ -78,6 +83,7 @@ public sealed class HidingSystem : IWorldSystem
     {
         var player = ctx.State.Player;
         var spotId = player.HidingSpotId ?? "";
+        RoleChanging.Cancel(player);
         player.Hidden = false;
         player.HidingSpotId = null;
         PlayerPlacement.Settle(ctx);

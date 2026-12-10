@@ -5,8 +5,9 @@ using Wdid.Judgment;
 namespace Wdid.Core.Judging;
 
 /// <summary>
-/// A data-driven norm (<see cref="NormConfig"/>) as a judgment rule. One generic class covers all six starter norms;
-/// new norms are pure JSON. Returns at most one finding per action (the strongest matching entry), so
+/// A data-driven norm (<see cref="NormConfig"/>) as a judgment rule. One generic class covers every norm;
+/// new norms are pure JSON. A worn role (<see cref="DreamContext.Role"/>) may replace an entry's base score.
+/// Returns at most one finding per action (the strongest matching entry), so
 /// a single action is never double-counted by the same norm.
 /// </summary>
 public sealed class NormRule : IJudgmentRule<DreamContext>
@@ -31,10 +32,11 @@ public sealed class NormRule : IJudgmentRule<DreamContext>
         if (weight <= 0) yield break;
 
         JudgmentResult? best = null;
+        var roleScore = context.RoleScore(_norm.Id, action); // the worn role's say, for every entry it matches
         foreach (var entry in _norm.Actions)
         {
             if (!Matches(entry, action, context)) continue;
-            var score = entry.ScoreProperty is { } prop ? action.GetNumber(prop, entry.Score) : entry.Score;
+            var score = roleScore ?? (entry.ScoreProperty is { } prop ? action.GetNumber(prop, entry.Score) : entry.Score);
             if (score <= 0) continue;
             var target = action.Get("targetName") ?? action.Get("target") ?? "something";
             var reasonText = entry.Reason.Replace("{zone}", context.Zone?.Name ?? "nowhere").Replace("{target}", target);

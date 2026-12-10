@@ -7,7 +7,7 @@ namespace Wdid.Core.Systems;
 
 /// <summary>
 /// The only real penalty in the game: when Tension maxes out the dream collapses and the step is rewound — the player
-/// respawns at the step's checkpoint with the inventory they had then, and props and items go back to how they were when
+/// respawns at the step's checkpoint with the inventory (and role) they had then, and props and items go back to how they were when
 /// the step began (a cabinet bent open is locked again, a picked pocket is full again). The town calms down but doesn't
 /// forget completely: NPCs keep up to <c>tension.collapseResidualSuspicion</c> and their wariness, so a collapse never
 /// costs less than it saves.
@@ -35,6 +35,8 @@ public static class DreamCollapse
         PlayerPlacement.Settle(ctx);
         player.ZoneId = ctx.Map.TileAt(player.Position).ZoneId;
         player.Inventory = mission.CheckpointInventory.ToList();
+        player.RoleId = mission.CheckpointRoleId;
+        RoleChanging.Cancel(player);
         RestoreItems(ctx, state, mission);
         RestoreProps(state, mission);
 

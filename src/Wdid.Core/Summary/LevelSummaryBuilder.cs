@@ -24,8 +24,12 @@ public static class LevelSummaryBuilder
             .GroupBy(r => r.Get("anomalyId") ?? "")
             .ToDictionary(g => g.Key, g => g.Select(r => r.ActorId).Distinct().Count());
 
+        // An act that was normal for the role worn (score 0) only counts if someone who knew the disguise noticed it, and
+        // then at the weight that NPC judged it by.
         var highlights = anomalies.Select(r => new AnomalyHighlight(r.Tick, r.Tags.FirstOrDefault() ?? "?", r.Get("reason") ?? "",
-                r.GetNumber("score"), noticed.GetValueOrDefault(r.Get("anomalyId") ?? "")))
+                r.GetNumber("score") > 0 ? r.GetNumber("score") : r.GetNumber("plainScore"),
+                noticed.GetValueOrDefault(r.Get("anomalyId") ?? "")))
+            .Where(h => h.Score > 0 || h.NoticedBy > 0)
             .ToList();
         // "Strangest" prefers what people actually noticed; an unseen act is only a candidate when nothing was noticed.
         var ranked = highlights.OrderByDescending(h => h.NoticedBy > 0).ThenByDescending(h => h.Score).ThenBy(h => h.Tick).ToList();

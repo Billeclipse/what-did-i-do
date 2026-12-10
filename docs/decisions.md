@@ -542,3 +542,44 @@ Format: date — decision. *Reason.* Alternatives considered.
   File contents are unchanged (every branch's tree hash is identical); only hashes moved. Old → new hashes:
   `.git/filter-repo/commit-map` in the owner's checkout (e.g. `9597971` → `7102427`, updated in
   `playtests/2026-11-25/README.md`). Older clones must re-clone or reset to the new history.
+
+## 2026-12-11 — R1: roles core
+- **Overrides live in `roles.json`, not in `norms.json`** (the GDD said "overrides in norms.json"). *A role is then one
+  self-contained, validated block (home zones, uniform spots, real staff, overrides); `norms.json` only gains the
+  `disguise` norm for the two acts only roles produce (`change_clothes` 0.8, `out_of_role_zone` 0.3).* An override
+  names a norm and an action (plus optional tag filters and zones) and replaces the base score of every entry of that
+  norm that matches; step and zone weights still apply. Alt: a `roleScores` map on each norm entry (no zone filter, and
+  entries have no ids to point at).
+- **Overrides apply only inside the role's home zones** (or a listed subset). *A waiter hovering around a jogger in the
+  park is as odd as anyone; outside its zones the role gives nothing and wearing it costs 0.3 per zone entered.*
+- **Uniform spots reuse existing hiding spots: the café restroom (waiter) and `kiosk_back` in the station hall
+  (conductor)** instead of a new spot "next to the phone booth" (the phone booth stands on the street, not in the
+  station). *Searching NPCs check nearby hiding spots, so a new spot would change existing runs; R1 must not.* Layers 2
+  and 3 get their own spots in R2.
+- **Home zones by zone id:** the waiter also has the restroom (its uniform hangs there) and the queue; the conductor
+  has the gates. **What the roles make normal is mapped onto acts that exist:** waiter: entering/being in the kitchen,
+  cutting the queue, taking unpocketed things in the café and queue (the briefcase in the kitchen stays theft — the
+  cabinet still needs the key or Bend), hovering around people; conductor: `dodge_fare`, walking against the crowd,
+  hovering, and the hand-over 0.6 → 0.2 (the GDD's "0.7" was an older base). *The game has no "behind the counter",
+  "platform edge" or "sitting" acts.* **Newly strange (sitting at a table / on a bench) is left out** until a sit act
+  exists; overrides can already raise a score for any judged act.
+- **A command of its own, `changeRole`,** rather than "interact while hidden". *Old recordings that pressed E while
+  hidden must never start a change.* Godot sends it for **E while hidden**; feedback is only a toast until R3.
+- **Hiding doesn't hide the change.** When it completes, every NPC whose cone (as perceived this tick) covers the spot
+  sees `change_clothes`, tagged `through_cover`; the same test makes it a knower, so the two never disagree. The player
+  stays unseen otherwise. Changing back is the same act. *Keeps "change where nobody looks" a real choice without
+  making a hidden player visible to chasers.* Alt: the player is visible for the whole 1.5 s (changes chases, searches).
+- **While a role is worn every act is judged twice:** as the role makes it look (`Anomaly.Score`, what everyone goes by)
+  and as the player's own (`PlainScore`, what a knower goes by). An act normal for the role but strange in itself is
+  still committed (score 0); NPCs to whom it weighs 0 skip it entirely (no gain, no wariness, no "noticed"). The worn
+  role is a property of every action record, so the replayed judgement equals the live one.
+- **×2 only while a role is worn; a knower's shock uses its own weight, not the doubled gain.** *The GDD puts the ×2
+  under exposure of a disguise; doubling the threshold too would make light acts shock.*
+- **`KnowsDisguise` survives a collapse** (like wariness) and ends with the layer (a fresh town). The worn role is part
+  of the step-start snapshot.
+- **The summary counts an act that was normal for the role only if a knower noticed it,** at that knower's weight.
+- **Every new state field is left out of saves while unused** (`roleId`, `changingTo`, `changeRemaining`,
+  `knowsDisguise`, `checkpointRoleId`). *Runs without roles keep their state hashes: all 8 scripts on seeds 1–5 and 7
+  and the 2026-11-14 replays (exact and loose) print byte-identical output before and after R1.*
+- **Real staff are listed in the data now and used from R2** (the multipliers); the validator already checks them.
+

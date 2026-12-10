@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Wdid.Core.Geometry;
 
 namespace Wdid.Core.State;
@@ -13,6 +14,10 @@ public sealed class MissionState
     /// <summary>Where the player respawns after a dream collapse (the current step's configured checkpoint tile).</summary>
     public Vec2 Checkpoint { get; set; }
     public List<string> CheckpointInventory { get; set; } = new();
+
+    /// <summary>The role worn when the step began (a collapse puts it back on, or takes it off); null = none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CheckpointRoleId { get; set; }
 
     /// <summary>Props as they were when the step began (bent, unlocked, used); a collapse puts them back.</summary>
     public List<PropState> CheckpointProps { get; set; } = new();

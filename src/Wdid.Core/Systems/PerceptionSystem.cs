@@ -43,6 +43,13 @@ public sealed class PerceptionSystem : IWorldSystem
         return cfg.VisionStrength * (1f - (cfg.VisionFalloff * Math.Clamp(distance / range, 0f, 1f)));
     }
 
+    /// <summary>
+    /// How strongly an NPC sees a place from where it looked this tick (its eye position and facing, as drawn): used for acts
+    /// seen although the player is hidden, like changing clothes in a hiding spot.
+    /// </summary>
+    public static float SightOfPlace(WorldContext ctx, NpcState npc, Vec2 place) =>
+        VisionStrength(ctx, npc.EyePosition, npc.EyeFacing, place);
+
     /// <summary>Vision range and half-angle of someone looking from <paramref name="eye"/> (busy zones widen them).</summary>
     public static (float Range, float HalfAngle) Vision(WorldContext ctx, Vec2 eye)
     {

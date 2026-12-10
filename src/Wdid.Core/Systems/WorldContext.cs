@@ -80,6 +80,9 @@ public sealed class WorldContext
         Judge = DreamJudge.Create(config.Norms);
     }
 
+    /// <summary>The role with this id, or null (no id, no roles in the data, or unknown).</summary>
+    public RoleConfig? RoleOf(string? id) => id is null ? null : Config.Roles?.Roles.FirstOrDefault(r => r.Id == id);
+
     /// <summary>The mission step currently in progress (the last one once the mission is complete).</summary>
     public MissionStepConfig CurrentStep =>
         Config.Mission.Steps[Math.Min(State.Mission.StepIndex, Config.Mission.Steps.Count - 1)];
@@ -96,6 +99,7 @@ public sealed class WorldContext
         {
             ["step"] = CurrentStep.Id,
         };
+        if (p.RoleId is { } role) props["role"] = role; // the context it is judged in (and re-judged in, after the fact)
         var record = ActionRecord.Create(Tick, ActorIds.Player, actionType, p.ZoneId,
             new ActionPosition(p.Position.X, p.Position.Y), tags, props);
         Log.Append(record);

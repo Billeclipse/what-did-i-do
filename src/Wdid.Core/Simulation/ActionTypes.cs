@@ -22,6 +22,12 @@ public static class ActionTypes
     public const string ShowTicket = "show_ticket";
     public const string DodgeFare = "dodge_fare";
 
+    /// <summary>Put a uniform on or took it off (recorded when the change completes; seen through the hiding spot).</summary>
+    public const string ChangeClothes = "change_clothes";
+
+    /// <summary>Entered a zone that is not a home zone of the role the player wears.</summary>
+    public const string OutOfRoleZone = "out_of_role_zone";
+
     // World/system records (actor "world"), used by the level summary.
     public const string Anomaly = "anomaly";
     public const string AnomalyNoticed = "anomaly_noticed";

@@ -24,6 +24,9 @@ public sealed class InputSystem : IWorldSystem
                 case HideCommand:
                     ctx.Frame.HideRequested = true;
                     break;
+                case ChangeRoleCommand:
+                    ctx.Frame.ChangeRoleRequested = true;
+                    break;
                 case MiniGameInputCommand mg:
                     ctx.Frame.MiniGameInputs.Add(mg.Input);
                     break;

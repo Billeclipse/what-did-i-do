@@ -30,6 +30,9 @@ public sealed class TickFrame
     /// <summary>The player pressed "hide" this tick.</summary>
     public bool HideRequested { get; set; }
 
+    /// <summary>The player asked to put on (or take off) the uniform at their hiding spot this tick.</summary>
+    public bool ChangeRoleRequested { get; set; }
+
     /// <summary>Mini-game inputs received this tick.</summary>
     public List<MiniGames.MiniGameInput> MiniGameInputs { get; } = new();
 
@@ -42,6 +45,7 @@ public sealed class TickFrame
         Anomalies.Clear();
         Interactions.Clear();
         HideRequested = false;
+        ChangeRoleRequested = false;
         MiniGameInputs.Clear();
     }
 }

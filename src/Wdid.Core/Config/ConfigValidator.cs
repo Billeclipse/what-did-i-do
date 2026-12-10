@@ -37,6 +37,7 @@ public static class ConfigValidator
         ValidateReachability(config, validation, errors);
         ValidateMission(config, objectives, validation, errors);
         if (errors.Count == 0) ValidateCheckpointDistances(config, objectives, validation, errors);
+        ValidateRoles(config, errors);
         return errors;
     }
 
@@ -244,6 +245,64 @@ public static class ConfigValidator
         foreach (var step in config.Mission.Steps)
             foreach (var key in step.NormWeights.Keys.Where(k => !normIds.Contains(k)))
                 errors.Add($"mission: step '{step.Id}' weights unknown norm '{key}'.");
+    }
+
+    /// <summary>
+    /// Roles refer to real zones, hiding spots, NPCs and norm entries; a uniform spot belongs to one role only (otherwise
+    /// putting one on would be ambiguous), and some norm must judge the acts only roles produce.
+    /// </summary>
+    private static void ValidateRoles(GameConfig config, List<string> errors)
+    {
+        if (config.Roles is not { } roles) return;
+        if (!(roles.ChangeSeconds > 0)) errors.Add("roles: changeSeconds must be > 0.");
+        if (!(roles.KnownDisguiseGainMultiplier >= 1))
+            errors.Add("roles: knownDisguiseGainMultiplier must be >= 1 (knowing the truth never makes anyone less suspicious).");
+        if (roles.Roles.Count == 0) errors.Add("roles: no roles (leave roles.json out instead).");
+        foreach (var action in new[] { ActionTypes.ChangeClothes, ActionTypes.OutOfRoleZone })
+            if (roles.Roles.Count > 0 && !config.Norms.Norms.Any(n => n.Actions.Any(a => a.Action == action)))
+                errors.Add($"roles: no norm judges '{action}', so the disguise would cost nothing.");
+
+        var level = config.Level;
+        var zones = level.Zones.Select(z => z.Id).ToHashSet();
+        var spots = level.HidingSpots.Select(h => h.Id).ToHashSet();
+        var npcs = new Dictionary<string, NpcConfig>();
+        foreach (var npc in level.Npcs) npcs.TryAdd(npc.Id, npc); // duplicates are the level check's to report
+        var norms = new Dictionary<string, NormConfig>();
+        foreach (var norm in config.Norms.Norms) norms.TryAdd(norm.Id, norm);
+        var ids = new HashSet<string>();
+        var spotOwner = new Dictionary<string, string>();
+        foreach (var role in roles.Roles)
+        {
+            var where = $"roles: role '{role.Id}'";
+            if (string.IsNullOrWhiteSpace(role.Id) || !ids.Add(role.Id)) errors.Add($"{where} needs a unique id.");
+            if (string.IsNullOrWhiteSpace(role.Name)) errors.Add($"{where} needs a name.");
+            if (role.HomeZones.Count == 0) errors.Add($"{where} has no home zones.");
+            foreach (var zone in role.HomeZones.Where(z => !zones.Contains(z))) errors.Add($"{where}: unknown home zone '{zone}'.");
+            if (role.UniformSpots.Count == 0) errors.Add($"{where} has no uniform spot, so it can never be worn.");
+            foreach (var spot in role.UniformSpots)
+            {
+                if (!spots.Contains(spot)) errors.Add($"{where}: uniform spot '{spot}' is not a hiding spot.");
+                else if (!spotOwner.TryAdd(spot, role.Id) && spotOwner[spot] != role.Id)
+                    errors.Add($"{where}: uniform spot '{spot}' already holds the uniform of '{spotOwner[spot]}'.");
+            }
+
+            foreach (var staff in role.RealStaff)
+            {
+                if (!npcs.TryGetValue(staff, out var npc)) errors.Add($"{where}: unknown real staff NPC '{staff}'.");
+                else if (npc.Contact) errors.Add($"{where}: the mission contact '{staff}' cannot be real staff.");
+            }
+
+            foreach (var o in role.Overrides)
+            {
+                var what = $"{where}: override of '{o.Norm}'/'{o.Action}'";
+                if (!norms.TryGetValue(o.Norm, out var norm)) errors.Add($"{what}: unknown norm.");
+                else if (!norm.Actions.Any(a => a.Action == o.Action))
+                    errors.Add($"{what}: the norm does not judge that action, so there is nothing to override.");
+                if (!(o.Score >= 0 && o.Score <= 1)) errors.Add(string.Create(CultureInfo.InvariantCulture, $"{what}: score ({o.Score}) must be 0..1."));
+                foreach (var zone in o.Zones.Where(z => !role.HomeZones.Contains(z)))
+                    errors.Add($"{what}: zone '{zone}' is not a home zone of the role (overrides never apply outside them).");
+            }
+        }
     }
 
     /// <summary>Tiles the player can walk to from the start (8 directions, no corner cutting — like the A* planner).</summary>

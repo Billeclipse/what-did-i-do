@@ -45,6 +45,7 @@ public sealed class MissionSystem : IWorldSystem
         mission.StepSeconds = 0;
         mission.Checkpoint = CheckpointOf(step);
         mission.CheckpointInventory = state.Player.Inventory.ToList();
+        mission.CheckpointRoleId = state.Player.RoleId;
         mission.CheckpointProps = state.Props.Select(p => p.Copy()).ToList();
         mission.CheckpointItems = state.Items.Select(i => i.Copy()).ToList();
         if (step.StartTrain is { } train) StartTrain(mission, train.WaitSeconds, train.NextTrainSeconds, tick, events);

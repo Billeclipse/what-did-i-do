@@ -46,6 +46,13 @@ public sealed class NpcState
     public string? LastNoticedAction { get; set; }
     public long LastNoticedTick { get; set; } = -1;
 
+    /// <summary>
+    /// This NPC saw the player change clothes in this layer: no role fools it any more (it judges the player by their own
+    /// norms, and more harshly). Left out of saves while false.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KnowsDisguise { get; set; }
+
     /// <summary>Seconds the NPC has been unable to take its next step because someone is in the way.</summary>
     public float BlockedSeconds { get; set; }
 

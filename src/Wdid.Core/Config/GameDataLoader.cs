@@ -23,10 +23,13 @@ public static class GameDataLoader
     /// <summary>Optional in a folder, like <see cref="LayersFile"/>.</summary>
     public const string VerdictsFile = "verdicts.json";
 
+    /// <summary>Optional in a folder, like <see cref="LayersFile"/>.</summary>
+    public const string RolesFile = "roles.json";
+
     /// <summary>Loads the embedded default data and validates it.</summary>
     public static GameConfig LoadDefault() => Build(ReadEmbedded, _ => true);
 
-    /// <summary>Loads data from a folder containing the four JSON files (and optionally <see cref="LayersFile"/> and <see cref="VerdictsFile"/>) and validates it.</summary>
+    /// <summary>Loads data from a folder containing the four JSON files (and optionally <see cref="LayersFile"/>, <see cref="VerdictsFile"/> and <see cref="RolesFile"/>) and validates it.</summary>
     public static GameConfig LoadFromDirectory(string directory) =>
         Build(name => File.ReadAllText(Path.Combine(directory, name)), name => File.Exists(Path.Combine(directory, name)));
 
@@ -73,6 +76,7 @@ public static class GameDataLoader
         var (balance, norms, mission, level) = (read(BalanceFile), read(NormsFile), read(MissionFile), read(LevelFile));
         var layers = exists(LayersFile) ? read(LayersFile) : null;
         var verdicts = exists(VerdictsFile) ? read(VerdictsFile) : null;
+        var roles = exists(RolesFile) ? read(RolesFile) : null;
         var config = new GameConfig
         {
             Balance = Parse<BalanceConfig>(balance, BalanceFile),
@@ -81,7 +85,8 @@ public static class GameDataLoader
             Level = Parse<LevelConfig>(level, LevelFile),
             Layers = layers is null ? null : Parse<LayersConfig>(layers, LayersFile),
             Verdicts = verdicts is null ? null : Parse<VerdictsConfig>(verdicts, VerdictsFile),
-            DataVersion = DataVersionOf(balance, norms, mission, level, (LayersFile, layers), (VerdictsFile, verdicts)),
+            Roles = roles is null ? null : Parse<RolesConfig>(roles, RolesFile),
+            DataVersion = DataVersionOf(balance, norms, mission, level, (LayersFile, layers), (VerdictsFile, verdicts), (RolesFile, roles)),
         };
         var errors = ConfigValidator.Validate(config);
         if (errors.Count > 0)

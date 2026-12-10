@@ -53,6 +53,14 @@
       "actions": [
         { "action": "linger", "score": 0.25, "loudness": 0, "reason": "Hovered around {target} for too long", "noticeText": "Someone noticed you staring" }
       ]
+    },
+    {
+      // Only roles (roles.json) produce these acts; data and runs without roles never see them.
+      "id": "disguise", "name": "Be who you seem to be",
+      "actions": [
+        { "action": "change_clothes", "score": 0.8, "loudness": 0, "reason": "Changed clothes in the {target}", "noticeText": "Someone saw you change clothes" },
+        { "action": "out_of_role_zone", "score": 0.3, "loudness": 0, "reason": "Wore a {target}'s uniform in {zone}", "noticeText": "Someone wonders what a {target} is doing here" }
+      ]
     }
   ]
 }

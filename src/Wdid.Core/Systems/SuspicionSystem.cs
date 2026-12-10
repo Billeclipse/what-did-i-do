@@ -37,10 +37,14 @@ public sealed class SuspicionSystem : IWorldSystem
         }
     }
 
-    /// <summary>How strongly an NPC perceives an anomaly: sight (if it sees the player) or hearing (if loud enough).</summary>
+    /// <summary>
+    /// How strongly an NPC perceives an anomaly: sight (if it sees the player — or, for an act seen through cover, the place
+    /// it happened) or hearing (if loud enough).
+    /// </summary>
     public static (float Strength, bool Heard) PerceptionOf(WorldContext ctx, NpcState npc, Anomaly anomaly)
     {
-        var seen = ctx.Frame.SightOfPlayer.TryGetValue(npc.Id, out var s) ? s : 0f;
+        var seen = anomaly.SeenThroughCover ? PerceptionSystem.SightOfPlace(ctx, npc, anomaly.Position)
+            : ctx.Frame.SightOfPlayer.TryGetValue(npc.Id, out var s) ? s : 0f;
         var p = ctx.Balance.Perception;
         var radius = p.HearingRadius * (float)anomaly.Loudness;
         var heard = 0f;
@@ -53,6 +57,16 @@ public sealed class SuspicionSystem : IWorldSystem
         return seen >= heard ? (seen, false) : (heard, true);
     }
 
+    /// <summary>
+    /// What an act weighs for this NPC and how much more it counts: while the player wears a role, an NPC that saw them
+    /// change goes by the act as the player's own (<see cref="Anomaly.PlainScore"/>) and gains more from it; everyone else
+    /// by the act as the role makes it look. Weight 0 = nothing strange to this NPC.
+    /// </summary>
+    public static (double Weight, float Multiplier) WeightFor(WorldContext ctx, NpcState npc, Anomaly anomaly) =>
+        npc.KnowsDisguise && anomaly.PlainScore is { } own
+            ? (own, ctx.Config.Roles?.KnownDisguiseGainMultiplier ?? 1f)
+            : (anomaly.Score, 1f);
+
     /// <summary>Lets every NPC perceive one anomaly (adds suspicion, records and publishes who noticed).</summary>
     public static void Perceive(WorldContext ctx, Anomaly anomaly)
     {
@@ -62,12 +76,14 @@ public sealed class SuspicionSystem : IWorldSystem
         {
             var config = ctx.Lookup.Npcs[npc.Id];
             if (config.Contact) continue;
+            var (weight, multiplier) = WeightFor(ctx, npc, anomaly);
+            if (weight <= 0) continue; // normal for who the player seems to be
             var (strength, heard) = PerceptionOf(ctx, npc, anomaly);
             if (strength <= 0) continue;
             var repeat = 1f + MathF.Min(cfg.RepeatBonusMax, npc.Wariness * cfg.RepeatBonusPerNotice);
             var before = npc.Suspicion;
-            npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)anomaly.Score * strength * config.Alertness * cfg.Gain * repeat), 0f, 1f);
-            var shock = Shocks(cfg, anomaly, strength, heard);
+            npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)weight * strength * config.Alertness * cfg.Gain * repeat * multiplier), 0f, 1f);
+            var shock = Shocks(cfg, weight, strength, heard);
             if (shock)
             {
                 npc.Suspicion = MathF.Max(npc.Suspicion, cfg.ShockSuspicion);
@@ -97,7 +113,11 @@ public sealed class SuspicionSystem : IWorldSystem
 
     /// <summary>Whether perceiving <paramref name="anomaly"/> this way shocks the witness: a heavy act, seen (not heard) clearly.</summary>
     public static bool Shocks(SuspicionConfig cfg, Anomaly anomaly, float strength, bool heard) =>
-        cfg.ShockSuspicion > 0 && !heard && anomaly.Score >= cfg.ShockMinWeight && strength >= cfg.ShockMinStrength;
+        Shocks(cfg, anomaly.Score, strength, heard);
+
+    /// <summary>Whether an act of this weight (as this witness judges it), perceived this way, shocks the witness.</summary>
+    public static bool Shocks(SuspicionConfig cfg, double weight, float strength, bool heard) =>
+        cfg.ShockSuspicion > 0 && !heard && weight >= cfg.ShockMinWeight && strength >= cfg.ShockMinStrength;
 
     /// <summary>
     /// A shocked witness alerts the NPCs around it that have a clear line to it (they need not be looking: a gasp turns

@@ -337,6 +337,11 @@ public sealed class MovementSystem : IWorldSystem
         p.ZoneSeconds = 0;
         if (zone is null) return;
         ctx.RecordPlayerAction(ActionTypes.EnterZone, ctx.Map.Zone(zone)!.Tags);
+        if (ctx.RoleOf(p.RoleId) is { } role && !role.HomeZones.Contains(zone))
+            ctx.RecordPlayerAction(ActionTypes.OutOfRoleZone, properties: new Dictionary<string, string>
+            {
+                ["target"] = role.Id, ["targetName"] = role.Name.ToLowerInvariant(),
+            });
     }
 
     private static void UpdateLinger(WorldContext ctx, PlayerState p)

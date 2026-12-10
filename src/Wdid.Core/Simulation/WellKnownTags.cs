@@ -21,4 +21,7 @@ public static class WellKnownTags
 
     /// <summary>Take-item tag: taken from someone's pocket.</summary>
     public const string Pickpocket = "pickpocket";
+
+    /// <summary>On an action seen where it happens although the player is hidden (changing clothes in a hiding spot).</summary>
+    public const string ThroughCover = "through_cover";
 }

@@ -17,6 +17,9 @@ public sealed record GameConfig
     /// <summary>How a stay in a layer is judged, or null for data without <c>verdicts.json</c> (no verdicts, nothing carries).</summary>
     public VerdictsConfig? Verdicts { get; init; }
 
+    /// <summary>The roles a player can wear, or null for data without <c>roles.json</c> (no uniforms anywhere).</summary>
+    public RolesConfig? Roles { get; init; }
+
     /// <summary>
     /// Set on the config a layer is played with (see <c>LayerComposer</c>): the loaded data it was derived from, so a
     /// composed config can be handed to anything that expects loaded data without its modifiers being applied twice.

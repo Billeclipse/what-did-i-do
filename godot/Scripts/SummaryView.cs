@@ -52,8 +52,9 @@ public partial class SummaryView : CanvasLayer
     /// <param name="carry">What this verdict does to the layer below, or null (nothing, or no layer below).</param>
     /// <param name="descent">On the final screen: every stay of the run, oldest first (else null).</param>
     /// <param name="overall">On the final screen: the verdict on the whole descent (else null).</param>
+    /// <param name="roles">The roles of the dream (names for the roles worn), or null when it has none.</param>
     public void Show(string missionName, LayerStay stay, int layerCount, string? nextLayerName, VerdictCarryConfig? carry,
-        IReadOnlyList<LayerStay>? descent, Verdict? overall)
+        IReadOnlyList<LayerStay>? descent, Verdict? overall, RolesConfig? roles = null)
     {
         var s = stay.Summary;
         Summary = s;
@@ -79,13 +80,15 @@ public partial class SummaryView : CanvasLayer
         lines.Add($"Times you turned the dream hostile: {s.HostileEpisodes} · collapses: {s.DreamCollapses}");
         lines.Add(Invariant($"Time spent hiding: {s.SecondsHidden:0} s ({s.TimesHidden}×)"));
         lines.Add($"Calm-down games: {s.MiniGamesWon} won, {s.MiniGamesFailed} failed (failing never hurts)");
+        if (RoleLine(s, roles) is { } roleLine) lines.Add(roleLine);
         if (descent is { Count: > 1 })
         {
             // The final screen: the whole way down, then what the dream makes of all of it.
             lines.Add("");
             lines.Add("The way down:");
             foreach (var d in descent)
-                lines.Add($"  Layer {d.Layer} · {d.Name}: {d.Verdict?.Tier.Title ?? "—"}{(d.Outcome == LayerOutcome.KickedOut ? " (thrown out)" : "")}");
+                lines.Add($"  Layer {d.Layer} · {d.Name}: {d.Verdict?.Tier.Title ?? "—"}{(d.Outcome == LayerOutcome.KickedOut ? " (thrown out)" : "")}"
+                    + (RoleNames(d.Summary, roles) is { } worn ? $" — as {worn}, {Duties(d.Summary)}" : ""));
             if (overall is not null)
             {
                 lines.Add("");
@@ -112,6 +115,25 @@ public partial class SummaryView : CanvasLayer
         _panel.Visible = false;
         Summary = null;
     }
+
+    /// <summary>
+    /// "Roles worn: Waiter · duties: 2 served, 1 missed (each one missed counts like any noticed act)", or null when the
+    /// player stayed themselves and nobody asked for anything.
+    /// </summary>
+    public static string? RoleLine(LevelSummary s, RolesConfig? roles)
+    {
+        var worn = RoleNames(s, roles);
+        if (worn is null && s.DutiesServed + s.DutiesMissed == 0) return null;
+        var line = $"Roles worn: {worn ?? "none"} · duties: {Duties(s)}";
+        return s.DutiesMissed > 0 ? line + " (a guest left waiting is noticed like any strange act)" : line;
+    }
+
+    /// <summary>The worn roles' names in the order first worn ("Waiter, Conductor"), or null for none.</summary>
+    private static string? RoleNames(LevelSummary s, RolesConfig? roles) =>
+        s.RolesWorn.Count == 0 ? null
+            : string.Join(", ", s.RolesWorn.Select(id => roles?.Roles.FirstOrDefault(r => r.Id == id)?.Name ?? id));
+
+    private static string Duties(LevelSummary s) => $"{s.DutiesServed} served, {s.DutiesMissed} missed";
 
     /// <summary>One line on how the layer below will start after this verdict.</summary>
     private static string DescribeCarry(VerdictCarryConfig? carry)

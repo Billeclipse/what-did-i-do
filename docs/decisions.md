@@ -640,3 +640,31 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Duty state is left out of saves while unused** (`dutyRequesterId`, `dutyRemaining`, `dutyCooldown`,
   `serveRemaining`), and without a `duty` block no random number is drawn, so every existing script, replay and state
   hash is byte-identical to R1.
+
+## R3 — role views (2026-12-11)
+- **A Core read model, `RoleReadout`, feeds every role view** (like `NoticeReadout`): updated once per tick after
+  `World.Tick()`, from the state and the tick's events, allocation-free on an ordinary tick and unit-tested. *Views stay
+  thin and agree with each other; the duty ring, the badge countdown and the bell all read the same numbers.* It adds
+  nothing to `WorldState`, so saves, hashes and replays are unchanged.
+- **Uniform shapes are keyed by role id in the presentation** (`UniformPainter`: waiter → apron, conductor → cap, any other
+  id → an armband). *How a role looks is presentation, not a rule; a role added in data is still visible.* The cap is
+  kept small so the wearer's mood colour still shows round it (the first, larger cap hid the station guard's mood).
+- **Bell = a ring pulse when the request is raised and every 1.6 s after, the bell swinging** (audio in R5). The marker
+  sits above the requester's head, higher when a "?" / "!" is already there; the eye sits to the upper right of the head,
+  outside the suspicion arc. Urgent (red) under 35 % of the duty time; green while serving. *Readable at a glance,
+  colour-coded like the S2 marks, and computed from the duty's age, so no timers live in the view.*
+- **Uniform spots show a faint uniform** (not asked for by the GDD). *"Find a uniform" is a step of the loop; without a
+  marker the player cannot know where one lies.* Kept small and dim.
+- **The soak takes turns with several scripts** (`chaotic`, `chaotic-role`, `conductor-role`) and fails if a role script
+  ran but no measured frame had role views on screen. *0 bytes per frame must cover the new views, not only frames where
+  they draw nothing.*
+- **`careful-routed.json`** = `sneaky.json`'s café route (queue, alley, chef's pocket from behind, back door) +
+  careful-role's station part verbatim (ticket, along the platform, hand over at once). *The R2 review asked for the
+  routing and timing to be the same, so the difference is the role.*
+- **`conductor-role.json` changes in sight of the platform traveller** and shows the ticket instead of using the role's
+  free gate. *`kiosk_back` is in her view at every moment (checked tick by tick on seed 7); the user asked for no data
+  change, so the uniform spot stays and the finding goes to the report.* Alternatives for later: move the layer-1
+  conductor uniform (e.g. the GDD's phone booth), or turn that traveller.
+- **Duty serving in `conductor-role.json` starts only after the ticket check.** *With `autoDuties` on earlier, the duty
+  server walked straight through the gate (fare dodge in front of the knower → hostile on seed 7).*
+

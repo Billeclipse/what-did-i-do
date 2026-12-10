@@ -9,6 +9,7 @@ namespace Wdid.Presentation.Tests;
 /// Developer tool (needs a real display, e.g. xvfb-run): plays the smoke scenario at a watchable speed and saves PNGs at
 /// key moments to the folder given by <c>-- --out &lt;dir&gt;</c> (optionally <c>--script &lt;file.json&gt;</c>, <c>--seed N</c>,
 /// <c>--layer N</c> = start in that layer of the dream, <c>--speed X</c> = simulated seconds per real second, e.g. for <c>--write-movie</c> recordings). Not part of the automated checks.
+/// R3 role views are saved as close-ups (<c>r3_*.png</c>, the region around the element, doubled) when a role script runs.
 /// </summary>
 public partial class Screenshots : Node
 {
@@ -89,6 +90,7 @@ public partial class Screenshots : Node
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Suspicious)) Shot("s2_suspicious");
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Hostile) && !world.State.Player.Hidden) Shot("s2_hostile");
         if (world.State.Npcs.Any(n => n.Mood == NpcMood.Searching && AwarenessView.IsLookingFor(n, out var spot) && Wdid.Core.Geometry.Vec2.Distance(n.Position, spot) > 3f)) Shot("s2_searching");
+        RoleShots(world);
         if (world.State.Mission.Completed && _runner.Done && ++_framesAfterEnd > 8)
         {
             Shot("05_summary");
@@ -96,14 +98,89 @@ public partial class Screenshots : Node
         }
     }
 
+    /// <summary>R3: one close-up per role view element, each taken the first time it is clearly on screen.</summary>
+    private void RoleShots(Wdid.Core.Simulation.World world)
+    {
+        var roles = _root.Roles;
+        var npcs = world.State.Npcs;
+        var player = world.State.Player;
+        var at = _root.Actors.PixelPosition(Wdid.Core.Simulation.ActorIds.Player, player.Position);
+        if (roles.Changing && roles.ChangeProgress is > 0.45f and < 0.8f) ShotAt("r3_change_progress", Palette.ToPixels(roles.ChangeSpot), 2);
+        if (roles.Role is not null && !player.Hidden && !roles.Changing && roles.RequesterIndex < 0)
+        {
+            for (var i = 0; i < npcs.Count; i++)
+            {
+                if (roles.StaffRoleOf(i) is null || Wdid.Core.Geometry.Vec2.Distance(npcs[i].Position, player.Position) > 4.5f) continue;
+                ShotAt("r3_uniforms_" + roles.Role.Id, (at + _root.Actors.PixelPosition(npcs[i].Id, npcs[i].Position)) / 2);
+                break;
+            }
+        }
+
+        if (roles.RequesterIndex >= 0 && roles.RequesterIndex < npcs.Count)
+        {
+            var head = _root.Actors.PixelPosition(npcs[roles.RequesterIndex].Id, npcs[roles.RequesterIndex].Position) + new Vector2(0, -40);
+            var ringing = roles.DutyAge % RoleView.BellEvery < 0.25f;
+            if (roles.ServeProgress is > 0.3f and < 0.8f) ShotAt("r3_duty_serving", head, 2);
+            else if (roles.ServeProgress <= 0f && roles.DutyLeft > 0.6f && ringing && roles.DutyAge > 0.5f) ShotAt("r3_duty_bell", head, 1);
+            else if (roles.ServeProgress <= 0f && roles.DutyLeft is > 0.05f and < 0.3f) ShotAt("r3_duty_urgent", head, 2);
+            if (roles.ServeProgress <= 0f && roles.DutyLeft > 0.3f) ShotHud("r3_badge_duty");
+        }
+
+        var closed = AwarenessView.Phase(world, roles.ClosedTick, 1f, 0.9f);
+        if (roles.ClosedIndex >= 0 && closed is > 0.05f and < 0.35f)
+        {
+            var head = _root.Actors.PixelPosition(npcs[roles.ClosedIndex].Id, npcs[roles.ClosedIndex].Position) + new Vector2(0, -50);
+            ShotAt(roles.ClosedServed ? "r3_duty_served" : "r3_duty_ignored", head, 2);
+        }
+
+        for (var i = 0; i < npcs.Count; i++)
+        {
+            if (!npcs[i].KnowsDisguise || player.Hidden) continue;
+            ShotAt("r3_knows_eye", _root.Actors.PixelPosition(npcs[i].Id, npcs[i].Position) + new Vector2(15, -15));
+            break;
+        }
+
+        if (world.State.Mission.Completed && _root.SummaryView.Showing && _root.SummaryView.Text.Contains("Roles worn")) Shot("r3_summary_roles", 6);
+    }
+
+    /// <summary>A close-up of the map around <paramref name="pixels"/> (world pixels), doubled so the small shapes read.</summary>
+    private bool ShotAt(string name, Vector2 pixels, int afterFrames = 4, int size = 200) =>
+        Shot(name, afterFrames, () =>
+        {
+            var screen = GetViewport().GetCanvasTransform() * pixels;
+            return CenteredRect(screen, new Vector2I(size, size));
+        });
+
+    /// <summary>A close-up of the HUD's top-right corner (layer line and role badge).</summary>
+    private bool ShotHud(string name) =>
+        Shot(name, 4, () =>
+        {
+            var view = GetViewport().GetVisibleRect().Size;
+            return new Rect2I((int)view.X - 300, 0, 300, 140);
+        });
+
+    private Rect2I CenteredRect(Vector2 centre, Vector2I size)
+    {
+        var view = GetViewport().GetVisibleRect().Size;
+        var x = Math.Clamp((int)centre.X - (size.X / 2), 0, Math.Max(0, (int)view.X - size.X));
+        var y = Math.Clamp((int)centre.Y - (size.Y / 2), 0, Math.Max(0, (int)view.Y - size.Y));
+        return new Rect2I(x, y, size.X, size.Y);
+    }
+
     /// <summary>Captures a few frames after the moment is first seen (the viewport image lags one frame behind).</summary>
-    private bool Shot(string name, int afterFrames = 4)
+    private bool Shot(string name, int afterFrames = 4, Func<Rect2I>? region = null)
     {
         if (_taken.Contains(name)) return false;
         _pending[name] = _pending.GetValueOrDefault(name) + 1;
         if (_pending[name] < afterFrames) return false;
         _taken.Add(name);
         var image = GetViewport().GetTexture().GetImage();
+        if (region is not null)
+        {
+            image = image.GetRegion(region());
+            image.Resize(image.GetWidth() * 2, image.GetHeight() * 2, Image.Interpolation.Nearest);
+        }
+
         var path = $"{_out}/{name}.png";
         image.SavePng(path);
         GD.Print($"saved {path}");

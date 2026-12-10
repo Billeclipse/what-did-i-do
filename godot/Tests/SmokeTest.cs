@@ -125,6 +125,7 @@ public partial class SmokeTest : Node
             ("the views drew the new town and its look", _root.Actors.DrawCount > _drawsAtDescent && _root.Distortion.Depth > 0),
             ("the readout saw watchers and a noticed act", _sawWatched && _sawPulse),
             ("awareness overlay and screen-edge indicator drew", _root.Awareness.DrawCount > 0 && _root.Vignette.PeakStrength > 0),
+            ("role views drew, and without a role there is no badge", _root.RoleView.DrawCount > 0 && !_root.Hud.Badge.Visible && _root.Roles.Role is null),
             ("HUD shows the mission", _root.Hud.MissionText.Contains("The Briefcase")),
             ("the scene's recording replays to the identical state", ReplayMismatches().Count == 0),
         };

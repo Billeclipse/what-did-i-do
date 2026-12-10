@@ -46,6 +46,10 @@ public partial class GameRoot : Node2D
     /// <summary>Who watches and what was just noticed; updated once per tick, read by the awareness views.</summary>
     public NoticeReadout Notice { get; private set; } = null!;
     public AwarenessView Awareness { get; private set; } = null!;
+
+    /// <summary>The worn role, a change in progress, the open duty and who is staff; updated once per tick, read by the role views.</summary>
+    public RoleReadout Roles { get; private set; } = null!;
+    public RoleView RoleView { get; private set; } = null!;
     public WatchedVignette Vignette { get; private set; } = null!;
     public Hud Hud { get; private set; } = null!;
     public MiniGameOverlay Overlay { get; private set; } = null!;
@@ -76,13 +80,17 @@ public partial class GameRoot : Node2D
         var objects = new LevelObjectsView();
         AddChild(objects);
         objects.Bind(World);
+        Roles = new RoleReadout(World);
         Actors = new ActorsView();
         AddChild(Actors);
-        Actors.Bind(World);
+        Actors.Bind(World, Roles);
         Notice = new NoticeReadout(World);
         Awareness = new AwarenessView();
         AddChild(Awareness);
         Awareness.Bind(World, Actors, Notice);
+        RoleView = new RoleView();
+        AddChild(RoleView);
+        RoleView.Bind(World, Actors, Roles);
         var camera = new CameraRig();
         AddChild(camera);
         camera.Bind(World, Actors);
@@ -96,7 +104,7 @@ public partial class GameRoot : Node2D
         Vignette.Bind(World, Actors, Notice);
         Hud = new Hud();
         AddChild(Hud);
-        Hud.Bind(World);
+        Hud.Bind(World, Roles);
         Overlay = new MiniGameOverlay();
         AddChild(Overlay);
         Overlay.Bind(World);
@@ -176,6 +184,7 @@ public partial class GameRoot : Node2D
         Actors.CapturePrevious();
         World.Tick();
         Notice.Update();
+        Roles.Update();
     }
 
     private void OnWorldEvent(IWorldEvent e)
@@ -197,7 +206,7 @@ public partial class GameRoot : Node2D
                 var stay = stays?[^1] ?? LayerReport.Current(World);
                 SummaryView.Show(World.Config.Mission.Name, stay, World.LayerCount, next,
                     next is null ? null : LayerComposer.CarryOf(World.LoadedConfig, layer + 1, stay.Verdict?.Tier.Id),
-                    stays, stays is null ? null : LayerReport.Overall(World, stays));
+                    stays, stays is null ? null : LayerReport.Overall(World, stays), World.Config.Roles);
                 CallDeferred(MethodName.SaveAtMissionEnd); // after this tick finished, so the summary hash matches the final state
                 break;
         }

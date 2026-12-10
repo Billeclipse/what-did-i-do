@@ -49,6 +49,13 @@ ring bursts from you and from each witness: yellow = one saw it, orange = two or
 witness was shocked, and white lines run to everyone it alarms. Pursuers that lost you show a crossed ring where they last
 knew you were.
 
+Roles on screen: a small uniform marks where one lies (an apron for the waiter, a cap for the conductor). Hidden there,
+**E** changes: a ring fills over 1.5 s at the spot. In a role you wear it on the map, and a badge under the layer line
+names it; the real staff wear the same uniform. Someone who wants serving gets a bell above their head inside a ring that
+empties as the time runs out — it rings when they ask and keeps ringing, turns red when it's nearly too late and green
+while you serve (**E** next to them); a green tick or a red cross shows how it ended. Anyone who saw you change carries an
+eye: they know, and the role does nothing in front of them.
+
 ## Build from source
 Requirements: the **.NET 8 SDK** and the **Godot 4.7.2 .NET** editor (the standard Godot build cannot run C#). No other
 downloads: no asset packs, no services, no network at runtime.
@@ -69,8 +76,8 @@ A playable prototype: one level (the Café Dream), three dream layers, a verdict
 tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict,
 carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core (R1)
 and its costs (R2) are in: wear a waiter's or a conductor's uniform and what's strange changes with you, but guests expect
-service and the real staff look twice. Still to come: role visuals, then a code-drawn noir look, procedural sound and a
-downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+service and the real staff look twice. Roles are drawn on screen (R3: uniforms, badge, duty bell, the "knows" eye). Still
+to come: a code-drawn noir look, procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). The game has no third-party art or audio: everything you see is drawn in code.
@@ -91,7 +98,8 @@ play. Agent and contributor rules are in `CLAUDE.md`.
 ```bash
 dotnet build WhatDidIDo.sln
 dotnet test WhatDidIDo.sln
-./scripts/godot-check.sh        # headless Godot import + C# build + smoke test + 6-minute soak test (fails on ERROR/FATAL/leak)
+./scripts/godot-check.sh        # headless Godot import + C# build + smoke test + 6-minute soak test (fails on ERROR/FATAL/leak);
+                                # the soak takes turns with chaotic.json, chaotic-role.json and conductor-role.json
 ./scripts/godot-check.sh 1      # same with a 1-minute soak
 ```
 
@@ -108,7 +116,9 @@ wins one), `caught-then-careful.json` (careless until the dream collapses, caref
 `run-through-cafe.json` (context demo), `idle.json`, `careful-layers.json` (the careful player all the way down: three
 layers, descending in between), `careful-role.json` (careful as the waiter: changes unseen, serves every guest who asks),
 `chaotic-role.json` (the waiter who runs, steals in view and ignores guests), `careful-role-layers.json` (careful with
-roles through all three layers). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
+roles through all three layers), `careful-routed.json` (careful without a role on careful-role's own station routing and
+hand-over timing: what the role itself saves), `conductor-role.json` (careful as the conductor: changes behind the kiosk,
+in sight of a traveller who then knows, shows the ticket anyway, serves a passenger, hands over). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
 and is also replayed by `dotnet test`.
 
 Role steps: `"action": "changeRole"`, `"wait": "role"` (`"value"`: a role id or `"none"`), `"action": "autoDuties"`
@@ -187,7 +197,11 @@ station kiosk; home zones station hall, gates, platform, train).
   booth, conductor in the platform crowd; layer 3: waiter in the middle bush, conductor at the phone booth) and more
   Projections are real staff (the kitchen-door watcher, and in layer 3 the train's conductor). Layer 1 has no `roles`
   block — the validator keeps it the base balance.
-- The summary counts the roles worn and the duties served and missed (SimRunner prints them per layer when used).
+- The summary counts the roles worn and the duties served and missed (SimRunner prints them per layer when used); the
+  end-of-layer screen shows them as a line, and the final screen adds the role and duties to each layer's verdict.
+- **Views** read `RoleReadout` (Core, updated once per tick like `NoticeReadout`, nothing added to the state): the worn
+  role, a change in progress at its spot, the open request (time left, age, serving), how the last one ended and who is
+  real staff of which role. `UniformPainter` draws the uniforms, `RoleView` the map markers, `RoleBadge` the HUD badge.
 
 ## Recording real play
 Every run in the game is recorded — seed, data version and every command with its tick — and saved to
@@ -223,4 +237,6 @@ xvfb-run -a godot --path godot --rendering-driver opengl3 res://Tests/Screenshot
 ```
 On Windows run the Godot console executable the same way (no Xvfb); `--layer 3` starts in that layer, to see its look. Add `--script scripts/human.json --speed 2` for the
 `s2_*` shots (watched, noticed by 1 / 2–3 / 4+, shock, alarm, suspicious, hostile, searching): the notice pulse lasts 0.6 s, so it needs a
-watchable speed.
+watchable speed. Role scripts add `r3_*` close-ups (change progress, uniforms, duty bell / urgent / serving / served /
+ignored, badge, "knows" eye, summary): `careful-role.json`, `chaotic-role.json` and `conductor-role.json` together give
+every one.

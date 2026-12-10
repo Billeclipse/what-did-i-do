@@ -735,6 +735,56 @@ green.*
 
 **Next:** R3 — role views (uniforms, role badge, duty indicator, "knows" icon, verdict lines).
 
+## R3 — role views (2026-12-11)
+*Fourth milestone of the Roles update (`docs/GDD-roles.md` §7). Acceptance criteria touched: 6 (no regressions), 9 (0
+bytes per frame in the soak), 11 is the human gate (the playtest after this milestone).*
+- **Core (read model only):** `RoleReadout` (next to `NoticeReadout`, updated once per tick from the state and the tick's
+  `DutyRequested` / `DutyClosed` / `RoleChanged` events, nothing added to `WorldState`): worn role, change in progress
+  (0 → 1 and the uniform spot), open request (requester, time left, share left, age), serving progress, how the last
+  request ended, real staff of which role (rebuilt when a layer replaces the town or the composed config).
+- **Godot:** `UniformPainter` (apron for the waiter, navy cap with a gold brim for the conductor, an armband for any other
+  role) on the player and on real staff; `RoleView` — faint uniform at every uniform spot, the 1.5 s change as a ring
+  filling at the spot (the role going on in the middle, struck through when taking off), a flash when it completes, the
+  duty marker above the requester (bell in a countdown ring that empties with the duty time, a ring pulse when raised and
+  every 1.6 s with the bell swinging; red under 35 % left, green while serving), a green tick / red cross when the request
+  ends, an eye above every NPC with `KnowsDisguise`; `RoleBadge` in the HUD under the layer line (uniform, role name,
+  "serve in N s (E)"). Toasts for a change somebody saw and a guest left waiting. Summary: "Roles worn: … · duties: N
+  served, M missed"; the final screen adds the role and duties to each layer's line. Help line mentions change / serve.
+- **Soak:** `SoakTest` takes several `--script`s in turn; `godot-check.sh` passes `chaotic.json`, `chaotic-role.json`
+  and `conductor-role.json`, and the soak fails if a role script ran but no measured frame showed the role views.
+  Result: 6.7 min in 9 runs, 540 measured frames, **worst 0 managed bytes/frame**, role views on screen in 189 of them;
+  nodes back to baseline, 0 orphans. Smoke test: new check that the role view drew and no badge shows without a role.
+- **Scripts (from the R2 review, data/scripts only, no balance change):** `careful-routed.json` — sneaky's café route
+  (queue, alley, chef's pocket from behind) with careful-role's station routing and hand-over timing; `conductor-role.json`
+  — the café as careful-routed, then the conductor's uniform behind the station kiosk, ticket shown, passengers served,
+  hand-over (0.2 as conductor). Both in `RoleBalanceTests` on the six seeds.
+
+  | Seed | 1 | 2 | 3 | 4 | 5 | 7 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | careful-role, layer 1 (s), 0 hostile | 36.7 | 38.2 | 36.3 | 38.5 | 36.5 | 36.8 |
+  | careful-routed (no role), layer 1 (s), 0 hostile | 52.3 | 52.3 | 52.3 | 52.3 | 52.3 | 52.3 |
+  | role saves (s) | 15.6 | 14.1 | 16.0 | 13.8 | 15.8 | 15.5 |
+  | conductor-role, layer 1 (s), 0 hostile, duties served/missed 1/0 | 60.4 | 60.4 | 60.7 | 60.4 | 60.9 | 60.9 |
+
+  The same routing without the apron is only 1.3 s faster than `sneaky.json` (53.6 s): the waiter's 14–16 s come from the
+  role (no queue, the kitchen's front door), not from the station routing.
+- **Finding (not changed, needs a design call):** in layer 1 the conductor's uniform spot `kiosk_back` (31,8) is always in
+  view of the traveller `platform_waiter_1` standing at (30,4) and looking through the see-through barrier, so the change
+  can never be unseen (`wait unwatched` timed out on every seed). `conductor-role.json` therefore changes in sight of her:
+  she knows (eye), the change is a 0.8 act, and walking through the gate without a ticket in front of a knower turns the
+  dream hostile — so the route shows the ticket anyway. The conductor's main shortcut (`dodge_fare` 0) is unusable on the
+  surface as the data stands.
+- **No regressions:** all 11 scripts × seeds 1–5, 7 (66 runs) print byte-identical SimRunner output at R2 and now
+  (`careful-routed` and `conductor-role` are new). `dotnet test`: 502 passing (20 new: 8 `RoleReadoutTests`, 12 in
+  `RoleBalanceTests`); `godot-check.sh` green.
+- **Screenshots** (`Screenshots.tscn` with the three role scripts, seed 7; not committed): `r3_change_progress`,
+  `r3_uniforms_waiter`, `r3_uniforms_conductor`, `r3_duty_bell`, `r3_duty_urgent`, `r3_duty_serving`, `r3_duty_served`,
+  `r3_duty_ignored`, `r3_badge_duty`, `r3_knows_eye`, `r3_summary_roles` — close-ups (region around the element, doubled).
+- **Known / open:** the bell is visual only (sound in R5). The HUD badge sits over the map's top-right corner, so a
+  requester standing there is drawn under it. Readability gate 11 is the human playtest that follows this milestone.
+
+**Next:** playtest gate (2–3 recorded runs with roles), then R4 — noir presentation.
+
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
    merge `Wdid.Judgment` with STOP PLAYING GOD!'s module into one shared package (see decisions).

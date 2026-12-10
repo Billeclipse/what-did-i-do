@@ -21,7 +21,7 @@ run() {
 run "" godot --headless --path godot --import
 run "" dotnet build godot/WhatDidIDo.Godot.csproj
 run "SMOKE TEST PASSED" godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 900
-run "SOAK TEST PASSED" godot --headless --path godot res://Tests/SoakTest.tscn -- --minutes "$soak_minutes" --script "$PWD/scripts/chaotic.json"
+run "SOAK TEST PASSED" godot --headless --path godot res://Tests/SoakTest.tscn -- --minutes "$soak_minutes" --script "$PWD/scripts/chaotic.json" --script "$PWD/scripts/chaotic-role.json" --script "$PWD/scripts/conductor-role.json"
 rm -f "$log"
 if [ $fail -ne 0 ]; then echo "GODOT CHECKS FAILED"; exit 1; fi
 echo "GODOT CHECKS OK"

@@ -8,9 +8,10 @@ using Wdid.Core.State;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// Heads-up display: mission step, the dream's layer, inventory, train timer, Dream Tension meter, hidden/hostile indicators and
-/// short toasts for events ("Someone saw you run"). Every text is rebuilt only when the values behind it change and
-/// toasts use a fixed pool of labels, so an ordinary frame allocates nothing.
+/// Heads-up display: mission step, the dream's layer, inventory, train timer, Dream Tension meter, the worn role's badge
+/// (<see cref="RoleBadge"/>), hidden/hostile indicators and short toasts for events ("Someone saw you run"). Every text is
+/// rebuilt only when the values behind it change and toasts use a fixed pool of labels, so an ordinary frame allocates
+/// nothing.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -27,6 +28,7 @@ public partial class Hud : CanvasLayer
     private Label _layer = null!;
     private ProgressBar _tension = null!;
     private VBoxContainer _toastBox = null!;
+    private RoleBadge _badge = null!;
     private double _clock;
     private long _toastSerial;
 
@@ -43,7 +45,10 @@ public partial class Hud : CanvasLayer
     /// <summary>Current layer line, e.g. "Layer 2/3 · The Dream Beneath" (read by the smoke test).</summary>
     public string LayerText => _layer.Text;
 
-    public void Bind(World world)
+    /// <summary>The role badge (hidden while no role is worn).</summary>
+    public RoleBadge Badge => _badge;
+
+    public void Bind(World world, RoleReadout roles)
     {
         _world = world;
         Layer = 2;
@@ -58,6 +63,11 @@ public partial class Hud : CanvasLayer
         AddChild(_tension);
         _layer = MakeLabel(new Vector2(-276, 60), font - 2, Control.LayoutPreset.TopRight);
         _layer.Modulate = new Color(0.8f, 0.85f, 1f);
+        _badge = new RoleBadge();
+        _badge.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _badge.Position = new Vector2(-276, 88);
+        AddChild(_badge);
+        _badge.Bind(roles);
         _status = MakeLabel(new Vector2(-200, -70), font + 2, Control.LayoutPreset.CenterBottom);
         _status.HorizontalAlignment = HorizontalAlignment.Center;
         _status.Size = new Vector2(400, 30);
@@ -76,8 +86,8 @@ public partial class Hud : CanvasLayer
             _toasts[i] = new Toast(label);
         }
 
-        var help = MakeLabel(new Vector2(-470, -28), 12, Control.LayoutPreset.BottomRight);
-        help.Text = "WASD move · Shift run · Space jump · E interact · Q bend · H hide";
+        var help = MakeLabel(new Vector2(-740, -28), 12, Control.LayoutPreset.BottomRight);
+        help.Text = "WASD move · Shift run · Space jump · E interact / serve / change (hidden at a uniform) · Q bend · H hide";
         help.Modulate = new Color(1, 1, 1, 0.6f);
     }
 
@@ -104,6 +114,9 @@ public partial class Hud : CanvasLayer
             TrainDeparted => "The train left without you. Another one will come.",
             TrainArrived => "A train pulls in.",
             HintShown h => h.Text,
+            RoleChanged { Witnesses.Count: 1 } => "Someone saw you change — they know (the eye).",
+            RoleChanged { Witnesses.Count: > 1 } => "People saw you change — they know (the eyes).",
+            DutyClosed { Served: false } d => "You left " + _world!.Context.Lookup.NameOf(d.NpcId) + " waiting.",
             PropUnlocked { Bent: true } => "The lock twists open like soft wax.",
             PropUnlocked => "Click. The cabinet opens.",
             _ => null,

@@ -55,6 +55,39 @@ public sealed class RoleBalanceTests
         Summary(world).DutiesMissed.Should().BeGreaterThanOrEqualTo(1);
     }
 
+    /// <summary>
+    /// The careful player without a role on careful-role's own station routing and hand-over timing: still never hostile,
+    /// and the waiter's route beats it by at least 10 s (what the role itself saves, not the routing).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ScriptedRunTests.SweptSeeds), MemberType = typeof(ScriptedRunTests))]
+    public void CarefulRouted_WithoutARole_IsSafeButSlowerThanCarefulRole(ulong seed)
+    {
+        var (world, events, _) = Play("careful-routed.json", seed);
+        var (roleWorld, roleEvents, _) = Play("careful-role.json", seed);
+
+        var done = events.OfType<MissionCompleted>().Should().ContainSingle().Subject.Tick * world.TickSeconds;
+        var roleDone = roleEvents.OfType<MissionCompleted>().Single().Tick * roleWorld.TickSeconds;
+        events.OfType<DreamTurnedHostile>().Should().BeEmpty();
+        Summary(world).RolesWorn.Should().BeEmpty();
+        (done - roleDone).Should().BeGreaterThanOrEqualTo(10f, "the apron, not the routing, saves the queue and the long way round");
+    }
+
+    /// <summary>The conductor in use: worn through the station, at least one passenger served, the dream never hostile.</summary>
+    [Theory]
+    [MemberData(nameof(ScriptedRunTests.SweptSeeds), MemberType = typeof(ScriptedRunTests))]
+    public void ConductorRole_ServesAPassenger_AndFinishesWithoutHostility(ulong seed)
+    {
+        var (world, events, _) = Play("conductor-role.json", seed);
+
+        events.OfType<MissionCompleted>().Should().ContainSingle();
+        events.OfType<DreamTurnedHostile>().Should().BeEmpty();
+        events.OfType<RoleChanged>().Should().Contain(e => e.RoleId == "conductor");
+        var summary = Summary(world);
+        summary.RolesWorn.Should().Equal("conductor");
+        summary.DutiesServed.Should().BeGreaterThanOrEqualTo(1);
+    }
+
     /// <summary>Criterion 7: careful with roles through all three layers: the dream is won with at most one hostile episode.</summary>
     [Theory]
     [MemberData(nameof(ScriptedRunTests.SweptSeeds), MemberType = typeof(ScriptedRunTests))]

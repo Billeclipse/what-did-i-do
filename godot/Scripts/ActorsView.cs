@@ -11,7 +11,8 @@ namespace Wdid.Presentation;
 /// Cones are the exact visibility polygons from Core's <see cref="VisionConeBuilder"/>, built from the eye position and
 /// facing the last perception pass used — what is shaded is exactly what that NPC can see. Bodies are interpolated
 /// between ticks. All buffers are cached: drawing a frame allocates no managed memory. What the Projections think of the
-/// player (suspicion, marks, pulses) is drawn on top by <see cref="AwarenessView"/>.
+/// player (suspicion, marks, pulses) is drawn on top by <see cref="AwarenessView"/>. Real staff wear their role's uniform and
+/// so does the player while in a role (<see cref="RoleReadout"/>, drawn by <see cref="UniformPainter"/>).
 /// </summary>
 public partial class ActorsView : Node2D
 {
@@ -24,7 +25,9 @@ public partial class ActorsView : Node2D
     private readonly Dictionary<string, ConeCache> _cones = new();
     private readonly Vector2[] _triangle = new Vector2[3];
     private readonly Color[] _triangleColors = new Color[3];
+    private readonly UniformPainter _uniforms = new();
     private World? _world;
+    private RoleReadout? _roles;
     private VisionConeBuilder? _builder;
 
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
@@ -33,9 +36,10 @@ public partial class ActorsView : Node2D
     /// <summary>0..1 between the previous and the current tick.</summary>
     public float Alpha { get; set; } = 1f;
 
-    public void Bind(World world)
+    public void Bind(World world, RoleReadout roles)
     {
         _world = world;
+        _roles = roles;
         _builder = new VisionConeBuilder(world.Map, world.Context.Sight);
         foreach (var npc in world.State.Npcs) _cones[npc.Id] = new ConeCache();
         CapturePrevious();
@@ -66,11 +70,11 @@ public partial class ActorsView : Node2D
         DrawCount++;
         var npcs = _world.State.Npcs;
         for (var i = 0; i < npcs.Count; i++) DrawCone(npcs[i], npcs[i].EyeRange, npcs[i].EyeHalfAngle);
-        for (var i = 0; i < npcs.Count; i++) DrawNpc(npcs[i]);
+        for (var i = 0; i < npcs.Count; i++) DrawNpc(npcs[i], i);
         DrawPlayer();
     }
 
-    private void DrawNpc(NpcState npc)
+    private void DrawNpc(NpcState npc, int index)
     {
         var pos = PixelPosition(npc.Id, npc.Position);
         var color = _world!.Context.Lookup.Npcs[npc.Id].Contact ? new Color(0.6f, 0.6f, 0.65f) : Palette.Mood(npc.Mood);
@@ -78,6 +82,7 @@ public partial class ActorsView : Node2D
         DrawArc(pos, 10, 0, Mathf.Tau, 20, new Color(0, 0, 0, 0.6f), 1.5f);
         var f = new Vector2(npc.Facing.X, npc.Facing.Y).Normalized();
         DrawLine(pos, pos + (f * 12), new Color(0, 0, 0, 0.7f), 2);
+        if (_roles!.StaffRoleOf(index) is { } staff) _uniforms.Draw(this, staff.Id, pos, f, 10f);
     }
 
     private void DrawCone(NpcState npc, float range, float halfAngle)
@@ -117,6 +122,7 @@ public partial class ActorsView : Node2D
         DrawArc(pos, 9 * scale, 0, Mathf.Tau, 24, new Color(0.1f, 0.1f, 0.3f, alpha), 2);
         var f = new Vector2(p.Facing.X, p.Facing.Y).Normalized();
         DrawLine(pos, pos + (f * 16 * scale), new Color(0.2f, 0.3f, 0.9f, alpha), 3);
+        if (_roles!.Role is { } role) _uniforms.Draw(this, role.Id, pos, f, 9 * scale, alpha);
         if (p.Inventory.Contains("briefcase"))
             DrawRect(new Rect2(pos + new Vector2(6, 2), new Vector2(9, 7)), new Color(0.35f, 0.2f, 0.1f, alpha));
     }

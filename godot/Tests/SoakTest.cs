@@ -11,7 +11,9 @@ namespace Wdid.Presentation.Tests;
 /// allocate). At the end the scene is freed and the node count must return to the baseline. Prints SOAK TEST PASSED
 /// (exit 0) or the failures (exit 1) — including any run whose script had a required wait time out; godot-check.sh
 /// additionally fails on any leak/ERROR/FATAL line at shutdown.
-/// Args (after --): --minutes N, --script path/to/script.json.
+/// Several <c>--script</c> arguments take turns, one per run; when any of them wears a role, at least one measured frame must
+/// have shown the role views (a worn uniform and badge, a change, a request or a "knows" eye).
+/// Args (after --): --minutes N, --script path/to/script.json (repeatable).
 /// </summary>
 public partial class SoakTest : Node
 {
@@ -22,7 +24,7 @@ public partial class SoakTest : Node
     private const long MaxBytesPerFrame = 256;
 
     private readonly List<string> _failures = new();
-    private string _scriptJson = "";
+    private readonly List<(string Name, string Json)> _scripts = new();
     private double _targetSeconds = 360;
     private double _simulated;
     private int _runs;
@@ -37,20 +39,24 @@ public partial class SoakTest : Node
     private long _draws;
     private int _baselineNodes;
     private int _teardownFrames = -1;
+    private long _roleFramesMark;
+    private int _measuredRoleFrames;
+    private long _roleDraws;
 
     public override void _Ready()
     {
         var args = OS.GetCmdlineUserArgs();
-        var scriptPath = ProjectSettings.GlobalizePath("res://") + "../scripts/chaotic.json";
+        var paths = new List<string>();
         for (var i = 0; i < args.Length - 1; i++)
         {
             if (args[i] == "--minutes") _targetSeconds = double.Parse(args[i + 1], CultureInfo.InvariantCulture) * 60;
-            if (args[i] == "--script") scriptPath = args[i + 1];
+            if (args[i] == "--script") paths.Add(args[i + 1]);
         }
 
-        _scriptJson = System.IO.File.ReadAllText(scriptPath);
+        if (paths.Count == 0) paths.Add(ProjectSettings.GlobalizePath("res://") + "../scripts/chaotic.json");
+        foreach (var path in paths) _scripts.Add((System.IO.Path.GetFileName(path), System.IO.File.ReadAllText(path)));
         _baselineNodes = (int)Performance.GetMonitor(Performance.Monitor.ObjectNodeCount);
-        GD.Print($"Soak test: {_targetSeconds / 60:0.#} min of '{System.IO.Path.GetFileName(scriptPath)}' at {TicksPerFrame} ticks/frame");
+        GD.Print($"Soak test: {_targetSeconds / 60:0.#} min of {string.Join(", ", _scripts.Select(s => $"'{s.Name}'"))} at {TicksPerFrame} ticks/frame");
         StartRun();
     }
 
@@ -93,12 +99,15 @@ public partial class SoakTest : Node
     private void Measure()
     {
         var now = GC.GetAllocatedBytesForCurrentThread();
+        var roleFrames = _root!.RoleView.RoleFrames;
         if (_pauseFrame > WarmFrames)
         {
             _worstBytesPerFrame = Math.Max(_worstBytesPerFrame, now - _allocMark);
             _measuredFrames++;
+            if (roleFrames > _roleFramesMark) _measuredRoleFrames++;
         }
 
+        _roleFramesMark = roleFrames;
         _allocMark = now;
         if (++_pauseFrame > PauseFrames) _pauseFrame = -1;
     }
@@ -109,13 +118,15 @@ public partial class SoakTest : Node
         _root.ScriptedMode = true;
         _root.Seed = _seed++;
         AddChild(_root);
-        _runner = new ScriptRunner(_root.World, CommandScript.Parse(_scriptJson, "soak"));
+        var (name, json) = _scripts[_runs % _scripts.Count];
+        _runner = new ScriptRunner(_root.World, CommandScript.Parse(json, name));
         _runs++;
     }
 
     private void EndRun()
     {
         _draws += _root!.Actors.DrawCount;
+        _roleDraws += _root.RoleView.RoleFrames;
         if (_runner!.Failed)
         {
             // Same rule as SimRunner and the tests: a required script wait that timed out is a failure, not a footnote.
@@ -135,9 +146,12 @@ public partial class SoakTest : Node
         var orphans = (int)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
         GD.Print($"  simulated {_simulated / 60:0.0} min in {_runs} runs; views drew {_draws} frames");
         GD.Print($"  measured {_measuredFrames} paused frames: worst {_worstBytesPerFrame} managed bytes/frame (limit {MaxBytesPerFrame})");
+        GD.Print($"  role views on screen in {_roleDraws} drawn frames, {_measuredRoleFrames} of them measured");
         GD.Print($"  nodes after teardown: {nodes} (baseline {_baselineNodes}), orphan nodes: {orphans}");
         if (_draws == 0) _failures.Add("the views never drew");
         if (_measuredFrames == 0) _failures.Add("no frames were measured");
+        if (_scripts.Any(s => s.Json.Contains("changeRole")) && _measuredRoleFrames == 0)
+            _failures.Add("a role script ran but no measured frame showed the role views");
         if (_worstBytesPerFrame > MaxBytesPerFrame) _failures.Add($"views allocate {_worstBytesPerFrame} bytes per frame");
         if (nodes != _baselineNodes) _failures.Add($"{nodes - _baselineNodes} nodes left behind after freeing the scene");
         if (orphans != 0) _failures.Add($"{orphans} orphan nodes");

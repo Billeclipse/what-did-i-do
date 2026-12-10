@@ -28,6 +28,12 @@ public static class ActionTypes
     /// <summary>Entered a zone that is not a home zone of the role the player wears.</summary>
     public const string OutOfRoleZone = "out_of_role_zone";
 
+    /// <summary>Left someone's request unserved until it ran out (property "target": who asked; they always notice).</summary>
+    public const string IgnoreDuty = "ignore_duty";
+
+    /// <summary>Served a request (never strange; recorded for the summary).</summary>
+    public const string ServeDuty = "serve_duty";
+
     // World/system records (actor "world"), used by the level summary.
     public const string Anomaly = "anomaly";
     public const string AnomalyNoticed = "anomaly_noticed";
@@ -40,4 +46,7 @@ public static class ActionTypes
 
     /// <summary>A stay in another layer began (property "layer"; "kickedOut" = thrown up by a collapse).</summary>
     public const string LayerStart = "layer_start";
+
+    /// <summary>Someone the worn role serves asked for something (actor: the requester).</summary>
+    public const string DutyRequest = "duty_request";
 }

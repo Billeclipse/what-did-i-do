@@ -15,6 +15,7 @@
 | S3b – Verdict, carried down | ✅ done |
 | R0 – Go-public prep (Roles update) | ✅ done |
 | R1 – Roles core | ✅ done |
+| R2 – Duties, real staff, layers | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -678,6 +679,61 @@ regressions), 8 (determinism and round-trip).*
   targets (criteria 1, 2, 7) are R2. "Sitting" acts don't exist, so the GDD's newly-strange entries are not in the data.
 
 **Next:** R2 — duties, real staff, layers.
+
+## R2 — duties, real staff, layers (2026-12-11)
+*Third milestone of the Roles update (`docs/GDD-roles.md` §7). Acceptance criteria met: 1, 2, 4, 5, 7; 6 and 8 stay
+green.*
+- **Data:** `roles.json` gains `realStaffGainMultiplier` 1.5, a `duty` block (`seconds` 8, `cooldownSeconds` 20,
+  `requestRadius` 4, `requestChancePerSecond` 1.0, `serveRange` 1.2, `serveSeconds` 1) and per role `requesters` (the
+  café guests for the waiter; passengers, platform waiters and commuters for the conductor). `norms.json` gains the
+  `duty` norm: `ignore_duty` 0.4 ("Left {target} waiting"). `layers.json` gets a `roles` block in layers 2 and 3: duty
+  6 / 4 s, cooldown 15 / 10 s, staff ×1.75 / ×2.0, uniforms at `phone_booth` + `platform_crowd` (layer 2) and
+  `bush_center` + `phone_booth` (layer 3), extra real staff: the kitchen-door watcher (waiter, 2 and 3) and the layer-3
+  conductor. No existing balance value changed.
+- **Core:** `RoleDuties` (run at the start of the NPC-behaviour stage; the pipeline order is unchanged) raises a request
+  (`DutyRequested`, a `duty_request` world record), counts it down, serves it (`serve_duty`, `DutyClosed`) or records
+  `ignore_duty` tagged `staff_notice` with the requester on the act. `InputSystem` serves on E within reach (after the
+  contact); `MovementSystem` holds the player still while serving; a collapse clears the request.
+  `SuspicionSystem.PerceptionOf`: the requester always perceives the ignored duty at full strength; real staff of the
+  worn role see it in range and line of sight in any direction. `WeightFor`: real staff ×`realStaffGainMultiplier`, on
+  top of a knower's ×2. `LayerComposer.ComposeRoles` replaces the layer's duty times, staff multiplier and uniform spots
+  and adds its real staff; `IsNeutral` includes "no roles block". Validator: duty numbers, `serveRange` beyond touching
+  distance, requesters known / not the contact / not real staff, a norm must judge `ignore_duty`, layer role values
+  only for known roles and only with `roles.json`, composed layers re-checked. `PlayerState` duty fields are left out
+  of saves while unused. The summary counts roles worn and duties served / missed (SimRunner prints it when used).
+- **Recordings** store `build` (the git commit from the assembly's informational version); a failed exact `--replay`
+  prints `recorded on build X, running Y` (or "an unknown build" for older recordings).
+- **Scripts:** `careful-role.json`, `chaotic-role.json`, `careful-role-layers.json`; new script features
+  `changeRole`, `autoDuties serve|off`, `wait role`, `wait unwatched` (path look-ahead) — see README.
+- **Results** (seeds 1 / 2 / 3 / 4 / 5 / 7):
+
+  | Run | 1 | 2 | 3 | 4 | 5 | 7 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | careful-role, layer 1 done (s), 0 hostile, duties 1/0 | 36.7 | 38.2 | 36.3 | 38.5 | 36.5 | 36.8 |
+  | chaotic-role, first hostile (s), 1 episode, 0 collapses, 1 duty ignored | 19.5 | 19.3 | 19.5 | 19.4 | 19.5 | 17.6 |
+  | careful-role-layers, hostile episodes total (dream won) | 0 | 0 | 0 | 0 | 0 | 0 |
+  | careful-role-layers, layer 1 / 2 / 3 (s) | 36.7 / 80.5 / 95.9 | 38.2 / 80.5 / 95.9 | 36.3 / 80.5 / 95.9 | 38.5 / 80.5 / 95.9 | 36.5 / 80.5 / 95.9 | 36.8 / 80.5 / 95.9 |
+
+  For comparison the careful player without a role (`sneaky.json`) finishes layer 1 in 53.6 s: the waiter saves about
+  15–17 s. careful-role lands slightly under the 38–42 s aim (all ≤ 42 s); see decisions for why more duty pressure
+  would not move it. The three-layer route's verdict is "curious" (0.12–0.13) in every layer.
+- **No regressions (criterion 6):** the 8 existing scripts × seeds 1–5, 7 (48 runs) print byte-identical output before
+  and after R2; the four 2026-11-14 replays too, except the data-version line of the loose replays and the new build line
+  on careful.json's exact replay (which mismatches since S1, as before). `PlaytestBalanceTests` unchanged and green.
+- **Tests (new: `DutyTests`, `RealStaffTests`, `DutyConfigTests`, `RoleBalanceTests`, 3 in `RecordingTests`):** a request
+  is raised; unserved → `ignore_duty` after exactly 8 / 6 / 4 s in layers 1–3 (criterion 4); serving takes 1 s standing
+  still, isn't strange, starts the cooldown; E out of reach serves nobody; one request at a time and none during the
+  cooldown; no request outside home zones, without a role or from a knower; the requester always perceives; a collapse
+  clears; without duties no random number is drawn; staff multiplier 1.5 / 1.75 / 2.0 by layer (criterion 5), fooled by
+  role-normal acts, ×2 × 1.5 for a knowing colleague, staff notice an ignored duty facing away (guests and hidden players
+  not); layer data (spots, staff, cooldowns, layer 1 unchanged); validator rules; JSON round-trip of an open request and
+  of serving, continuation after load, same seed + commands = same state, duty keys absent while unused (criterion 8);
+  summary counts; build id stored, old recordings parse, mismatch text; criteria 1, 2, 7 on all six seeds.
+  `dotnet test`: 482 passing; `godot-check.sh`: smoke + 6-minute soak, 0 managed bytes per frame.
+- **Known / open:** no role or duty visuals yet (R3: the request shows only as a toast and in SimRunner). Duties of the
+  conductor are untested by a script (the scripted routes wear the waiter).
+
+**Next:** R3 — role views (uniforms, role badge, duty indicator, "knows" icon, verdict lines).
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

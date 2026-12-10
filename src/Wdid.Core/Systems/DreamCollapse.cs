@@ -37,6 +37,7 @@ public static class DreamCollapse
         player.Inventory = mission.CheckpointInventory.ToList();
         player.RoleId = mission.CheckpointRoleId;
         RoleChanging.Cancel(player);
+        RoleDuties.Clear(player);
         RestoreItems(ctx, state, mission);
         RestoreProps(state, mission);
 

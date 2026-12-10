@@ -39,6 +39,7 @@ public sealed class CommandRecorder
         StartCarry = StartCarry,
         DataVersion = world.Config.DataVersion,
         RecordedAt = recordedAt,
+        Build = BuildInfo.Id,
         Commands = _commands.ToList(),
         Summary = RunSummary.Of(world),
     };

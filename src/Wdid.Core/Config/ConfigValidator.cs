@@ -167,11 +167,12 @@ public static class ConfigValidator
             if (l.PaletteShift is < -0.5f or > 0.5f || float.IsNaN(l.PaletteShift))
                 errors.Add(string.Create(CultureInfo.InvariantCulture, $"{where}: paletteShift ({l.PaletteShift}) must be −0.5 to 0.5 (turns of hue)."));
             if (l.CollapsesToKick < 0) errors.Add($"{where}: collapsesToKick ({l.CollapsesToKick}) must be ≥ 0 (0 = never).");
+            if (l.Roles is { } layerRoles) ValidateLayerRoles(config, layerRoles, where, errors);
 
             if (i == 0)
             {
                 if (!LayerComposer.IsNeutral(l))
-                    errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra or reserve watchers) — tests, scripts and playtest recordings are measured against it.");
+                    errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra or reserve watchers, no role values) — tests, scripts and playtest recordings are measured against it.");
                 if (l.CollapsesToKick != 0) errors.Add($"{where}: collapsesToKick must be 0 in the first layer — there is no layer above it.");
                 continue;
             }
@@ -261,6 +262,9 @@ public static class ConfigValidator
         foreach (var action in new[] { ActionTypes.ChangeClothes, ActionTypes.OutOfRoleZone })
             if (roles.Roles.Count > 0 && !config.Norms.Norms.Any(n => n.Actions.Any(a => a.Action == action)))
                 errors.Add($"roles: no norm judges '{action}', so the disguise would cost nothing.");
+        if (!(roles.RealStaffGainMultiplier >= 1))
+            errors.Add("roles: realStaffGainMultiplier must be >= 1 (the real staff never watch a new colleague less closely).");
+        ValidateDuty(config, roles, errors);
 
         var level = config.Level;
         var zones = level.Zones.Select(z => z.Id).ToHashSet();
@@ -292,6 +296,16 @@ public static class ConfigValidator
                 else if (npc.Contact) errors.Add($"{where}: the mission contact '{staff}' cannot be real staff.");
             }
 
+            foreach (var requester in role.Requesters)
+            {
+                if (!npcs.TryGetValue(requester, out var npc)) errors.Add($"{where}: unknown requester NPC '{requester}'.");
+                else if (npc.Contact) errors.Add($"{where}: the mission contact '{requester}' cannot ask the role for anything.");
+                if (role.RealStaff.Contains(requester)) errors.Add($"{where}: '{requester}' is real staff and a requester — colleagues don't order from each other.");
+            }
+
+            if (role.Requesters.Count > 0 && roles.Duty is null)
+                errors.Add($"{where} has requesters but roles.json has no duty block, so nobody would ever ask.");
+
             foreach (var o in role.Overrides)
             {
                 var what = $"{where}: override of '{o.Norm}'/'{o.Action}'";
@@ -303,6 +317,49 @@ public static class ConfigValidator
                     errors.Add($"{what}: zone '{zone}' is not a home zone of the role (overrides never apply outside them).");
             }
         }
+    }
+
+    /// <summary>
+    /// Duty timings that can work: a request that can be served (the serve range reaches past two bodies touching) and an
+    /// ignored one that costs something (a norm judges it).
+    /// </summary>
+    private static void ValidateDuty(GameConfig config, RolesConfig roles, List<string> errors)
+    {
+        if (roles.Duty is not { } d) return;
+        void Positive(string name, float value)
+        {
+            if (!(value > 0) || float.IsInfinity(value)) errors.Add(string.Create(CultureInfo.InvariantCulture, $"roles: duty.{name} ({value}) must be > 0."));
+        }
+
+        Positive("seconds", d.Seconds);
+        Positive("requestRadius", d.RequestRadius);
+        Positive("requestChancePerSecond", d.RequestChancePerSecond);
+        Positive("serveSeconds", d.ServeSeconds);
+        if (!(d.CooldownSeconds >= 0)) errors.Add("roles: duty.cooldownSeconds must be >= 0.");
+        var touching = config.Balance.Player.Radius + config.Balance.Collision.NpcRadius;
+        if (!(d.ServeRange > touching))
+            errors.Add(string.Create(CultureInfo.InvariantCulture,
+                $"roles: duty.serveRange ({d.ServeRange}) must be more than the player's and an NPC's radius together ({touching}), or nobody could ever be served."));
+        if (roles.Roles.Any(r => r.Requesters.Count > 0) && !config.Norms.Norms.Any(n => n.Actions.Any(a => a.Action == ActionTypes.IgnoreDuty)))
+            errors.Add($"roles: no norm judges '{ActionTypes.IgnoreDuty}', so leaving a request unserved would cost nothing.");
+    }
+
+    /// <summary>A layer's role values: sane numbers, and only for roles that exist (spots and staff are checked on the composed layer).</summary>
+    private static void ValidateLayerRoles(GameConfig config, LayerRolesConfig layerRoles, string where, List<string> errors)
+    {
+        if (config.Roles is not { } roles)
+        {
+            errors.Add($"{where}: has role values but there is no roles.json.");
+            return;
+        }
+
+        if (layerRoles.DutySeconds is { } seconds && !(seconds > 0)) errors.Add($"{where}: roles.dutySeconds must be > 0.");
+        if (layerRoles.DutyCooldownSeconds is { } cooldown && !(cooldown >= 0)) errors.Add($"{where}: roles.dutyCooldownSeconds must be >= 0.");
+        if (layerRoles.RealStaffGainMultiplier is { } staff && !(staff >= 1)) errors.Add($"{where}: roles.realStaffGainMultiplier must be >= 1.");
+        if ((layerRoles.DutySeconds ?? layerRoles.DutyCooldownSeconds) is not null && roles.Duty is null)
+            errors.Add($"{where}: sets duty times but roles.json has no duty block.");
+        foreach (var id in layerRoles.UniformSpots.Keys.Concat(layerRoles.RealStaff.Keys).Where(id => roles.Roles.All(r => r.Id != id)))
+            errors.Add($"{where}: roles: unknown role '{id}'.");
     }
 
     /// <summary>Tiles the player can walk to from the start (8 directions, no corner cutting — like the A* planner).</summary>

@@ -15,8 +15,11 @@ public sealed record RoleConfig
     /// <summary>Hiding spots where its uniform lies: hidden there, the player can put it on.</summary>
     public required IReadOnlyList<string> UniformSpots { get; init; }
 
-    /// <summary>NPCs who really have this job (they watch the new colleague more closely; used from R2 on).</summary>
+    /// <summary>NPCs who really have this job: they gain more from what they notice and always notice an ignored duty they can see.</summary>
     public IReadOnlyList<string> RealStaff { get; init; } = Array.Empty<string>();
+
+    /// <summary>NPCs the role serves (customers, passengers): seeing the player nearby in a home zone, they may raise a request.</summary>
+    public IReadOnlyList<string> Requesters { get; init; } = Array.Empty<string>();
 
     /// <summary>How the role changes the score of acts the norms already judge.</summary>
     public IReadOnlyList<RoleNormOverrideConfig> Overrides { get; init; } = Array.Empty<RoleNormOverrideConfig>();

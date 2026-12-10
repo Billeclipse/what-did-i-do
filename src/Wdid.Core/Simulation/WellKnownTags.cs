@@ -24,4 +24,10 @@ public static class WellKnownTags
 
     /// <summary>On an action seen where it happens although the player is hidden (changing clothes in a hiding spot).</summary>
     public const string ThroughCover = "through_cover";
+
+    /// <summary>
+    /// On an action the real staff of the worn role always notice when they can see the player, whichever way they face
+    /// (a colleague leaving a customer waiting).
+    /// </summary>
+    public const string StaffNotice = "staff_notice";
 }

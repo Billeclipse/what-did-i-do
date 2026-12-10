@@ -68,11 +68,29 @@ public sealed class PlayerState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float ChangeRemaining { get; set; }
 
+    /// <summary>Who is waiting to be served (an NPC id), or null when no request is open.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DutyRequesterId { get; set; }
+
+    /// <summary>Seconds left to serve the open request before it counts as ignored.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float DutyRemaining { get; set; }
+
+    /// <summary>Seconds until the next request may come.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float DutyCooldown { get; set; }
+
+    /// <summary>While positive the player is serving the open request (standing still).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float ServeRemaining { get; set; }
+
     public string? LingerNpcId { get; set; }
     public float LingerSeconds { get; set; }
 
     [JsonIgnore]
     public bool IsChanging => ChangingTo is not null;
+    [JsonIgnore]
+    public bool IsServing => ServeRemaining > 0;
     [JsonIgnore]
     public bool IsJumping => JumpRemaining > 0;
     [JsonIgnore]

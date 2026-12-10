@@ -22,6 +22,15 @@ public sealed record LevelSummary
     public required int MiniGamesWon { get; init; }
     public required int MiniGamesFailed { get; init; }
 
+    /// <summary>Roles the player put on (role ids, first time each, in order); empty when they stayed themselves.</summary>
+    public IReadOnlyList<string> RolesWorn { get; init; } = Array.Empty<string>();
+
+    /// <summary>Requests of a worn role that were served.</summary>
+    public int DutiesServed { get; init; }
+
+    /// <summary>Requests of a worn role left until they ran out (the act <c>ignore_duty</c>).</summary>
+    public int DutiesMissed { get; init; }
+
     /// <summary>Every player action of the run re-judged by the norms (context rebuilt per record).</summary>
     public required JudgmentReport Replay { get; init; }
 }

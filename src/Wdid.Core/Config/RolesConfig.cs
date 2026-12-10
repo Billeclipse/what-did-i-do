@@ -15,5 +15,14 @@ public sealed record RolesConfig
     /// </summary>
     public required float KnownDisguiseGainMultiplier { get; init; }
 
+    /// <summary>
+    /// How much more the real staff of the worn role gain from what they notice (they watch the new colleague closely):
+    /// only acts that are still strange for the role, since they are fooled otherwise. Per layer in <c>layers.json</c>.
+    /// </summary>
+    public float RealStaffGainMultiplier { get; init; } = 1f;
+
+    /// <summary>Requests from the people a role serves, or null for roles without duties.</summary>
+    public DutyConfig? Duty { get; init; }
+
     public required IReadOnlyList<RoleConfig> Roles { get; init; }
 }

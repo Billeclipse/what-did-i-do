@@ -52,6 +52,10 @@ public sealed class MovementSystem : IWorldSystem
             velocity = p.KnockbackVelocity;
             p.KnockbackRemaining = MathF.Max(0, p.KnockbackRemaining - dt);
         }
+        else if (p.IsServing)
+        {
+            velocity = Vec2.Zero; // serving a request: standing still for a moment
+        }
         else if (p.IsJumping)
         {
             velocity = p.JumpDirection * (cfg.JumpDistance / cfg.JumpSeconds);

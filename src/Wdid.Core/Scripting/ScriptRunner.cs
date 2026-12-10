@@ -20,6 +20,7 @@ public sealed class ScriptRunner
     private double _stepStartedAt;
     private string _autoMode = "off";
     private long _lastCommandTick = -1;
+    private readonly DutyServer _duties;
     private bool _stoppedByTimeLimit;
     private int _layer;
 
@@ -29,6 +30,7 @@ public sealed class ScriptRunner
         _script = script;
         _stepStartedAt = world.TimeSeconds;
         _layer = world.State.Layer.Number;
+        _duties = new DutyServer(world);
     }
 
     /// <summary>True when all steps ran, the script's time limit was hit or the dream threw the player out of the layer.</summary>
@@ -82,6 +84,15 @@ public sealed class ScriptRunner
         }
 
         _layer = layer;
+        if (!Finished && _duties.Handle(Messages, out var paused))
+        {
+            // Serving a request: the script waits (and its waits don't time out meanwhile).
+            _stepStartedAt += paused;
+            if (_duties.IssuedCommand) _lastCommandTick = _world.State.Tick;
+            AutoPlayMiniGame();
+            return;
+        }
+
         var guard = 64;
         string? skippedBecause = null;
         var skipped = 0;
@@ -172,13 +183,13 @@ public sealed class ScriptRunner
         _lastCommandTick = _world.State.Tick;
         switch (s.Do)
         {
-            case "move": _world.Enqueue(new MoveCommand(new Vec2(s.Dx, s.Dy))); break;
-            case "stop": _world.Enqueue(new MoveCommand(Vec2.Zero)); break;
+            case "move": _duties.LastWalk = null; _world.Enqueue(new MoveCommand(new Vec2(s.Dx, s.Dy))); break;
+            case "stop": _duties.LastWalk = null; _world.Enqueue(new MoveCommand(Vec2.Zero)); break;
             case "run": _world.Enqueue(new RunCommand(s.On)); break;
-            case "moveTo": _world.Enqueue(new MoveToCommand(s.X, s.Y, s.Run)); break;
+            case "moveTo": Walk(new MoveToCommand(s.X, s.Y, s.Run)); break;
             case "moveToNpc":
                 var target = _world.State.Npcs.First(n => n.Id == s.Value).Position;
-                _world.Enqueue(new MoveToCommand((int)MathF.Floor(target.X), (int)MathF.Floor(target.Y), s.Run));
+                Walk(new MoveToCommand((int)MathF.Floor(target.X), (int)MathF.Floor(target.Y), s.Run));
                 break;
             case "interact": _world.Enqueue(new InteractCommand()); break;
             case "take": _world.Enqueue(new TakeItemCommand()); break;
@@ -188,10 +199,18 @@ public sealed class ScriptRunner
             case "enterHiding": if (!_world.State.Player.Hidden) _world.Enqueue(new HideCommand()); break;
             case "leaveHiding": if (_world.State.Player.Hidden) _world.Enqueue(new HideCommand()); break;
             case "descend": _world.Enqueue(new DescendCommand()); break;
+            case "changeRole": _world.Enqueue(new ChangeRoleCommand()); break;
             case "autoMiniGames": _autoMode = s.Mode ?? "off"; break;
+            case "autoDuties": _duties.Serve = (s.Mode ?? "off") == "serve"; break;
             case "note": Messages.Add($"[{_world.TimeSeconds:0.0}s] {s.Text}"); break;
             default: throw new InvalidDataException($"Unknown script action '{s.Do}'.");
         }
+    }
+
+    private void Walk(MoveToCommand command)
+    {
+        _duties.LastWalk = command;
+        _world.Enqueue(command);
     }
 
     private bool IsSatisfied(ScriptStep s, double elapsed)
@@ -215,8 +234,10 @@ public sealed class ScriptRunner
             "tensionBelow" => st.Dream.Tension < s.Amount,
             "collapsed" => st.Dream.Collapses >= Math.Max(1, s.Count),
             "trainPresent" => st.Mission.TrainPresent,
+            "role" => st.Player.RoleId == (s.Value is null or "none" ? null : s.Value),
             "nearNpc" => st.Npcs.Any(n => n.Id == s.Value && Vec2.Distance(n.Position, st.Player.Position) <= (s.Amount > 0 ? s.Amount : 1.3f)),
             "unseen" => st.Npcs.All(n => !n.SeesPlayer || _world.Context.Lookup.Npcs[n.Id].Contact),
+            "unwatched" => WatchForecast.Unwatched(_world, s.Amount),
             "npcAt" => st.Npcs.Any(n => n.Id == s.Value && GridPos.FromWorld(n.Position) == new GridPos(s.X, s.Y) &&
                                       (s.Amount <= 0 || (n.Waiting && n.WaitRemaining >= s.Amount))),
             _ => throw new InvalidDataException($"Unknown script wait '{s.Wait}'."),

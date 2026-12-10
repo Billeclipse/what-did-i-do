@@ -24,6 +24,12 @@ public sealed record RunRecording
 
     /// <summary>When the run started (local time as the recorder's host reported it; informational only).</summary>
     public string RecordedAt { get; init; } = "";
+
+    /// <summary>
+    /// The build (git commit, see <see cref="BuildInfo"/>) the run was recorded with; empty for recordings made before
+    /// recordings stored it, or by a build without git information.
+    /// </summary>
+    public string Build { get; init; } = "";
     public required IReadOnlyList<RecordedCommand> Commands { get; init; }
     public required RunSummary Summary { get; init; }
 

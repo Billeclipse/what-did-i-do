@@ -61,6 +61,13 @@
         { "action": "change_clothes", "score": 0.8, "loudness": 0, "reason": "Changed clothes in the {target}", "noticeText": "Someone saw you change clothes" },
         { "action": "out_of_role_zone", "score": 0.3, "loudness": 0, "reason": "Wore a {target}'s uniform in {zone}", "noticeText": "Someone wonders what a {target} is doing here" }
       ]
+    },
+    {
+      // A request of the worn role left unserved (roles.json "duty"); also only roles produce it.
+      "id": "duty", "name": "Do your job",
+      "actions": [
+        { "action": "ignore_duty", "score": 0.4, "loudness": 0, "reason": "Left {target} waiting", "noticeText": "Someone saw you ignore {target}" }
+      ]
     }
   ]
 }

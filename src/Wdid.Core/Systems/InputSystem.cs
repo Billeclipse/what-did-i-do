@@ -88,6 +88,9 @@ public sealed class InputSystem : IWorldSystem
             return;
         }
 
+        // An open request of the worn role, if the one who asked is within reach: serving it is what a waiter does.
+        if (RoleDuties.TryStartServing(ctx)) return;
+
         // 2. Items on the ground (possibly locked away), 3. pockets, 4. props with an interaction, 5. NPCs (talk / show ticket).
         var item = NearestItem(ctx, player, null);
         if (item is not null)

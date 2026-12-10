@@ -56,6 +56,10 @@ public static class LevelSummaryBuilder
             TimesHidden = timesHidden,
             MiniGamesWon = log.Query(window with { ActionType = ActionTypes.MiniGameWon }).Count,
             MiniGamesFailed = log.Query(window with { ActionType = ActionTypes.MiniGameLost }).Count,
+            RolesWorn = log.Query(window with { ActionType = ActionTypes.ChangeClothes })
+                .Select(r => r.Get("to")).OfType<string>().Where(r => r.Length > 0).Distinct().ToList(),
+            DutiesServed = log.Query(window with { ActionType = ActionTypes.ServeDuty }).Count,
+            DutiesMissed = log.Query(window with { ActionType = ActionTypes.IgnoreDuty }).Count,
             Replay = replay,
         };
     }

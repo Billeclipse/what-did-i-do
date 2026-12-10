@@ -61,6 +61,25 @@ public static class LayerComposer
             Balance = balance,
             Mission = loaded.Mission with { Steps = loaded.Mission.Steps.Select(s => Scale(s, loaded.Norms, layer.NormWeightScale)).ToList() },
             Level = loaded.Level with { Npcs = loaded.Level.Npcs.Concat(Watchers(layer, verdict?.Watchers ?? 0)).ToList() },
+            Roles = ComposeRoles(loaded.Roles, layer.Roles),
+        };
+    }
+
+    /// <summary>The roles as this layer plays them: its duty times, real-staff multiplier and uniform spots replace the base ones.</summary>
+    public static RolesConfig? ComposeRoles(RolesConfig? roles, LayerRolesConfig? layer)
+    {
+        if (roles is null || layer is null) return roles;
+        return roles with
+        {
+            RealStaffGainMultiplier = layer.RealStaffGainMultiplier ?? roles.RealStaffGainMultiplier,
+            Duty = roles.Duty is { } duty
+                ? duty with { Seconds = layer.DutySeconds ?? duty.Seconds, CooldownSeconds = layer.DutyCooldownSeconds ?? duty.CooldownSeconds }
+                : null,
+            Roles = roles.Roles.Select(r => r with
+            {
+                UniformSpots = layer.UniformSpots.TryGetValue(r.Id, out var spots) ? spots : r.UniformSpots,
+                RealStaff = layer.RealStaff.TryGetValue(r.Id, out var staff) ? r.RealStaff.Concat(staff).ToList() : r.RealStaff,
+            }).ToList(),
         };
     }
 
@@ -77,7 +96,7 @@ public static class LayerComposer
     public static bool IsNeutral(LayerConfig l) =>
         l.NormWeightScale == 1f && l.SuspicionGainScale == 1f && l.SuspicionDecayScale == 1f && l.ShockRadiusScale == 1f &&
         l.AlarmRadiusScale == 1f && l.VisionRangeScale == 1f && l.VisionAngleScale == 1f && l.TensionScale == 1f &&
-        l.ExtraWatchers.Count == 0 && l.ReserveWatchers.Count == 0;
+        l.ExtraWatchers.Count == 0 && l.ReserveWatchers.Count == 0 && l.Roles is null;
 
     /// <summary>
     /// The shock threshold for a shock radius scaled by <paramref name="scale"/>: perception strength falls linearly from

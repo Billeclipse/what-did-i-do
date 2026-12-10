@@ -59,6 +59,36 @@ public static class RoleWorlds
             Routine = new[] { new RoutineStepConfig { X = x, Y = y, Wait = 100000, Activity = "stand", FaceX = faceX, FaceY = faceY } },
         };
 
+    /// <summary>
+    /// Duties for the cook: a request comes the first tick an eligible diner sees the player (chance far above 1 per tick),
+    /// <paramref name="seconds"/> to serve it; <paramref name="realStaff"/> are the kitchen's real cooks.
+    /// </summary>
+    public static GameConfig WithDuties(GameConfig config, float seconds = 8f, float cooldown = 20f, float staffMultiplier = 1.5f,
+        string[]? requesters = null, string[]? realStaff = null)
+    {
+        var duty = new DutyConfig
+        {
+            Seconds = seconds, CooldownSeconds = cooldown, RequestRadius = 4f, RequestChancePerSecond = 1000f,
+            ServeRange = 1.2f, ServeSeconds = 1f,
+        };
+        var cook = Cook with { Requesters = requesters ?? new[] { "diner" }, RealStaff = realStaff ?? Array.Empty<string>() };
+        var result = config with { Roles = Roles with { Duty = duty, RealStaffGainMultiplier = staffMultiplier, Roles = new[] { cook } } };
+        var errors = ConfigValidator.Validate(result, TestWorlds.Objectives);
+        if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
+        return result;
+    }
+
+    /// <summary>Puts the uniform on at the locker and walks to (x, y); <paramref name="events"/> keeps what happened on the way.</summary>
+    public static void CookAt(World world, List<IWorldEvent> events, int x, int y)
+    {
+        PutOn(world);
+        events.Clear();
+        world.Enqueue(new HideCommand());
+        world.Enqueue(new MoveToCommand(x, y, false));
+        for (var i = 0; i < 200 && (world.State.Player.AutoPath is not null || world.State.Player.Hidden || world.State.Player.IsMoving); i++)
+            world.Tick();
+    }
+
     /// <summary>Ticks a change takes once requested.</summary>
     public static int ChangeTicks(GameConfig config) =>
         (int)MathF.Round(config.Roles!.ChangeSeconds / config.Balance.Simulation.TickSeconds);

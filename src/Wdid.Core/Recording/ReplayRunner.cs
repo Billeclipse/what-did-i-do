@@ -60,6 +60,17 @@ public sealed class ReplayRunner
         return diffs;
     }
 
+    /// <summary>
+    /// For a replay that did not match: "recorded on build X, running Y" when the recording was made by another build
+    /// (code changes are the other usual reason a run is not reproduced), else null.
+    /// </summary>
+    public static string? BuildDifference(RunRecording recording, string runningBuild)
+    {
+        if (recording.Build == runningBuild && runningBuild.Length > 0) return null;
+        var recorded = recording.Build.Length == 0 ? "an unknown build (the recording predates build ids)" : $"build {BuildInfo.Short(recording.Build)}";
+        return $"recorded on {recorded}, running {BuildInfo.Short(runningBuild)}";
+    }
+
     /// <summary>Creates the world a recording needs and checks the data version.</summary>
     public static World CreateWorld(Wdid.Core.Config.GameConfig config, RunRecording recording, Wdid.Core.Events.IEventBus? events = null)
     {

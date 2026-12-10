@@ -52,6 +52,9 @@ public sealed class NormEvaluationSystem : IWorldSystem
         {
             PlainScore = plainScore,
             SeenThroughCover = action.HasTag(WellKnownTags.ThroughCover),
+            Role = action.Get("role"),
+            AlwaysPerceivedBy = action.Get(RoleDuties.RequesterKey),
+            NoticedByStaff = action.HasTag(WellKnownTags.StaffNotice),
         };
         ctx.Frame.Anomalies.Add(anomaly);
         var properties = new Dictionary<string, string>

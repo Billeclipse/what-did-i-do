@@ -45,6 +45,9 @@ public sealed class SuspicionSystem : IWorldSystem
     {
         var seen = anomaly.SeenThroughCover ? PerceptionSystem.SightOfPlace(ctx, npc, anomaly.Position)
             : ctx.Frame.SightOfPlayer.TryGetValue(npc.Id, out var s) ? s : 0f;
+        if (anomaly.AlwaysPerceivedBy == npc.Id) seen = MathF.Max(seen, ctx.Balance.Perception.VisionStrength);
+        else if (anomaly.NoticedByStaff && !ctx.State.Player.Hidden && RoleDuties.IsRealStaff(ctx, npc.Id, anomaly.Role))
+            seen = MathF.Max(seen, RoleDuties.SightAnyDirection(ctx, npc, anomaly.Position));
         var p = ctx.Balance.Perception;
         var radius = p.HearingRadius * (float)anomaly.Loudness;
         var heard = 0f;
@@ -60,12 +63,16 @@ public sealed class SuspicionSystem : IWorldSystem
     /// <summary>
     /// What an act weighs for this NPC and how much more it counts: while the player wears a role, an NPC that saw them
     /// change goes by the act as the player's own (<see cref="Anomaly.PlainScore"/>) and gains more from it; everyone else
-    /// by the act as the role makes it look. Weight 0 = nothing strange to this NPC.
+    /// by the act as the role makes it look. The role's real staff gain more again from whatever they still find strange.
+    /// Weight 0 = nothing strange to this NPC.
     /// </summary>
-    public static (double Weight, float Multiplier) WeightFor(WorldContext ctx, NpcState npc, Anomaly anomaly) =>
-        npc.KnowsDisguise && anomaly.PlainScore is { } own
-            ? (own, ctx.Config.Roles?.KnownDisguiseGainMultiplier ?? 1f)
-            : (anomaly.Score, 1f);
+    public static (double Weight, float Multiplier) WeightFor(WorldContext ctx, NpcState npc, Anomaly anomaly)
+    {
+        var staff = RoleDuties.IsRealStaff(ctx, npc.Id, anomaly.Role) ? ctx.Config.Roles!.RealStaffGainMultiplier : 1f;
+        return npc.KnowsDisguise && anomaly.PlainScore is { } own
+            ? (own, (ctx.Config.Roles?.KnownDisguiseGainMultiplier ?? 1f) * staff)
+            : (anomaly.Score, staff);
+    }
 
     /// <summary>Lets every NPC perceive one anomaly (adds suspicion, records and publishes who noticed).</summary>
     public static void Perceive(WorldContext ctx, Anomaly anomaly)

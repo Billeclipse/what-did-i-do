@@ -27,4 +27,13 @@ public sealed record Anomaly(
 
     /// <summary>Seen where it happened although the player is hidden (changing clothes in a hiding spot).</summary>
     public bool SeenThroughCover { get; init; }
+
+    /// <summary>The role the player wore when they did it (its real staff watch more closely), or null.</summary>
+    public string? Role { get; init; }
+
+    /// <summary>An NPC that perceives this act whether it looks or not (the customer whose request was ignored), or null.</summary>
+    public string? AlwaysPerceivedBy { get; init; }
+
+    /// <summary>The worn role's real staff notice it whenever they can see the player, whichever way they face.</summary>
+    public bool NoticedByStaff { get; init; }
 }

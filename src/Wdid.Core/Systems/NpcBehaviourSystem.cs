@@ -8,13 +8,14 @@ namespace Wdid.Core.Systems;
 /// <summary>
 /// Runs the Projection state machine and the behaviour of each state: routine (Friendly/Calming), stare (Uneasy),
 /// follow at a distance (Suspicious), chase and push (Hostile), and search hiding spots (Searching).
-/// Also tracks hostile episodes of the dream as a whole.
+/// Also tracks hostile episodes of the dream as a whole, and the requests of the people a worn role serves (<see cref="RoleDuties"/>).
 /// </summary>
 public sealed class NpcBehaviourSystem : IWorldSystem
 {
     /// <inheritdoc />
     public void Update(WorldContext ctx)
     {
+        RoleDuties.Update(ctx); // requests are raised by the people the role serves (they need to have seen the player)
         foreach (var npc in ctx.State.Npcs)
         {
             var config = ctx.Lookup.Npcs[npc.Id];

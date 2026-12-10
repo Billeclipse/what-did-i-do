@@ -583,3 +583,60 @@ Format: date — decision. *Reason.* Alternatives considered.
   and the 2026-11-14 replays (exact and loose) print byte-identical output before and after R1.*
 - **Real staff are listed in the data now and used from R2** (the multipliers); the validator already checks them.
 
+
+## 2026-12-11 — R2: duties, real staff, layers
+- **Duty values live in `roles.json` (`duty` block, `realStaffGainMultiplier`), per-layer changes in a `roles` block of
+  each layer in `layers.json`** (`dutySeconds`, `dutyCooldownSeconds`, `realStaffGainMultiplier`, `uniformSpots` per
+  role, extra `realStaff` per role), composed by `LayerComposer` like every other layer modifier. *Layer 1 stays the base
+  balance: it has no `roles` block, and `IsNeutral` treats one as a change.* Alt: per-layer arrays in `roles.json`
+  (would split one layer's description over two files).
+- **`requestChancePerSecond` 1.0 [default]** (the GDD gives no rate), with `requestRadius` 4, `serveRange` 1.2 and
+  `serveSeconds` 1 from the GDD. *A guest who sees the player close by asks within about a second; tested 0.5–2.0 and
+  radius 4–5: careful-role moved by at most about 2 s per seed, and no setting put every seed inside 38–42 s.* Requests come only inside the role's home zones, only from
+  friendly or uneasy requesters (a suspicious guest wants the player gone, not a coffee) who don't know the disguise and
+  currently see the player; never while hidden, changing, knocked back or during the cooldown.
+- **careful-role.json lands at 36.3–38.5 s, a little under the 38–42 s aim (all ≤ 42 s, criterion 1); I left the role
+  costs as they are.** *On a route nobody watches, the staff multiplier and the out-of-zone weight cost no time at all,
+  and the 20 s cooldown (a GDD value) caps duties at one per café visit however often guests ask — every seed serves
+  exactly one, ~2–3 s. Raising those numbers would only punish mistakes harder, which chaotic-role already shows
+  (hostile at 17.6–19.5 s). The time saved (careful without a role: 53.6 s) comes from what the role is for: walking
+  into the kitchen and past the queue without hiding.* Part of the speed is the scripted route itself (the hand-over
+  timed against the station guard's patrol, see below). If playtests show the role dominates, the levers are the
+  cooldown and a second requester stage, not the global balance. Alt: lengthen `serveSeconds` or the cooldown beyond the
+  GDD to pad the time (cosmetic, and it changes the design values).
+- **Ignoring a duty is perceived normally by everyone, plus: the requester always perceives it at full strength
+  (`Anomaly.AlwaysPerceivedBy`), and real staff of the worn role perceive it whenever they are in range with a clear line
+  of sight, whichever way they face (`staff_notice` tag).** *"If they can see you" read as "could see you", so a waiter
+  behind the counter notices the guest left waiting without staring at them.* Hidden players are never noticed this way.
+- **Real staff and knowers multiply: a colleague who saw the change gains ×2 × 1.5 (×2 × staff in deeper layers).**
+  Staff gain the multiplier only from acts that are still strange for the role (score > 0 as seen); role-normal acts
+  stay 0 to them, as the GDD says they are fooled otherwise.
+- **`ignore_duty` is judged by a new `duty` norm in `norms.json`** (0.4, loudness 0, "Left {target} waiting"), so the
+  verdict counts it like any noticed act. The validator demands a norm for it as soon as any role has requesters.
+- **Serving stands still for 1 s and drops the current walk** (`AutoPath` cleared, movement held); the script helper
+  resumes it. *A waiter serving while walking off would be odd, and it makes the cost real time.* A collapse clears an
+  open request without penalty. The cooldown starts when a request closes, served or not.
+- **`RoleDuties` runs at the start of the NPC-behaviour stage** (it is NPC behaviour: who asks), so the system pipeline
+  order stays as in CLAUDE.md. `InputSystem` serves on E after the mission contact (the hand-over keeps priority).
+- **Uniform spots in deeper layers reuse existing hiding spots:** layer 2 waiter `phone_booth`, conductor
+  `platform_crowd`; layer 3 waiter `bush_center`, conductor `phone_booth` (the GDD's original conductor spot).
+  *`bush_west` was the first layer-3 choice, but the bench reader watches it all the time, so every change there was
+  seen.* Each layer's spots must still be hiding spots and hold one role each (validated on the composed layer).
+- **Extra real staff per layer from the layers' own extra watchers:** the waiter by the kitchen door (layers 2 and 3)
+  for the waiter, the layer-3 conductor for the conductor. *Deeper layers get harsher through who is staff, too.*
+- **careful-role hands the briefcase over at once instead of waiting for the station guard to look away.** *The guard
+  in the hall can see every tile next to the contact from about 31 to 44.5 s; from that far he barely notices (no
+  shock), and waiting would cost 13 s and the train.* The route goes along the platform, not through the train's
+  passengers (who blocked the player for ~3 s).
+- **Script features for roles:** `changeRole`, `wait role`, `autoDuties serve|off` (a duty server inside `ScriptRunner`
+  that walks to the requester, serves and resumes the last walk; time spent serving doesn't count against a step's
+  timeout) and `wait unwatched` with a look-ahead along each NPC's planned path (`WatchForecast`). *Changing where
+  nobody looks is the skill the role adds; the scripts must show it can be done, not get lucky.*
+- **The build id is the git commit the .NET SDK already stamps into the assembly's informational version
+  (`1.0.0+<sha>`), read by `BuildInfo`; recordings store it as `build`.** *No build step or generated file needed; a
+  source download without git gives "" ("unknown").* Old recordings parse with an empty build; a failed exact replay
+  prints `recorded on build X, running Y` (or "an unknown build (the recording predates build ids)"). The data version
+  stays the gate for refusing a replay; the build line only explains a mismatch.
+- **Duty state is left out of saves while unused** (`dutyRequesterId`, `dutyRemaining`, `dutyCooldown`,
+  `serveRemaining`), and without a `duty` block no random number is drawn, so every existing script, replay and state
+  hash is byte-identical to R1.

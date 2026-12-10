@@ -19,6 +19,7 @@ internal static class SummaryPrinter
         output.WriteLine($"   anomalies: {summary.Anomalies} ({summary.NoticedAnomalies} noticed), strangest: {summary.Strangest?.Reason ?? "-"}");
         output.WriteLine($"   hidden: {F(summary.SecondsHidden)}s in {summary.TimesHidden} spot(s), mini-games won/failed: {summary.MiniGamesWon}/{summary.MiniGamesFailed}");
         output.WriteLine($"   replay judgement: {summary.Replay.Results.Count} findings, strongest: {summary.Replay.Strongest?.Reason ?? "-"}");
+        if (Roles(summary) is { } roles) output.WriteLine($"   {roles}");
         if (world.LayerCount == 1) return;
 
         // One line per stay in a layer: the numbers above are the whole run's, these are each layer's own.
@@ -36,6 +37,7 @@ internal static class SummaryPrinter
                              $"hostile episodes {l.HostileEpisodes}, collapses {l.DreamCollapses}, anomalies {l.Anomalies} ({l.NoticedAnomalies} noticed)");
             var start = world.LoadedConfig.Layers is null ? "" :
                 $"started {(stay.Carry is null ? "plain" : $"after '{stay.Carry}'")} with {LayerComposer.Compose(world.LoadedConfig, stay.Layer, stay.Carry).Level.Npcs.Count} projections; ";
+            if (Roles(l) is { } stayRoles) output.WriteLine($"      {stayRoles}");
             if (stay.Verdict is { } v)
                 output.WriteLine($"      {start}verdict{(stay.Outcome == LayerOutcome.InProgress ? " so far" : "")}: {v.Tier.Title} ({v.Tier.Id}, {v.Score.ToString("0.00", CultureInfo.InvariantCulture)})");
         }
@@ -43,4 +45,9 @@ internal static class SummaryPrinter
         if (world.DreamWon && LayerReport.Overall(world, stays) is { } overall)
             output.WriteLine($"   THE DREAM IS WON — overall verdict: {overall.Tier.Title} ({overall.Tier.Id}, {overall.Score.ToString("0.00", CultureInfo.InvariantCulture)})");
     }
+
+    /// <summary>"roles worn: waiter, duties served/missed: 2/1" — null for a run without roles (its output stays as it was).</summary>
+    private static string? Roles(LevelSummary s) =>
+        s.RolesWorn.Count == 0 && s.DutiesServed + s.DutiesMissed == 0 ? null
+            : $"roles worn: {(s.RolesWorn.Count == 0 ? "-" : string.Join(", ", s.RolesWorn))}, duties served/missed: {s.DutiesServed}/{s.DutiesMissed}";
 }

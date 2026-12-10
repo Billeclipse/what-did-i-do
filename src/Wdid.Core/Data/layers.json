@@ -13,6 +13,9 @@
   //                        starts again (earlier ones rewind the step as usual); 0 = never
   //   extraWatchers        Projections that only exist in this layer (full NPC entries, as in the level file)
   //   reserveWatchers      watchers held back for a bad verdict on the layer above (see verdictCarry)
+  //   roles                what wearing a role (roles.json) is like down here: dutySeconds, dutyCooldownSeconds,
+  //                        realStaffGainMultiplier and uniformSpots (role id → hiding spots) replace roles.json's values;
+  //                        realStaff (role id → watcher ids) adds this layer's watchers who really have that job
   // The first layer must stay the base balance: tests, scripts and playtest recordings are measured against it.
   //
   // verdictCarry: what the verdict on one layer (tier ids from verdicts.json) does to the start of the next, so that
@@ -48,6 +51,11 @@
       "tensionScale": 1.15,
       "distortion": 0.3, "paletteShift": 0.08,
       "collapsesToKick": 2,
+      "roles": {
+        "dutySeconds": 6, "dutyCooldownSeconds": 15, "realStaffGainMultiplier": 1.75,
+        "uniformSpots": { "waiter": ["phone_booth"], "conductor": ["platform_crowd"] },
+        "realStaff": { "waiter": ["kitchen_door_watcher"] }
+      },
       "extraWatchers": [
         {
           "id": "queue_watcher", "name": "Woman watching the queue", "x": 17, "y": 8, "alertness": 0.7, "walkSpeed": 1.4,
@@ -77,6 +85,11 @@
       "tensionScale": 1.3,
       "distortion": 0.6, "paletteShift": -0.2,
       "collapsesToKick": 2,
+      "roles": {
+        "dutySeconds": 4, "dutyCooldownSeconds": 10, "realStaffGainMultiplier": 2.0,
+        "uniformSpots": { "waiter": ["bush_center"], "conductor": ["phone_booth"] },
+        "realStaff": { "waiter": ["kitchen_door_watcher"], "conductor": ["conductor"] }
+      },
       "extraWatchers": [
         {
           "id": "queue_watcher", "name": "Woman watching the queue", "x": 17, "y": 8, "alertness": 0.75, "walkSpeed": 1.4,

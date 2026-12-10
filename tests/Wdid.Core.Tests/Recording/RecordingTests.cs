@@ -169,4 +169,34 @@ public sealed class RecordingTests
         GameDataLoader.DataVersionOf("{\n }", "a", "b", "c").Should().NotBe(lf);
         Config.DataVersion.Should().MatchRegex("^[0-9a-f]{12}$");
     }
+
+    [Fact]
+    public void ARecording_StoresTheBuildItWasMadeWith()
+    {
+        var (_, recording) = RecordScript("scripts/human.json", 1);
+
+        recording.Build.Should().Be(BuildInfo.Id);
+        RunRecording.Parse(recording.ToJson()).Build.Should().Be(BuildInfo.Id);
+    }
+
+    [Fact]
+    public void ARecordingFromBeforeBuildIds_StillParses_WithAnUnknownBuild()
+    {
+        var old = RunRecording.Parse(File.ReadAllText(RepoPaths.File("playtests", "2026-11-14", "careful.json")));
+
+        old.Build.Should().BeEmpty();
+        ReplayRunner.BuildDifference(old, "0123456789abcdef").Should().Be("recorded on an unknown build (the recording predates build ids), running 0123456");
+    }
+
+    [Fact]
+    public void BuildDifference_NamesBothBuilds_OnlyWhenTheyDiffer()
+    {
+        var (_, recording) = RecordScript("scripts/human.json", 1);
+        var made = recording with { Build = "aaaaaaa1111" };
+
+        ReplayRunner.BuildDifference(made, "aaaaaaa1111").Should().BeNull();
+        ReplayRunner.BuildDifference(made, "bbbbbbb2222").Should().Be("recorded on build aaaaaaa, running bbbbbbb");
+        ReplayRunner.BuildDifference(made, "").Should().Be("recorded on build aaaaaaa, running unknown");
+        ReplayRunner.BuildDifference(recording with { Build = "" }, "").Should().NotBeNull("two unknown builds may still differ");
+    }
 }

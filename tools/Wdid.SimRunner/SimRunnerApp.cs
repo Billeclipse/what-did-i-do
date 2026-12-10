@@ -137,7 +137,7 @@ internal static class SimRunnerApp
             return 0;
         }
 
-        if (replay is not null) return ReportReplay(replay, world, output);
+        if (replay is not null) return ReportReplay(replay, recording!, world, output);
         if (runner!.KickedOut) output.WriteLine("== THROWN OUT: the dream collapsed too often in this layer; the script stops where the layer above begins");
         if (!runner.Failed) return 0;
 
@@ -146,7 +146,7 @@ internal static class SimRunnerApp
         return 1;
     }
 
-    private static int ReportReplay(ReplayRunner replay, World world, TextWriter output)
+    private static int ReportReplay(ReplayRunner replay, RunRecording recording, World world, TextWriter output)
     {
         var differences = replay.Verify();
         if (differences.Count == 0)
@@ -157,6 +157,7 @@ internal static class SimRunnerApp
 
         output.WriteLine("== REPLAY MISMATCH — the run was not reproduced:");
         foreach (var d in differences) output.WriteLine($"   {d}");
+        if (ReplayRunner.BuildDifference(recording, BuildInfo.Id) is { } build) output.WriteLine($"   {build}");
         return 1;
     }
 
@@ -172,6 +173,8 @@ internal static class SimRunnerApp
             $"{Count(NpcMood.Friendly),2} {Count(NpcMood.Uneasy),2} {Count(NpcMood.Suspicious),2} {Count(NpcMood.Hostile),2} " +
             $"{Count(NpcMood.Searching),2} {Count(NpcMood.Calming),2}  {(s.Player.Hidden ? "yes" : "no")}");
     }
+
+    private static string Seen(RoleChanged r) => r.Witnesses.Count == 0 ? " (unseen)" : $" — SEEN by {string.Join(", ", r.Witnesses)}";
 
     private static string? Describe(IWorldEvent e, World w) => e switch
     {
@@ -194,6 +197,11 @@ internal static class SimRunnerApp
         MiniGameFailed m => $"mini-game failed ({m.GameId})",
         TrainDeparted => "the train departed",
         TrainArrived => "a train arrived",
+        RoleChanged { RoleId: { } role } r => $"now a {role}{Seen(r)}",
+        RoleChanged r => $"took off the {r.PreviousRoleId} uniform{Seen(r)}",
+        DutyRequested d => $"{d.NpcId} asks for service ({d.Seconds:0.#}s)",
+        DutyClosed { Served: true } d => $"served {d.NpcId}",
+        DutyClosed d => $"IGNORED {d.NpcId}",
         _ => null,
     };
 }

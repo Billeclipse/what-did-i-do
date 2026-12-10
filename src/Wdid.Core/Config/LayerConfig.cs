@@ -63,4 +63,7 @@ public sealed record LayerConfig
     /// order). A clean verdict instead drops watchers from the end of <see cref="ExtraWatchers"/>.
     /// </summary>
     public IReadOnlyList<NpcConfig> ReserveWatchers { get; init; } = Array.Empty<NpcConfig>();
+
+    /// <summary>Duty times, real-staff multiplier and uniform spots in this layer, or null to keep <c>roles.json</c>'s.</summary>
+    public LayerRolesConfig? Roles { get; init; }
 }

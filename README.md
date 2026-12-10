@@ -23,7 +23,7 @@ simulation you can replay tick by tick, and every visual is drawn in code.
 | **W A S D** | move (physical key positions, so it works on any keyboard layout) |
 | **Shift** | run |
 | **Space** | jump |
-| **E** | interact / take; while hidden at a uniform spot: put a uniform on or take it off |
+| **E** | interact / take; while hidden at a uniform spot: put a uniform on or take it off; in a role: serve the guest who asked |
 | **Q** | bend (things that shouldn't bend) |
 | **H** | hide / leave a hiding spot |
 | **Space**, **1–4** / arrows | calm-down mini-games while hidden (Breathe, Kick / Totem) |
@@ -67,9 +67,10 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.js
 ## Status & roadmap
 A playable prototype: one level (the Café Dream), three dream layers, a verdict per layer. Milestones M1–M7, S1 (suspicion
 tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict,
-carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core is in
-(R1): wear a waiter's or a conductor's uniform and what's strange changes with you. Still to come: duties and real staff,
-role visuals, then a code-drawn noir look, procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core (R1)
+and its costs (R2) are in: wear a waiter's or a conductor's uniform and what's strange changes with you, but guests expect
+service and the real staff look twice. Still to come: role visuals, then a code-drawn noir look, procedural sound and a
+downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). The game has no third-party art or audio: everything you see is drawn in code.
@@ -105,8 +106,15 @@ Scripts: `sneaky.json` (careful player), `human.json` (normal, not careful), `ch
 the dream collapses, then they finish from the checkpoint), `fail-minigame.json` (spotted, hides, fails one calm-down game,
 wins one), `caught-then-careful.json` (careless until the dream collapses, careful afterwards — must not collapse again),
 `run-through-cafe.json` (context demo), `idle.json`, `careful-layers.json` (the careful player all the way down: three
-layers, descending in between). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
+layers, descending in between), `careful-role.json` (careful as the waiter: changes unseen, serves every guest who asks),
+`chaotic-role.json` (the waiter who runs, steals in view and ignores guests), `careful-role-layers.json` (careful with
+roles through all three layers). The Godot smoke scenario lives in `godot/Tests/smoke_script.json`
 and is also replayed by `dotnet test`.
+
+Role steps: `"action": "changeRole"`, `"wait": "role"` (`"value"`: a role id or `"none"`), `"action": "autoDuties"`
+(`"value": "serve"` walks to whoever asks and serves them with E, then resumes the last walk; `"off"` ignores requests) and
+`"wait": "unwatched"` (no Projection sees the player's spot now, nor will along its path within `"amount"` seconds — for a
+change nobody may see).
 
 A step can carry `"unless": "<wait condition>"` (e.g. `"missionComplete"`): it is skipped when that already holds — how
 `careful-layers.json` retries the hand-over after a chase shoved the player off the spot. Skipped steps are reported as
@@ -165,6 +173,21 @@ station kiosk; home zones station hall, gates, platform, train).
 - A role is part of the state and of the step-start snapshot (a collapse puts back what was worn when the step began).
   Every act records the worn role, so the summary's replayed judgement matches the live one. Runs without a role save,
   hash and replay exactly as before.
+- **Duties** (`duty` in `roles.json`): in its home zones a role's `requesters` (café guests for the waiter, passengers
+  for the conductor) ask for service when they see the player close by (`requestRadius` 4 tiles, `requestChancePerSecond`
+  1 per second; only friendly or uneasy guests who don't know the disguise). Walk up and press **E** within
+  `serveRange` (1.2): serving takes `serveSeconds` (1 s) standing still and is never strange. Not served within `seconds`
+  (8 s) and it becomes the act `ignore_duty` (norm `duty`, 0.4), which the guest always perceives, wherever they look.
+  One request at a time, then `cooldownSeconds` (20 s) of peace; a collapse drops an open request.
+- **Real staff** (barista, chef and kitchen porter for the waiter; the gate and station guards for the conductor) gain
+  `realStaffGainMultiplier` (×1.5) from every act that is still strange for the role (they know the job), and notice an
+  ignored duty in range and line of sight whichever way they face. A real colleague who also knows the disguise gains ×2 × 1.5.
+- **Deeper layers** change the cost through a `roles` block per layer in `layers.json`: duty time 8 / 6 / 4 s, cooldown
+  20 / 15 / 10 s, real-staff multiplier 1.5 / 1.75 / 2.0, the uniforms hang elsewhere (layer 2: waiter at the phone
+  booth, conductor in the platform crowd; layer 3: waiter in the middle bush, conductor at the phone booth) and more
+  Projections are real staff (the kitchen-door watcher, and in layer 3 the train's conductor). Layer 1 has no `roles`
+  block — the validator keeps it the base balance.
+- The summary counts the roles worn and the duties served and missed (SimRunner prints them per layer when used).
 
 ## Recording real play
 Every run in the game is recorded — seed, data version and every command with its tick — and saved to
@@ -174,7 +197,8 @@ saves). Replay one exactly, with the suspicion account:
 ```bash
 dotnet run --project tools/Wdid.SimRunner -- --replay "path/to/run-2026-11-07_14-03-22.json" --timeline
 ```
-The replay must end in the recorded state (same tick, state hash and counters) or SimRunner exits with 1. It needs the
+The replay must end in the recorded state (same tick, state hash and counters) or SimRunner exits with 1. Recordings
+store the build (git commit) they were made with; a mismatch says `recorded on build X, running Y` when they differ. It needs the
 data the run was recorded with: the built-in data, `--data folder`, or a `data` folder next to the recording (each
 `playtests/<date>/` keeps that snapshot); with none of them matching, the recording is refused (exit 2). `--timeline`
 also works with `--script`, e.g. to compare with `scripts/human.json`.

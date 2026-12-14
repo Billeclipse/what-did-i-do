@@ -70,6 +70,15 @@ Checked on 2026-12-15 against the downloaded packs (see `docs/credits.md`). The 
 | Other S2 marks: watched ring, edge glow, suspicion arcs, notice pulses, alarm lines, last-known-position markers | — | code (unchanged) | they are drawn shapes by design; the spike draws the real `AwarenessView` / `RoleView` on the new map and they stay readable in both options |
 | HUD, summary, verdict, mini-games | Pixel UI pack 9-slices and sheet (as Stop Playing GOD! G4), Kenney Fonts `kenpixel.ttf` | OK | KenPixel (OpenGameArt 2011 version) has **capitals only**: titles and numbers only, the default font for running text (A3) |
 
+## What G1 changed (2026-12-15; `godot/Scripts/SpriteCatalog.cs` is now the source of truth)
+- Floors: street **741**, café queue **744**, kitchen **747**, café **170**, station hall **16**, platform **14** (the
+  rows above list 703/704/706/709/169/13: corner or edge pieces whose dark corner pixel drew a dot grid).
+- Platform edge: a code-drawn yellow line on the slab, not CITY 751 (asphalt).
+- Wall tops: code-drawn roofs in the slab colours, façades (186 / 190) on south faces only; kitchen fittings IND 332, 392,
+  393, 352 on the kitchen's north wall.
+- Counter: IND 413 ends (one mirrored), 325 / 414 between. Cabinet: IND **417** + code padlock; unlocked = door open.
+- Train and track: code-drawn (`TrainPainter`), not CITY 9 / 345.
+
 ## The specific questions
 
 **Modern characters for 25+ projections?** Only the RPG Urban Pack has modern people: **6 bodies** (4 women/men with

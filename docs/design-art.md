@@ -46,7 +46,7 @@ One family, one 16 × 16 grid, never mixed with another style.
 
 ## A5. Camera and scale
 - Nearest filtering, 2D pixel snapping, integer zoom (2× = one art pixel per 2 screen pixels per tile).
-- Camera follows the player; **Tab** shows the whole map (fit). G0 checks 1280 × 720 and 1920 × 1080.
+- Camera follows the player; **Tab** (held) shows the whole map (fit). Zoom `floor(height / 360)`: 2× at 720p, 3× at 1080p (decided 2026-12-15, built in G1).
 
 ## A6. Art rules (CLAUDE.md change)
 - Rule "code-drawn visuals only, no binary art" (R0) becomes **"CC0 art only, with licences and credits"**, as in
@@ -61,7 +61,7 @@ One family, one 16 × 16 grid, never mixed with another style.
 - **G0 — art spike:** get the packs, write `docs/art-inventory.md` (every game thing → sprite index, status OK / TINT
   ONLY / NEEDS TWO PIECES / MISSING + fill), a dev-only spike scene drawing a real Core state, screenshots of
   Option A and B at 1280 × 720 and 1920 × 1080, zoom decision. No game-view change.
-- **G1 — the world:** floors, walls, doors, props; `SpriteCatalog` maps game things to pictures.
+- **G1 — the world:** floors, walls, doors, props; `SpriteCatalog` maps game things to pictures. *(Done 2026-12-15.)*
 - **G2 — the people:** player, projections (variety by tint/palette shader), real staff and uniforms.
 - **G3 — signals and effects:** emotes, pulses, alarm lines, cones and per-layer mood on the new look.
 - **G4 — UI skin:** HUD, role badge, summary/verdict, mini-game overlays in Pixel UI + KenPixel.
@@ -75,7 +75,7 @@ One family, one 16 × 16 grid, never mixed with another style.
    apart at a glance.
 
 ## A9. Open questions
-- ~~Option A (dusk + light cones) or B (daylight)?~~ **Decided 2026-12-15: option A, dusk** (owner, from the G0 screenshots).
+- ~~Option A (dusk + light cones) or B (daylight)?~~ **Decided 2026-12-15: option A, dusk** (owner, from the G0 screenshots): max/lighten cone light with a brightness cap, ambient never below ~40–50 %, people above the darkness with an outline.
 - Which character set gives enough modern people and uniform pieces? → G0.
 - Order vs. the roles playtest gate (R3): art is presentation only, so it can run before or after; one session per
   folder either way.

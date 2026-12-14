@@ -85,7 +85,7 @@ public partial class Hud : CanvasLayer
         }
 
         var help = MakeLabel(new Vector2(-740, -28), 12, Control.LayoutPreset.BottomRight);
-        help.Text = "WASD move · Shift run · Space jump · E interact / serve / change (hidden at a uniform) · Q bend · H hide";
+        help.Text = "WASD move · Shift run · Space jump · E interact / serve / change (hidden at a uniform) · Q bend · H hide · Tab map";
         help.Modulate = new Color(1, 1, 1, 0.6f);
     }
 

@@ -30,6 +30,7 @@ simulation you can replay tick by tick, and every visual is drawn in code.
 | **Enter** | after a layer: go one layer deeper |
 | **R** | start over |
 | **F9** | save a recording of the run |
+| **Tab** (hold) | show the whole map |
 
 ### How it plays
 What counts as "strange" depends on the mission step and the zone: running is strange in the café, normal when catching the
@@ -77,12 +78,13 @@ tuned on recorded real play), S2 (noticing you can read on screen), S3a (three d
 carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core (R1)
 and its costs (R2) are in: wear a waiter's or a conductor's uniform and what's strange changes with you, but guests expect
 service and the real staff look twice. Roles are drawn on screen (R3: uniforms, badge, duty bell, the "knows" eye). Next: the
-**art update** (`docs/design-art.md`): free CC0 pixel art from Kenney instead of the code-drawn noir look; its art spike (G0)
-is done (`docs/art-inventory.md`, `docs/screenshots/art-spike/`). Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+**art update** (`docs/design-art.md`): free CC0 pixel art from Kenney instead of the code-drawn noir look; the art spike (G0)
+and the world (G1: floors, walls, doors, furniture, the train; `docs/screenshots/g1/`) are done, people (G2), signals and the
+dusk mood (G3) and the UI skin (G4) come next. Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
-Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)); the game itself is
-still drawn in code until the art update's G1 — today the packs are used only by a developer spike. No third-party audio.
+Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world is drawn
+with the packs since G1; people, signals and the UI are still drawn in code until G2–G4. No third-party audio.
 
 ---
 
@@ -243,3 +245,10 @@ On Windows run the Godot console executable the same way (no Xvfb); `--layer 3` 
 watchable speed. Role scripts add `r3_*` close-ups (change progress, uniforms, duty bell / urgent / serving / served /
 ignored, badge, "knows" eye, summary): `careful-role.json`, `chaotic-role.json` and `conductor-role.json` together give
 every one.
+
+World shots at the game's own zoom (2× art at 720p, 3× at 1080p): café, kitchen with the cabinet open, station, platform
+with and without the train, Tab overview → `docs/screenshots/g1/<place>-<height>p.png`:
+```bash
+godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn
+godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn
+```

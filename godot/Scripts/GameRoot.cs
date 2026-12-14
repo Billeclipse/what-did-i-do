@@ -74,12 +74,13 @@ public partial class GameRoot : Node2D
             _recordingPath = $"{RecordingsDir}/run-{_startedAt.Replace(':', '-').Replace('T', '_')}.json";
         _clock = new FixedStepClock(config.Balance.Simulation.TickSeconds, config.Balance.Simulation.MaxTicksPerFrame);
 
+        var art = new SpriteCatalog();
         var tiles = new TileLayer();
         AddChild(tiles);
-        tiles.Bind(World.Map);
+        tiles.Bind(World.Map, art);
         var objects = new LevelObjectsView();
         AddChild(objects);
-        objects.Bind(World);
+        objects.Bind(World, art);
         Roles = new RoleReadout(World);
         Actors = new ActorsView();
         AddChild(Actors);

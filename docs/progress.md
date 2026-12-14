@@ -834,9 +834,31 @@ The art update (`docs/design-art.md`, which replaces R4) starts with a spike onl
 - **Verify:** `dotnet test` 502 passing; all 13 SimRunner scripts × seeds 1–5, 7 print byte-identical output to the previous
   commit (78 of 78); `godot-check.sh` green, soak worst 0 managed bytes/frame (513 measured frames).
 
-**Decided:** option A, dusk (owner, 2026-12-15). Zoom: the recommended `floor(height / 360)` unless changed before G1.
+**Decided:** option A, dusk, with max-blended capped cone light, a 40–50 % ambient floor and outlined people (owner, 2026-12-15); zoom `floor(height / 360)`, Tab = whole map.
 
 **Next:** G1 — the world.
+
+## G1 — the world (2026-12-15)
+The map is drawn with the CC0 packs; people, signals and the UI stay as they were (G2–G4). Core untouched.
+- **`SpriteCatalog`** (`godot/Scripts/SpriteCatalog.cs`) maps every floor, wall, door, piece of furniture, prop and hiding
+  spot to its sprite; **`TileLayer`** draws the static map once with it, **`LevelObjectsView`** the changing things.
+- **Walls** show a brick or stone façade only on their south face and a roof (red over the café block, grey elsewhere)
+  everywhere else; **doors** are front-view sprites, or an open door seen from above in a north–south wall.
+- **Floors** by zone from the centre tiles of the paver sets (no dot grid); **kitchen fittings** on its north wall;
+  **counter** with rounded ends; **cabinet** with a brass padlock, or open and empty; pond with a code-drawn centre.
+- **Train** (`TrainPainter`): two blue carriages with windows, yellow doors and stripe and a cab; without it, gravel,
+  sleepers and rails; a yellow safety line along the platform edge.
+- **Camera:** integer art zoom `floor(height / 360)` (2× at 720p, 3× at 1080p), follows the player, an axis the view covers
+  whole is centred; **hold Tab** for the whole map. Nearest filtering and 2D snapping in `project.godot`.
+- **Screenshots** (`godot/Tests/WorldShots.tscn`, dev tool): café, kitchen (cabinet open), station, platform with and
+  without the train, Tab overview, at 1280×720 and 1920×1080 → `docs/screenshots/g1/` (12 PNGs).
+- **Assets:** unchanged, the same four sheets (0.17 MB, licences + credits from G0).
+- **Verify:** `dotnet test` 502 passing; all 13 SimRunner scripts × seeds 1–5, 7 byte-identical to the previous commit
+  (78 of 78); `godot-check.sh` green, soak worst 0 managed bytes/frame (513 measured frames; a first run showed 96 from
+  `Input.IsActionPressed` with a string, now a cached `StringName`); the S2/R3 close-ups (`Screenshots.tscn`,
+  `chaotic-role.json`) still show every ring, arc, bell, uniform and badge on the new floors.
+
+**Next:** G2 — the people (Urban walkers, palette-swap variety, outline, uniforms on the body).
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

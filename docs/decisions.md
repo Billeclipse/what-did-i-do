@@ -718,3 +718,51 @@ Format: date — decision. *Reason.* Alternatives considered.
   viewports. Not part of `godot-check.sh`; no game scene, view or Core file changed.
 - **Packs come from Kenney's OpenGameArt uploads** (the Stop Playing GOD! route; kenney.nl answered 200 to a page fetch
   here but refused scripted downloads there). Unzipped outside the repo in `C:\dev\wdid-art-source\`.
+
+## G0 decisions confirmed by the owner (2026-12-15)
+- **Option A, "dream at dusk", with these fixes, spread over G1–G3:** cone light is combined with max/lighten, never
+  added (no burn-out to white where cones overlap), and capped in brightness; a **minimum ambient of about 40–50 %**, so
+  walls, furniture, doors and the counter always read in the dark; people are drawn **above the darkness with an
+  always-visible outline**. *The G0 shots showed the two failure modes of plain additive light on a multiplied dusk:
+  overlapping cones burn out, and unlit furniture and people sink into the dark.* Where each lands: the world reads at
+  full colour in G1 (no dusk yet), people and their outline are G2, the light mask, ambient floor and per-layer mood are G3.
+  Alt: option B (daylight), kept as the fallback if the playtest readability check fails.
+- **Zoom: integer `floor(height / 360)`** art pixels per screen pixel (2× at 720p, 3× at 1080p), camera follows the player;
+  **Tab = the whole map**. *Same view distance (~40 × 22 tiles) at every window size, square pixels.*
+- **Packs: Roguelike City + Roguelike Indoor for the world, RPG Urban Pack walkers for people** (as G0 recommended).
+
+## G1 — the world (2026-12-15)
+- **`SpriteCatalog` is the one game-thing → picture map** (floors by zone, façades, doors, furniture, props, hiding
+  spots, kitchen fittings, and the pack-palette colours for code-drawn pieces); `TileLayer` and `LevelObjectsView` ask it.
+  *Swapping a sprite is one line in one file; the inventory's indices live next to their meaning.* `SpriteSheet` is the
+  spike's sheet record promoted to the game; the dev-only spike (`godot/Tests/Spike/`) is left as it was (it documents G0).
+- **Walls: a façade only on a wall tile with open ground to its south, roof everywhere else** (red roof for the café block,
+  grey for the rest, a light rim along open edges, a shadow line above a façade). *Façade tiles stacked on a thick wall read
+  as stripes (G0's `b-day-*`); the three-quarter view shows a wall's top from above and only its south face.* The roofs are
+  code-drawn in colours sampled from the City sheet's slabs: the slab tiles carry frames that grid a long wall.
+- **Floors use the centre tile of each 3 × 3 paver set** (741 grey, 744 tan, 747 pale blue; café 170, station hall the
+  framed slab 16, gates 17, platform the plain slab 14). *The inventory's 703/706/709 are corner pieces with a dark or
+  transparent corner pixel, which drew a grid of dots across every floor.* Street and station hall differ by sprite (pavers
+  vs. big slabs) now that both would otherwise be the same grey.
+- **Doors:** front view (façade + door sprite) unless the door has walls above and below; that one (the kitchen's alley
+  door) is drawn open from above: floor, two posts, the door leaf. *No side-view door exists in the packs.*
+- **Kitchen fittings (sink, stoves, drawers) are drawn on the kitchen's north wall, not on its floor.** *The level has no
+  such tiles; on walkable floor they would look like obstacles that are not there.*
+- **Counter:** rounded ends (one mirrored) and drawer fronts in between; "ORDER" stays as its label until G3/G4.
+  **Cabinet:** the cupboard (IND 417) with a brass padlock while locked; open, its door swings out on a dark, empty inside.
+  *G0's "darkened cupboard" for unlocked was too close to locked.*
+- **The train and track are drawn in code (`TrainPainter`) in the packs' palette:** pale roof, blue side with windows,
+  yellow-edged doors and stripe, two carriages with a coupling and a cab; absent, a gravel bed with sleepers and two rails.
+  The platform's yellow safety line is a code line on the platform slab. *No pack has a train or rails; G0's slab-and-glass
+  carriage did not read as a train; the City sheet's yellow-line tile is asphalt and clashed with the slab.*
+- **Pond centre:** water in the pack's blue with two ripples placed by tile position (no plain centre tile exists).
+- **Zoom in `CameraRig`:** `zoom = floor(windowHeight / 360) / 2 / stretch`, where stretch is the window's own canvas_items
+  scale (window height / visible canvas height); headless (no window) falls back to 1. Godot's camera limits are off; the
+  rig clamps the centre itself and centres an axis the view covers whole (wide windows, the Tab overview). Holding Tab fits
+  the whole map, without the tension sway; switching resets smoothing so the view jumps instead of sliding. *Tab as hold
+  (not toggle) so the overview can never be left on by mistake.*
+- **Project settings: nearest texture filter and 2D transform snapping.** *Square art pixels; no blur at 2× or 3×.*
+- **`godot/Tests/WorldShots.tscn`** (dev tool, needs a display): the real game scene in scripted mode (smoke script,
+  seed 7), cameras placed with the game's own zoom functions → `docs/screenshots/g1/`. The café and kitchen spots sit in
+  the map's top-left corner, where the follow camera clamps; the kitchen shot is taken later, with the cabinet open, so the
+  two images differ.

@@ -1,11 +1,13 @@
 using Godot;
 using Wdid.Core.Geometry;
 using Wdid.Core.Simulation;
+using Wdid.Core.State;
 
 namespace Wdid.Presentation;
 
 /// <summary>
-/// Draws dynamic level objects: hiding spots, items on the ground, props (bent or not), the train and labels.
+/// Draws dynamic level objects with the CC0 packs (<see cref="SpriteCatalog"/>): hiding spots, items on the ground,
+/// props (bent or not, the cabinet locked or open), the train or its empty track, and zone labels.
 /// Static lookups (train area, prop state indices, label list) are computed once; a frame allocates nothing.
 /// </summary>
 public partial class LevelObjectsView : Node2D
@@ -15,14 +17,20 @@ public partial class LevelObjectsView : Node2D
         ("THE CAFÉ", 6f, 12.6f), ("KITCHEN", 14.3f, 5.7f), ("STATION", 40.5f, 12.6f), ("PARK", 2.0f, 32.6f),
     };
 
+    private const float T = Palette.Tile;
+    private static readonly Color CupboardInside = new(0.2f, 0.14f, 0.1f);
+    private static readonly Color CupboardDoor = new(0.8f, 0.62f, 0.45f);
+
     private World? _world;
+    private SpriteCatalog? _art;
     private Font? _font;
     private Rect2? _trainRect;
     private int[] _propStateIndex = Array.Empty<int>();
 
-    public void Bind(World world)
+    public void Bind(World world, SpriteCatalog art)
     {
         _world = world;
+        _art = art;
         _font = ThemeDB.FallbackFont;
         _trainRect = FindTrainRect(world);
         var props = world.Config.Level.Props;
@@ -34,87 +42,128 @@ public partial class LevelObjectsView : Node2D
 
     public override void _Draw()
     {
-        if (_world is null) return;
-        var font = _font;
+        if (_world is null || _art is null) return;
         var level = _world.Config.Level;
 
-        DrawTrain();
+        if (_trainRect is { } train)
+        {
+            if (_world.State.Mission.TrainPresent) TrainPainter.DrawTrain(this, train);
+            else TrainPainter.DrawTrack(this, train);
+        }
 
         for (var s = 0; s < level.HidingSpots.Count; s++)
         {
             var spot = level.HidingSpots[s];
-            var c = Palette.ToPixels(new GridPos(spot.X, spot.Y).Center);
-            switch (spot.Kind)
-            {
-                case "bush":
-                    DrawCircle(c + new Vector2(-6, 3), 11, new Color(0.15f, 0.45f, 0.18f));
-                    DrawCircle(c + new Vector2(6, 2), 12, new Color(0.18f, 0.5f, 0.2f));
-                    DrawCircle(c + new Vector2(0, -6), 11, new Color(0.2f, 0.55f, 0.22f));
-                    break;
-                case "phone_booth":
-                    DrawRect(new Rect2(c - new Vector2(10, 14), new Vector2(20, 28)), new Color(0.75f, 0.12f, 0.12f));
-                    DrawRect(new Rect2(c - new Vector2(6, 9), new Vector2(12, 12)), new Color(0.7f, 0.85f, 0.95f, 0.8f));
-                    break;
-                case "restroom":
-                    DrawString(font, c + new Vector2(-12, 5), "WC", HorizontalAlignment.Left, -1, 14, new Color(0.15f, 0.2f, 0.3f));
-                    break;
-                case "crowd":
-                    for (var i = 0; i < 5; i++)
-                        DrawCircle(c + new Vector2((i % 3 * 9) - 9, (i / 3 * 9) - 4), 5, new Color(0.65f, 0.65f, 0.7f));
-                    break;
-                default:
-                    DrawRect(new Rect2(c - new Vector2(8, 8), new Vector2(16, 16)), new Color(0.3f, 0.2f, 0.35f, 0.6f), false, 2);
-                    break;
-            }
+            DrawSpot(_art, spot.Kind, Cell(spot.X, spot.Y));
         }
 
         for (var i = 0; i < level.Props.Count; i++)
         {
             var prop = level.Props[i];
-            var state = _world.State.Props[_propStateIndex[i]];
-            var c = Palette.ToPixels(new GridPos(prop.X, prop.Y).Center);
-            switch (prop.Kind)
-            {
-                case "lamp":
-                    var top = state.Bent ? c + new Vector2(14, -10) : c + new Vector2(0, -22);
-                    DrawLine(c + new Vector2(0, 10), c + new Vector2(0, -6), new Color(0.2f, 0.2f, 0.22f), 3);
-                    DrawLine(c + new Vector2(0, -6), top, new Color(0.2f, 0.2f, 0.22f), 3);
-                    DrawCircle(top, 5, new Color(1f, 0.9f, 0.5f));
-                    break;
-                case "clock":
-                    DrawCircle(c, 10, state.Bent ? new Color(0.9f, 0.7f, 0.9f) : Colors.White);
-                    DrawLine(c, c + (state.Bent ? new Vector2(9, 9) : new Vector2(0, -8)), Colors.Black, 2);
-                    break;
-                case "counter":
-                    DrawString(font, c + new Vector2(-24, 5), "ORDER", HorizontalAlignment.Left, -1, 11, Colors.White);
-                    break;
-                case "cabinet":
-                    var doorColor = state.Unlocked ? new Color(0.3f, 0.22f, 0.15f) : new Color(0.55f, 0.4f, 0.25f);
-                    DrawRect(new Rect2(c - new Vector2(12, 12), new Vector2(24, 24)), doorColor);
-                    DrawRect(new Rect2(c - new Vector2(12, 12), new Vector2(24, 24)), Colors.Black, false, 1.5f);
-                    if (!state.Unlocked) DrawCircle(c + new Vector2(6, 0), 2.5f, new Color(0.95f, 0.8f, 0.3f));
-                    break;
-                case "bench" when state.Bent:
-                    DrawLine(c - new Vector2(16, 0), c + new Vector2(16, -10), new Color(0.9f, 0.6f, 0.9f), 3);
-                    break;
-            }
+            DrawProp(_art, prop.Kind, _world.State.Props[_propStateIndex[i]], Cell(prop.X, prop.Y));
         }
 
         foreach (var item in _world.State.Items)
         {
-            if (!item.OnGround) continue;
-            var c = Palette.ToPixels(item.Position);
-            var color = item.Id switch
-            {
-                "briefcase" => new Color(0.35f, 0.2f, 0.1f), "cake" => new Color(1f, 0.6f, 0.75f), "kitchen_key" => new Color(0.95f, 0.8f, 0.3f),
-                _ => Colors.White,
-            };
-            DrawRect(new Rect2(c - new Vector2(7, 5), new Vector2(14, 10)), color);
-            DrawRect(new Rect2(c - new Vector2(7, 5), new Vector2(14, 10)), Colors.Black, false, 1);
+            if (item.OnGround) DrawItem(_art, item.Id, Palette.ToPixels(item.Position));
         }
 
         foreach (var (text, x, y) in ZoneLabels)
-            DrawString(font, new Vector2(x * Palette.Tile, y * Palette.Tile), text, HorizontalAlignment.Left, -1, 12, new Color(1, 1, 1, 0.55f));
+            DrawString(_font, new Vector2(x * T, y * T), text, HorizontalAlignment.Left, -1, 12, new Color(1, 1, 1, 0.55f));
+    }
+
+    private static Rect2 Cell(int x, int y) => new(x * T, y * T, T, T);
+
+    private void DrawSpot(SpriteCatalog art, string kind, Rect2 cell)
+    {
+        switch (kind)
+        {
+            case "bush": art.City.Draw(this, SpriteCatalog.Bush, cell); break;
+            case "phone_booth": art.City.Draw(this, SpriteCatalog.PhoneBooth, cell, new Color(1f, 0.45f, 0.4f)); break;
+            case "restroom": art.Indoor.Draw(this, SpriteCatalog.Toilet, cell); break;
+            case "kiosk": break; // the kiosk tile itself is the spot
+            case "crowd":
+                // Waiting travellers: three dimmed walkers (bodies 1–3), staggered.
+                for (var i = 0; i < 3; i++)
+                {
+                    var dest = new Rect2(cell.Position + new Vector2((i * 10) - 10, (i % 2 * 4) - 4), new Vector2(T, T));
+                    art.Urban.Draw(this, SpriteCatalog.WalkerDown(i + 1), dest, new Color(0.75f, 0.75f, 0.8f));
+                }
+
+                break;
+            default:
+                DrawRect(cell.Grow(-8), new Color(0.3f, 0.2f, 0.35f, 0.6f), false, 2);
+                break;
+        }
+    }
+
+    private void DrawProp(SpriteCatalog art, string kind, PropState state, Rect2 cell)
+    {
+        var c = cell.GetCenter();
+        switch (kind)
+        {
+            case "lamp" when state.Bent:
+                DrawSetTransform(c, 0.9f, Vector2.One);
+                art.City.Draw(this, SpriteCatalog.Lamp, new Rect2(-T / 2, -T / 2, T, T));
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                break;
+            case "lamp":
+                art.City.Draw(this, SpriteCatalog.Lamp, cell);
+                break;
+            case "clock":
+                // No clock in the packs: a face in their greys; bent = hands askew.
+                DrawCircle(c, 9, state.Bent ? new Color(0.9f, 0.7f, 0.9f) : SpriteCatalog.ClockFace);
+                DrawArc(c, 9, 0, Mathf.Tau, 20, SpriteCatalog.ClockRim, 2);
+                DrawLine(c, c + (state.Bent ? new Vector2(7, 7) : new Vector2(0, -7)), SpriteCatalog.Ink, 2);
+                DrawLine(c, c + (state.Bent ? new Vector2(-6, 2) : new Vector2(5, 0)), SpriteCatalog.Ink, 2);
+                break;
+            case "counter":
+                DrawString(_font, c + new Vector2(-17, -20), "ORDER", HorizontalAlignment.Left, -1, 11, Colors.White);
+                break;
+            case "cabinet":
+                DrawCabinet(art, cell, state.Unlocked);
+                break;
+            case "bench" when state.Bent:
+                DrawLine(c - new Vector2(16, 0), c + new Vector2(16, -10), new Color(0.9f, 0.6f, 0.9f), 3);
+                break;
+        }
+    }
+
+    /// <summary>Locked: the cupboard with a brass padlock. Unlocked: its door swung open on a dark, empty inside.</summary>
+    private void DrawCabinet(SpriteCatalog art, Rect2 cell, bool unlocked)
+    {
+        art.Indoor.Draw(this, SpriteCatalog.Cupboard, cell);
+        var p = cell.Position;
+        if (unlocked)
+        {
+            DrawRect(new Rect2(p + new Vector2(9, 5), new Vector2(14, 24)), CupboardInside);
+            DrawRect(new Rect2(p + new Vector2(9, 16), new Vector2(14, 2)), CupboardDoor.Darkened(0.4f));
+            var door = new Rect2(p + new Vector2(24, 3), new Vector2(7, 28));
+            DrawRect(door, CupboardDoor);
+            DrawRect(door, SpriteCatalog.Ink, false, 1.5f);
+            return;
+        }
+
+        var lockAt = p + new Vector2(16, 17);
+        DrawArc(lockAt, 3.5f, Mathf.Pi, Mathf.Tau, 8, SpriteCatalog.Ink, 2);
+        DrawRect(new Rect2(lockAt + new Vector2(-5, 0), new Vector2(10, 8)), SpriteCatalog.Brass);
+        DrawRect(new Rect2(lockAt + new Vector2(-5, 0), new Vector2(10, 8)), SpriteCatalog.Ink, false, 1.5f);
+        DrawRect(new Rect2(lockAt + new Vector2(-1, 2), new Vector2(2, 4)), SpriteCatalog.Ink);
+    }
+
+    private void DrawItem(SpriteCatalog art, string id, Vector2 c)
+    {
+        if (id == "cake")
+        {
+            art.Indoor.Draw(this, SpriteCatalog.Bun, new Rect2(c - new Vector2(T / 2, T / 2), new Vector2(T, T)), new Color(1f, 0.75f, 0.85f));
+            return;
+        }
+
+        // Briefcase, key, newspaper: no sprite in the packs, small icons in their colours.
+        var color = id switch { "briefcase" => new Color(0.35f, 0.2f, 0.1f), "kitchen_key" => SpriteCatalog.Brass, _ => new Color(0.92f, 0.92f, 0.88f) };
+        var box = new Rect2(c - new Vector2(7, 5), new Vector2(14, 10));
+        DrawRect(box, color);
+        DrawRect(box, SpriteCatalog.Ink, false, 2);
     }
 
     private static Rect2? FindTrainRect(World world)
@@ -129,21 +178,5 @@ public partial class LevelObjectsView : Node2D
         }
 
         return maxX < 0 ? null : new Rect2(minX * t, minY * t, (maxX - minX + 1) * t, (maxY - minY + 1) * t);
-    }
-
-    private void DrawTrain()
-    {
-        if (_trainRect is not { } rect) return;
-        if (_world!.State.Mission.TrainPresent)
-        {
-            DrawRect(rect.Grow(-2), new Color(0.25f, 0.35f, 0.6f, 0.55f));
-            for (var x = rect.Position.X + 20; x < rect.End.X - 20; x += 48)
-                DrawRect(new Rect2(x, rect.Position.Y + 6, 28, 12), new Color(0.8f, 0.9f, 1f, 0.5f));
-        }
-        else
-        {
-            for (var y = rect.Position.Y + 10; y < rect.End.Y; y += 24)
-                DrawLine(new Vector2(rect.Position.X, y), new Vector2(rect.End.X, y), new Color(0.5f, 0.45f, 0.4f), 2);
-        }
     }
 }

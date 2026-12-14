@@ -75,7 +75,7 @@ One family, one 16 × 16 grid, never mixed with another style.
    apart at a glance.
 
 ## A9. Open questions
-- Option A (dusk + light cones) or B (daylight)? → G0 screenshots.
+- ~~Option A (dusk + light cones) or B (daylight)?~~ **Decided 2026-12-15: option A, dusk** (owner, from the G0 screenshots).
 - Which character set gives enough modern people and uniform pieces? → G0.
 - Order vs. the roles playtest gate (R3): art is presentation only, so it can run before or after; one session per
   folder either way.

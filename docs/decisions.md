@@ -700,7 +700,7 @@ Format: date — decision. *Reason.* Alternatives considered.
   code-drawn; no briefcase, key or newspaper → today's small icons; no bell or eye balloon → empty balloon + code
   icon or R3's marks; six bodies for 25 people → a palette-swap shader in G2. The brick wall tiles are façades, so G1
   puts them on south faces only and roof slabs on top.
-- **Recommended option: A, "dream at dusk", tuned in G3.** *Cones drawn as light show at a glance who is looking where —
+- **Option A, "dream at dusk", tuned in G3** — recommended here and **chosen by the owner on 2026-12-15**. *Cones drawn as light show at a glance who is looking where —
   the skill the game is about — while in daylight (option B) a friendly cone at today's 2 % opacity disappears in the
   busy pixel floor, so "who watches" rests on the rings and arcs alone.* The S2/R3 marks (the real `AwarenessView` and
   `RoleView`) stay readable in both. What A must fix in G3: overlapping cones add up to near-white (draw the cones into a

@@ -834,7 +834,9 @@ The art update (`docs/design-art.md`, which replaces R4) starts with a spike onl
 - **Verify:** `dotnet test` 502 passing; all 13 SimRunner scripts × seeds 1–5, 7 print byte-identical output to the previous
   commit (78 of 78); `godot-check.sh` green, soak worst 0 managed bytes/frame (513 measured frames).
 
-**Next:** the owner picks option A or B and the zoom from the screenshots, then G1 — the world.
+**Decided:** option A, dusk (owner, 2026-12-15). Zoom: the recommended `floor(height / 360)` unless changed before G1.
+
+**Next:** G1 — the world.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

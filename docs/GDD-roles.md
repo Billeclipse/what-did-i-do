@@ -75,6 +75,9 @@ the real staff eye the new colleague, and anyone who saw you change knows the tr
 - The verdict counts `ignore_duty` like any noticed act; the summary adds lines: roles worn, duties served/missed.
 
 ### 4.7 Presentation: code-drawn noir
+*Replaced by `docs/design-art.md` (CC0 pixel art, G0–G4); kept here for the record. Its cone-as-light idea lives on as
+design-art option A.*
+
 - Dark map (near-black base; zones as faint outlines/tints), **vision cones as the light**: draw the sim's exact cone
   polygons (from `VisionConeBuilder`) as soft additive light. *Do not* use Godot Light2D occlusion for the cones;
   it would diverge from what perception actually uses.
@@ -137,8 +140,9 @@ Measured with SimRunner / tests on seeds 1–5 and 7 unless noted.
   `careful-role.json` / `chaotic-role.json`, balance targets 1, 2, 7 as tests.
 - **R3 — Role views (S–M):** uniforms drawn, role badge, duty indicator + bell, "knows" eye icon, verdict lines.
   **→ Playtest gate:** you play 2–3 recorded runs with roles before presentation work.
-- **R4 — Noir presentation (M):** dark map, cones as light from the sim's polygons, follow camera + Tab overview,
-  palette per layer, S2 colours re-tuned.
+- ~~**R4 — Noir presentation (M):** dark map, cones as light from the sim's polygons, follow camera + Tab overview,
+  palette per layer, S2 colours re-tuned.~~ **Replaced (2026-12-15) by `docs/design-art.md`:** CC0 pixel art in phases
+  G0–G4; its option A ("dream at dusk", cones as light) carries R4's noir idea over to the pixel art.
 - **R5 — Procedural audio + options (S–M).**
 - **R6 — Release (M):** Windows self-contained export (CI if feasible), web spike → Pages or landing page,
   GitHub Release, itch page assets (GIF, screenshots).

@@ -16,6 +16,9 @@
 | R0 – Go-public prep (Roles update) | ✅ done |
 | R1 – Roles core | ✅ done |
 | R2 – Duties, real staff, layers | ✅ done |
+| R3 – Role views | ✅ done |
+| R4 – Noir presentation | replaced by the art update (`docs/design-art.md`) |
+| G0 – Art spike (art update) | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -809,6 +812,29 @@ bytes per frame in the soak), 11 is the human gate (the playtest after this mile
 - **Verify:** the 12 other scripts × 6 seeds print byte-identical SimRunner output to R3; `dotnet test` 502 passing;
   `godot-check.sh` green, soak worst 0 managed bytes/frame (513 measured frames, 162 with role views and the badge).
   The data version changes (roles.json), as with any data edit.
+
+## G0 — art spike (2026-12-15)
+The art update (`docs/design-art.md`, which replaces R4) starts with a spike only: no game scene, view or Core file changed.
+- **Packs** fetched from Kenney's OpenGameArt uploads into `C:\dev\wdid-art-source\` (outside the repo): Roguelike Modern
+  City, Roguelike Indoor, Roguelike Characters, RPG Urban Pack; Emotes Pack, Pixel UI pack and Kenney Fonts copied from Stop
+  Playing GOD!'s source folder. The four sheets the spike draws are in `godot/assets/` with their licences (0.14 MB);
+  `docs/credits.md` lists them.
+- **`docs/art-inventory.md`:** every design-art A3 row → sheet index, status and fill. Findings: no apron or peaked cap in
+  any pack (uniforms stay code-drawn), only 6 modern bodies (URB) for 25+ people (palette shader in G2), no plain water
+  centre, train, rails, turnstile, clock, briefcase, key or newspaper; café and kitchen furniture complete. The City zip
+  swaps its two sheet names.
+- **`godot/Tests/ArtSpike.tscn`** (dev tool, needs a display): plays `chaotic-role.json` seed 7 to t = 13.6 s (waiter
+  role, two uneasy Projections near), renders that state with the packs and the game's own `AwarenessView`/`RoleView`:
+  option A (dusk, cones as light) and B (daylight) at 1280×720 and 1920×1080 with integer 2×, plus 3× at 1080p and a
+  Roguelike-Characters comparison → `docs/screenshots/art-spike/` (7 PNGs).
+- **Recommendation** (`docs/decisions.md`, G0): world = Roguelike City + Indoor, people = RPG Urban Pack walkers; option A
+  tuned in G3 (max-blend light mask, dim ≥ 0.55), B as the fallback; zoom = integer `floor(height / 360)` (2× at 720p, 3× at
+  1080p) with a fit overview on Tab.
+- **Rule change:** CLAUDE.md / AGENTS.md / plan §0 now allow CC0 art with licences and credits (design-art A6).
+- **Verify:** `dotnet test` 502 passing; all 13 SimRunner scripts × seeds 1–5, 7 print byte-identical output to the previous
+  commit (78 of 78); `godot-check.sh` green, soak worst 0 managed bytes/frame (513 measured frames).
+
+**Next:** the owner picks option A or B and the zoom from the screenshots, then G1 — the world.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

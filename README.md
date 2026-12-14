@@ -58,7 +58,7 @@ eye: they know, and the role does nothing in front of them.
 
 ## Build from source
 Requirements: the **.NET 8 SDK** and the **Godot 4.7.2 .NET** editor (the standard Godot build cannot run C#). No other
-downloads: no asset packs, no services, no network at runtime.
+downloads: the few CC0 sprite sheets are in the repo, no services, no network at runtime.
 ```bash
 git clone https://github.com/Billeclipse/what-did-i-do.git
 cd what-did-i-do
@@ -76,11 +76,13 @@ A playable prototype: one level (the Café Dream), three dream layers, a verdict
 tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict,
 carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core (R1)
 and its costs (R2) are in: wear a waiter's or a conductor's uniform and what's strange changes with you, but guests expect
-service and the real staff look twice. Roles are drawn on screen (R3: uniforms, badge, duty bell, the "knows" eye). Still
-to come: a code-drawn noir look, procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+service and the real staff look twice. Roles are drawn on screen (R3: uniforms, badge, duty bell, the "knows" eye). Next: the
+**art update** (`docs/design-art.md`): free CC0 pixel art from Kenney instead of the code-drawn noir look; its art spike (G0)
+is done (`docs/art-inventory.md`, `docs/screenshots/art-spike/`). Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
-Code under the [MIT License](LICENSE). The game has no third-party art or audio: everything you see is drawn in code.
+Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)); the game itself is
+still drawn in code until the art update's G1 — today the packs are used only by a developer spike. No third-party audio.
 
 ---
 

@@ -7,8 +7,9 @@
 - One milestone at a time. After each: `dotnet build` + `dotnet test` green, headless Godot checks green,
   update `README.md` and `docs/progress.md`, then one commit per milestone.
 - Small, readable classes. This is a long-lived base, not a jam.
-- No paid assets, external services, runtime network calls or telemetry. Code-drawn visuals only, no binary art
-  (shapes, shaders and procedural audio built in code; nothing imported from image or sound files).
+- No paid assets, external services, runtime network calls or telemetry. Art: CC0 only, under `godot/assets/<pack>/`
+  with each pack's licence file and a row in `docs/credits.md` (< 5 MB total); anything else is drawn in code. Audio
+  stays procedural (built in code).
 
 ## Architecture
 - `src/Wdid.Core`: pure C# simulation, **never** references Godot. Owns all state and rules.

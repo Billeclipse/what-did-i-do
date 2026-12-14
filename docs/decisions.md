@@ -678,3 +678,43 @@ Format: date — decision. *Reason.* Alternatives considered.
   would shrink the map view for everyone.* Three fixed places, first free one wins, no move while the current one is free
   (no flicker). The check uses each actor's screen position plus the reach of the marks above its head.
 
+
+## G0 — art spike (2026-12-15)
+- **The art update (`docs/design-art.md`) replaces GDD-roles milestone R4 ("code-drawn noir").** *The owner's call
+  (2026-12-14), the way Stop Playing GOD! went to CC0 pixel art in its v0.3 (its D89–D94).* R4 is struck through in the
+  GDD and its §4.7 is marked replaced; R5 (procedural audio) and R6 (release) stay. The noir idea carries over as
+  design-art option A.
+- **Repo rule changed from "code-drawn visuals only, no binary art" to "CC0 art only, with licences and credits"**
+  (CLAUDE.md, AGENTS.md, plan §0; design-art A6). Only the sheets used go under `godot/assets/<pack>/` with the pack's
+  `License.txt` and a `docs/credits.md` row, < 5 MB in total. Audio stays procedural.
+- **Packs: Roguelike Modern City + Roguelike Indoor for the world, the RPG Urban Pack's six walkers for people;
+  Emotes Pack, Pixel UI pack and KenPixel for G3/G4.** *The Roguelike pair covers every floor, wall, door and piece of
+  café, kitchen and station furniture in one flat style; the Urban Pack is the only one with modern people (four
+  directions, a walk cycle) but has no interiors.* This breaks design-art A2's "one family" for the characters only:
+  Urban people have dark outlines on a flat map, which makes them stand out (wanted) and looks of a piece at 2× and 3×
+  (`docs/screenshots/art-spike/`). *Alternatives:* Roguelike Characters for people (same family, but squat, front-facing,
+  medieval, no caps or aprons: `c-day-1280x720-2x-roguelike-people.png`); an all-Urban world (no tables, kitchen,
+  restroom, so it would need the Indoor pack anyway — the same mix, in the floors instead of the people).
+- **Gaps (details in `docs/art-inventory.md`):** no apron or peaked cap in any pack → R3's code-drawn uniforms stay, drawn
+  on the body; no plain water centre → a generated tile in G1; no train, rails, turnstile or clock → composed or
+  code-drawn; no briefcase, key or newspaper → today's small icons; no bell or eye balloon → empty balloon + code
+  icon or R3's marks; six bodies for 25 people → a palette-swap shader in G2. The brick wall tiles are façades, so G1
+  puts them on south faces only and roof slabs on top.
+- **Recommended option: A, "dream at dusk", tuned in G3.** *Cones drawn as light show at a glance who is looking where —
+  the skill the game is about — while in daylight (option B) a friendly cone at today's 2 % opacity disappears in the
+  busy pixel floor, so "who watches" rests on the rings and arcs alone.* The S2/R3 marks (the real `AwarenessView` and
+  `RoleView`) stay readable in both. What A must fix in G3: overlapping cones add up to near-white (draw the cones into a
+  light mask with max-blend, not plain add), and people outside any light are dim (keep the dim near 0.55, never
+  below). B stays the fallback if the human readability check (design-art A8.5) fails on A. Not a Core question:
+  either option is presentation only.
+- **Recommended zoom: integer, by window height — 2× at 720p, 3× at 1080p** (`floor(height / 360)`, so ~40 × 22 tiles
+  are on screen at both; camera follows the player; Tab shows the whole map at fit). *2× at 1080p shows the map's full
+  48-tile width (`*-1920x1080-2x.png`): people are 32 px and the marks small, and the 720p and 1080p games would play
+  with different view distances.* Nearest filtering and 2D pixel snapping on the map viewport. *Alternatives:* 2× at
+  every size (above); fit zoom (non-integer, uneven pixels).
+- **The spike is a dev tool like `Screenshots.tscn`** (`godot/Tests/ArtSpike.tscn`, `godot/Tests/Spike/*`): it plays
+  `scripts/chaotic-role.json` on seed 7 to the first moment with a role worn in plain sight and two uneasy-or-worse
+  Projections within 12 tiles (t = 13.6 s, waiter, in the café), then renders that state read-only into off-screen
+  viewports. Not part of `godot-check.sh`; no game scene, view or Core file changed.
+- **Packs come from Kenney's OpenGameArt uploads** (the Stop Playing GOD! route; kenney.nl answered 200 to a page fetch
+  here but refused scripted downloads there). Unzipped outside the repo in `C:\dev\wdid-art-source\`.

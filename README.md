@@ -80,7 +80,7 @@ and its costs (R2) are in: wear a waiter's or a conductor's uniform and what's s
 service and the real staff look twice. Roles are drawn on screen (R3: uniforms, badge, duty bell, the "knows" eye). Next: the
 **art update** (`docs/design-art.md`): free CC0 pixel art from Kenney instead of the code-drawn noir look; the art spike (G0),
 the world (G1: floors, walls, doors, furniture, the train; `docs/screenshots/g1/`) and the people (G2: walkers with a
-look per Projection, uniforms on the body; `docs/screenshots/g2/`) are done; signals and the dusk mood (G3) and the UI
+look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish in `docs/screenshots/g2b/`) are done; signals and the dusk mood (G3) and the UI
 skin (G4) come next. Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License

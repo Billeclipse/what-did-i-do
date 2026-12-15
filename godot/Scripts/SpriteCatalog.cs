@@ -15,6 +15,14 @@ public sealed class SpriteCatalog
     public const int Tree = 438, Bush = 512, Grass = 888, BenchLeft = 572, BenchRight = 573;
     public const int Lamp = 599, Kiosk = 550, Barrier = 209, Gate = 283, PhoneBooth = 282;
     public const int Platform = 14;
+
+    // CITY grey flat roof (9-slice) with two rooftop fittings, and a glass shop front (left / middle / right).
+    public const int RoofTopLeft = 8, RoofTopRight = 9, RoofTop = 10, RoofLeft = 11, RoofCentre = 14;
+    public const int RoofBottomLeft = 45, RoofBottomRight = 46, RoofBottom = 47, RoofRight = 48, RoofVent = 51, RoofHatch = 52;
+    public const int ShopLeft = 383, ShopMiddle = 384, ShopRight = 385;
+
+    // Park decoration: gravel path, bare earth for flower beds, a second tree for border rows.
+    public const int GravelPath = 894, Earth = 892, TreeDark = 440;
     public const int WaterTopLeft = 174, WaterTop = 175, WaterTopRight = 176, WaterLeft = 211, WaterRight = 213;
     public const int WaterBottomLeft = 248, WaterBottom = 249, WaterBottomRight = 250;
 
@@ -33,6 +41,8 @@ public sealed class SpriteCatalog
     public static readonly Color Steel = new(0.82f, 0.84f, 0.88f), Gravel = new(0.36f, 0.34f, 0.32f), Sleeper = new(0.45f, 0.33f, 0.24f);
     public static readonly Color TrainRoof = new(0.75f, 0.76f, 0.78f), TrainBody = new(0.25f, 0.36f, 0.5f);
     public static readonly Color TrainStripe = new(0.94f, 0.73f, 0f), SafetyLine = new(0.94f, 0.73f, 0f), Glass = new(0.82f, 0.84f, 0.88f);
+    public static readonly Color FlowerPink = new(0.93f, 0.56f, 0.7f), FlowerYellow = new(0.98f, 0.86f, 0.38f);
+    public static readonly Color FlowerWhite = new(0.95f, 0.95f, 0.9f), Leaf = new(0.3f, 0.55f, 0.28f);
     public static readonly Color ClockFace = new(0.93f, 0.93f, 0.9f), ClockRim = new(0.35f, 0.37f, 0.4f);
 
     public SpriteCatalog()

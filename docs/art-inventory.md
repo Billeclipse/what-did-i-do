@@ -83,6 +83,8 @@ Checked on 2026-12-15 against the downloaded packs (see `docs/credits.md`). The 
 - People: URB walkers, columns 23 left / 24 down / 25 up / **26 right** (no flip needed), rows 3k idle, 3k+1 / 3k+2 walk.
   The player is walker 0 unrecoloured; Projections get hair and clothes from `godot/Shaders/people.gdshader` (the
   per-walker colour keys are listed there). Uniforms stay code-drawn (`UniformPainter.DrawWorn`), as this inventory said.
+- World polish: grey flat roof 9-slice CITY 8/9/10/11/14/45/46/47/48 + vents 51/52; shop front 383/384/385; park
+  gravel path 894, flower-bed earth 892 (blooms code-drawn), border trees 438/440.
 
 ## The specific questions
 

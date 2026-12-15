@@ -16,11 +16,13 @@ public partial class TileLayer : Node2D
 
     private WorldMap? _map;
     private SpriteCatalog? _art;
+    private byte[] _decor = Array.Empty<byte>();
 
     public void Bind(WorldMap map, SpriteCatalog art)
     {
         _map = map;
         _art = art;
+        _decor = ParkDecor.Plan(map);
         QueueRedraw();
     }
 
@@ -40,8 +42,13 @@ public partial class TileLayer : Node2D
     {
         var tile = map.TileAt(p);
         var cell = Cell(p);
+        var decor = _decor[(p.Y * map.Width) + p.X];
         switch (tile.Kind)
         {
+            case "wall" when decor == ParkDecor.BorderTree:
+                art.City.Draw(this, SpriteCatalog.Grass, cell);
+                art.City.Draw(this, (p.X + p.Y) % 2 == 0 ? SpriteCatalog.Tree : SpriteCatalog.TreeDark, cell);
+                return;
             case "wall":
                 DrawWall(map, art, p, cell);
                 return;
@@ -58,7 +65,9 @@ public partial class TileLayer : Node2D
                 return;
         }
 
-        art.City.Draw(this, SpriteCatalog.Floor(tile.ZoneId), cell);
+        if (decor == ParkDecor.Path) art.City.Draw(this, SpriteCatalog.GravelPath, cell);
+        else if (decor == ParkDecor.Bed) DrawFlowerBed(art, p, cell);
+        else art.City.Draw(this, SpriteCatalog.Floor(tile.ZoneId), cell);
         if (tile.ZoneId == "platform" && map.TileAt(new GridPos(p.X, p.Y - 1)).ZoneId == "train")
             DrawRect(new Rect2(cell.Position + new Vector2(0, 4), new Vector2(T, 3)), SpriteCatalog.SafetyLine); // platform edge
         switch (tile.Kind)
@@ -85,9 +94,19 @@ public partial class TileLayer : Node2D
     {
         if (!IsWall(map, p.X, p.Y + 1))
         {
-            art.City.Draw(this, Facade(map, p), cell);
+            art.City.Draw(this, ShopFront(map, p.X, p.Y) ? ShopPiece(map, p) : Facade(map, p), cell);
             if (map.TileAt(new GridPos(p.X, p.Y + 1)).ZoneId == "kitchen")
                 art.Indoor.Draw(this, SpriteCatalog.KitchenFitting(p.X), cell);
+            return;
+        }
+
+        var w = IsRoof(map, p.X - 1, p.Y);
+        var e = IsRoof(map, p.X + 1, p.Y);
+        var n = IsRoof(map, p.X, p.Y - 1);
+        var s = IsRoof(map, p.X, p.Y + 1);
+        if (!IsIndoor(map, p) && (w || e) && (n || s))
+        {
+            art.City.Draw(this, RoofPiece(n, s, w, e, p), cell);
             return;
         }
 
@@ -98,6 +117,34 @@ public partial class TileLayer : Node2D
         if (!IsWall(map, p.X + 1, p.Y)) DrawRect(new Rect2(cell.End.X - rim, cell.Position.Y, rim, T), SpriteCatalog.RoofRim);
         if (!IsWall(map, p.X, p.Y + 2)) DrawRect(new Rect2(cell.Position.X, cell.End.Y - (2 * rim), T, 2 * rim), SpriteCatalog.RoofShade);
     }
+
+    /// <summary>A roof tile: a wall with wall below it (so not a façade), inside the map.</summary>
+    private static bool IsRoof(WorldMap map, int x, int y) => map.TileAt(new GridPos(x, y)).Kind == "wall" && IsWall(map, x, y + 1);
+
+    /// <summary>
+    /// A building at least two tiles deep and wide gets the City sheet's framed flat roof, rimmed on its open sides, with
+    /// vents and hatches scattered by position (thin walls keep the plain code roof: the frame would stripe them).
+    /// </summary>
+    private static int RoofPiece(bool n, bool s, bool w, bool e, GridPos p) => (n, s, w, e) switch
+    {
+        (false, _, false, _) => SpriteCatalog.RoofTopLeft,
+        (false, _, _, false) => SpriteCatalog.RoofTopRight,
+        (false, _, _, _) => SpriteCatalog.RoofTop,
+        (_, false, false, _) => SpriteCatalog.RoofBottomLeft,
+        (_, false, _, false) => SpriteCatalog.RoofBottomRight,
+        (_, false, _, _) => SpriteCatalog.RoofBottom,
+        (_, _, false, _) => SpriteCatalog.RoofLeft,
+        (_, _, _, false) => SpriteCatalog.RoofRight,
+        _ => (((p.X * 7) + (p.Y * 13)) % 9) switch { 0 => SpriteCatalog.RoofVent, 4 => SpriteCatalog.RoofHatch, _ => SpriteCatalog.RoofCentre },
+    };
+
+    /// <summary>The street face of a stone building with roof behind it is a shop front, not a blank wall.</summary>
+    private static bool ShopFront(WorldMap map, int x, int y) =>
+        map.TileAt(new GridPos(x, y)).Kind == "wall" && !IsWall(map, x, y + 1) && IsRoof(map, x, y - 1)
+        && map.TileAt(new GridPos(x, y + 1)).ZoneId == "street" && !IsIndoor(map, new GridPos(x, y));
+
+    private static int ShopPiece(WorldMap map, GridPos p) =>
+        !ShopFront(map, p.X - 1, p.Y) ? SpriteCatalog.ShopLeft : !ShopFront(map, p.X + 1, p.Y) ? SpriteCatalog.ShopRight : SpriteCatalog.ShopMiddle;
 
     private static int Facade(WorldMap map, GridPos p) => IsIndoor(map, p) ? SpriteCatalog.BrickFacade : SpriteCatalog.StoneFacade;
 
@@ -111,6 +158,20 @@ public partial class TileLayer : Node2D
         }
 
         return false;
+    }
+
+    /// <summary>A flower bed: bare earth with leaves and blooms in three colours, placed by position.</summary>
+    private void DrawFlowerBed(SpriteCatalog art, GridPos p, Rect2 cell)
+    {
+        art.City.Draw(this, SpriteCatalog.Earth, cell);
+        for (var i = 0; i < 8; i++)
+        {
+            var h = ParkDecor.Hash(p.X + (i * 31), p.Y + (i * 17));
+            var at = cell.Position + new Vector2(4 + (h % 6 * 4), 4 + (h / 6 % 6 * 4));
+            DrawRect(new Rect2(at + new Vector2(0, 2), new Vector2(4, 2)), SpriteCatalog.Leaf);
+            var bloom = (h / 36 % 3) switch { 0 => SpriteCatalog.FlowerPink, 1 => SpriteCatalog.FlowerYellow, _ => SpriteCatalog.FlowerWhite };
+            DrawRect(new Rect2(at, new Vector2(4, 2)), bloom);
+        }
     }
 
     /// <summary>A door in a north–south wall (walls above and below; no front view exists): the floor, two posts and the open leaf.</summary>

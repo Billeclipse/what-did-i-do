@@ -792,3 +792,15 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Colour keys checked against every frame of every walker** (a script over the sheet): walker 5's dark hair reaches row
   11 (side view), walker 3's overalls have a fourth tone `a19dcc`; both keyed. What stays unkeyed on purpose: skin shades,
   shoes, walker 2's grey hair, trousers, walker 5's orange headband.
+
+## G2b — world polish (2026-12-15)
+- **A stone building at least two tiles deep and wide gets the City sheet's framed flat roof** (9-slice 8/9/10/11/14/45/
+  46/47/48, vents 51 and hatches 52 placed by a position hash); its street face, where roof stands behind the façade,
+  is a glass shop front (383/384/385). *G1's flat grey code roof made the block between café and station read as an
+  empty hole.* Thin walls keep the code roof (a 9-slice frame stripes a one-tile wall); the café block keeps its red one.
+  A first build drew random sheet tiles there: in C#, `a % 9 switch { … }` parses as `a % (9 switch { … })`; now
+  parenthesised.
+- **The park's decoration is planned from the map (`ParkDecor`), not listed by hand:** a gravel path down the middle of
+  every hedge gap to a cross path one row below the pond, a path ring round the pond, 2 × 1 flower beds on open grass
+  (position hash), trees on the park's outer walls. *It follows the level data if the park changes.* Paths and beds only
+  repaint walkable grass, trees only stand on walls: nothing looks solid that Core lets you walk through, or the reverse.

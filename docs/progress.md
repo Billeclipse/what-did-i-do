@@ -872,7 +872,17 @@ People are pixel art now; mood stays on the S2/R3 marks. Core untouched.
 - **Verify:** `dotnet test` 502 passing; 13 SimRunner scripts × seeds 1–5, 7 byte-identical (78 of 78); `godot-check.sh`
   green, soak worst 0 managed bytes/frame (513 frames). Assets unchanged (0.17 MB).
 
-**Next:** G2b — world polish (the building between café and station, the park), then G3.
+**Next:** G2b — world polish.
+
+## G2b — world polish (2026-12-15)
+- The building between café and station has a framed flat roof with vents and hatches and a glass shop front on the
+  street; the park has gravel paths from the hedge gaps, a ring round the pond, flower beds and a tree line on its
+  border (`ParkDecor`, planned from the map).
+- Screenshots: `docs/screenshots/g2b/` (overview at 720p and 1080p, the building at 1080p).
+- **Verify:** `dotnet test` 502 passing; Core, tools and scripts unchanged since G2a's 78-of-78 byte-identical SimRunner
+  check; `godot-check.sh` green, soak worst 0 managed bytes/frame.
+
+**Next:** G3 — signals and effects, the dusk mood (max-blended cone light, ambient ≥ 40–50 %, outlined people).
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

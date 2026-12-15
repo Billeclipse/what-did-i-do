@@ -78,13 +78,14 @@ tuned on recorded real play), S2 (noticing you can read on screen), S3a (three d
 carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core (R1)
 and its costs (R2) are in: wear a waiter's or a conductor's uniform and what's strange changes with you, but guests expect
 service and the real staff look twice. Roles are drawn on screen (R3: uniforms, badge, duty bell, the "knows" eye). Next: the
-**art update** (`docs/design-art.md`): free CC0 pixel art from Kenney instead of the code-drawn noir look; the art spike (G0)
-and the world (G1: floors, walls, doors, furniture, the train; `docs/screenshots/g1/`) are done, people (G2), signals and the
-dusk mood (G3) and the UI skin (G4) come next. Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+**art update** (`docs/design-art.md`): free CC0 pixel art from Kenney instead of the code-drawn noir look; the art spike (G0),
+the world (G1: floors, walls, doors, furniture, the train; `docs/screenshots/g1/`) and the people (G2: walkers with a
+look per Projection, uniforms on the body; `docs/screenshots/g2/`) are done; signals and the dusk mood (G3) and the UI
+skin (G4) come next. Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
-Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world is drawn
-with the packs since G1; people, signals and the UI are still drawn in code until G2–G4. No third-party audio.
+Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
+people are drawn with the packs since G1–G2; signals, uniforms and the UI are still drawn in code. No third-party audio.
 
 ---
 
@@ -246,9 +247,11 @@ watchable speed. Role scripts add `r3_*` close-ups (change progress, uniforms, d
 ignored, badge, "knows" eye, summary): `careful-role.json`, `chaotic-role.json` and `conductor-role.json` together give
 every one.
 
-World shots at the game's own zoom (2× art at 720p, 3× at 1080p): café, kitchen with the cabinet open, station, platform
-with and without the train, Tab overview → `docs/screenshots/g1/<place>-<height>p.png`:
+Art-update shots at the game's own zoom (2× art at 720p, 3× at 1080p) → `docs/screenshots/<set>/<shot>-<height>p.png`.
+`--set g1` (the world: café, kitchen with the cabinet open, station, platform with and without the train, Tab overview) or
+`--set g2` (default, the people: café crowd, kitchen with the chef, station with the inspector, player in each uniform,
+overview):
 ```bash
-godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn
-godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn
+godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn -- --set g2
+godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn -- --set g2
 ```

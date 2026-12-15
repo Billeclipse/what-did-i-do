@@ -766,3 +766,29 @@ Format: date — decision. *Reason.* Alternatives considered.
   seed 7), cameras placed with the game's own zoom functions → `docs/screenshots/g1/`. The café and kitchen spots sit in
   the map's top-left corner, where the follow camera clamps; the kitchen shot is taken later, with the cabinet open, so the
   two images differ.
+
+## G2a — the people (2026-12-15)
+- **People are RPG Urban Pack walkers drawn by a new `PeopleView` (child of `ActorsView`, which keeps the cones and the
+  player's glow).** Direction from the facing (columns 23 left, 24 down, 25 up, 26 right); walk frames (rows 3k+1,
+  3k+2) only while the Core position changed in the last tick, alternating every 9 px walked; the idle frame (row 3k)
+  otherwise. *Animation from what the sim did, not from a clock, so a waiting Projection never walks on the spot.* The
+  sprite's body centre sits on the actor position, where every S2/R3 mark was already anchored (arcs at 28 px clear the
+  head at ~14 px), so no overlay moved.
+- **Variety by palette swap (`godot/Shaders/people.gdshader`), the Stop Playing GOD! villager method:** one canvas item
+  draws every walker, so the look rides in the draw call's modulate colour (r = body·16 + hair, g = clothes, b = mode) and
+  the shader decodes it. Per walker it swaps the top's two tones and the hair's tones above a row limit (shoes and hands
+  share the hair browns); skin, eyes and outline never change. Walker 2 keeps its grey hair and walker 3 its hard hat
+  (they are the elder and the worker). *A modulate tint would colour the skin too (art-inventory).* Body, hair and
+  clothes come from an FNV-1a hash of the NPC id: the same look every run, no `IRandom` draw, so Core is untouched.
+- **Public clothes are eight muted colours, none white or navy;** real waiter staff wear a near-black shirt, real
+  conductors a navy jacket, the contact a grey coat. *White and navy belong to the uniforms, so "who is staff" never
+  rests on a shirt colour a passer-by could share; muted colours never read as a mood colour.*
+- **The player is walker 0 in its own colours, never recoloured,** drawn last with a white silhouette one art pixel out in
+  four directions and a pale glow disc under it. *No Projection can match it: every Projection's top is recoloured.*
+- **Uniforms are R3's shapes fitted to the walker (`UniformPainter.DrawWorn`):** the apron over torso and legs; the cap
+  redrawn for the three-quarter view (navy crown, gold band and badge, brim towards the facing, none from behind). The
+  top-down `Draw` stays for uniform spots and the HUD badge. Uniforms and the carried briefcase are drawn by a plain child
+  node (`DrawNode`), so the people shader never touches them.
+- **Colour keys checked against every frame of every walker** (a script over the sheet): walker 5's dark hair reaches row
+  11 (side view), walker 3's overalls have a fourth tone `a19dcc`; both keyed. What stays unkeyed on purpose: skin shades,
+  shoes, walker 2's grey hair, trousers, walker 5's orange headband.

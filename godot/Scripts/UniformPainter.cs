@@ -46,6 +46,45 @@ public sealed class UniformPainter
         }
     }
 
+    /// <summary>
+    /// Draws a uniform fitted to an RPG Urban Pack walker whose body centre is at <paramref name="body"/> (2× art): the
+    /// apron over the torso and legs, the cap on the head. Used on the player and on real staff.
+    /// </summary>
+    public void DrawWorn(CanvasItem canvas, string roleId, Vector2 body, Vector2 facing, float alpha = 1f)
+    {
+        switch (roleId)
+        {
+            case Waiter:
+                DrawApron(canvas, body + new Vector2(0, 2f), 1.1f, alpha);
+                break;
+            case Conductor:
+                DrawWornCap(canvas, body, facing, alpha);
+                break;
+            default:
+                Draw(canvas, roleId, body, facing, 10f, alpha);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The cap on a walker's head, seen at the map's three-quarter angle: a navy crown over the hair, a gold band, and
+    /// the brim on the side the wearer faces (none seen from behind).
+    /// </summary>
+    private static void DrawWornCap(CanvasItem canvas, Vector2 body, Vector2 facing, float alpha)
+    {
+        var crown = new Rect2(body + new Vector2(-8f, -16f), new Vector2(16f, 7f));
+        canvas.DrawRect(crown, new Color(Cap, alpha));
+        canvas.DrawRect(new Rect2(crown.Position.X, crown.End.Y - 2f, crown.Size.X, 2f), new Color(Brim, alpha));
+        canvas.DrawRect(crown, new Color(0, 0, 0, 0.6f * alpha), false, 1f);
+        var up = Math.Abs(facing.Y) >= Math.Abs(facing.X) && facing.Y < 0;
+        if (up) return;
+        var side = Math.Abs(facing.X) > Math.Abs(facing.Y) ? Math.Sign(facing.X) : 0;
+        var brim = side == 0 ? new Rect2(crown.Position.X - 1f, crown.End.Y, 18f, 2f)
+            : new Rect2(side > 0 ? crown.GetCenter().X : crown.Position.X - 5f, crown.End.Y, 13f, 2f);
+        canvas.DrawRect(brim, new Color(Cap.Darkened(0.3f), alpha));
+        canvas.DrawRect(new Rect2(crown.GetCenter().X - 1.5f + (side * 4f), crown.Position.Y + 1.5f, 3f, 3f), new Color(Brim, alpha)); // badge
+    }
+
     /// <summary>The apron: a bib and a wider skirt over the lower body, a strap round the neck.</summary>
     private static void DrawApron(CanvasItem canvas, Vector2 c, float s, float alpha)
     {

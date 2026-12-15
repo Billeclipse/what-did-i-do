@@ -7,12 +7,12 @@ using Wdid.Core.State;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// Draws Projections (coloured by state, with their vision cones) and the player (with a facing indicator).
-/// Cones are the exact visibility polygons from Core's <see cref="VisionConeBuilder"/>, built from the eye position and
+/// Draws the Projections' vision cones and the player's soft glow; the people themselves are its child
+/// <see cref="PeopleView"/> (walker sprites, drawn above the cones). Cones are the exact visibility polygons from Core's <see cref="VisionConeBuilder"/>, built from the eye position and
 /// facing the last perception pass used — what is shaded is exactly what that NPC can see. Bodies are interpolated
 /// between ticks. All buffers are cached: drawing a frame allocates no managed memory. What the Projections think of the
 /// player (suspicion, marks, pulses) is drawn on top by <see cref="AwarenessView"/>. Real staff wear their role's uniform and
-/// so does the player while in a role (<see cref="RoleReadout"/>, drawn by <see cref="UniformPainter"/>).
+/// so does the player while in a role (<see cref="RoleReadout"/>, drawn by <see cref="UniformPainter"/> via the people view).
 /// </summary>
 public partial class ActorsView : Node2D
 {
@@ -25,7 +25,8 @@ public partial class ActorsView : Node2D
     private readonly Dictionary<string, ConeCache> _cones = new();
     private readonly Vector2[] _triangle = new Vector2[3];
     private readonly Color[] _triangleColors = new Color[3];
-    private readonly UniformPainter _uniforms = new();
+    private static readonly Color Glow = new(1f, 1f, 1f, 0.13f);
+
     private World? _world;
     private RoleReadout? _roles;
     private VisionConeBuilder? _builder;
@@ -36,14 +37,25 @@ public partial class ActorsView : Node2D
     /// <summary>0..1 between the previous and the current tick.</summary>
     public float Alpha { get; set; } = 1f;
 
-    public void Bind(World world, RoleReadout roles)
+    /// <summary>The walkers; null when bound without art (the G0 spike draws its own people).</summary>
+    public PeopleView? People { get; private set; }
+
+    public void Bind(World world, RoleReadout roles, SpriteCatalog? art = null)
     {
         _world = world;
         _roles = roles;
         _builder = new VisionConeBuilder(world.Map, world.Context.Sight);
         foreach (var npc in world.State.Npcs) _cones[npc.Id] = new ConeCache();
         CapturePrevious();
+        if (art is null) return;
+        People = new PeopleView();
+        AddChild(People);
+        People.Bind(world, this, roles, art);
     }
+
+    /// <summary>True when the actor's Core position changed in the last tick (it is walking, not standing).</summary>
+    public bool Moved(string id, Vec2 current) =>
+        _previous.TryGetValue(id, out var p) && Vec2.Distance(p, current) is > 1e-4f and <= 2f;
 
     /// <summary>Remembers positions before a tick (for interpolation).</summary>
     public void CapturePrevious()
@@ -70,19 +82,11 @@ public partial class ActorsView : Node2D
         DrawCount++;
         var npcs = _world.State.Npcs;
         for (var i = 0; i < npcs.Count; i++) DrawCone(npcs[i], npcs[i].EyeRange, npcs[i].EyeHalfAngle);
-        for (var i = 0; i < npcs.Count; i++) DrawNpc(npcs[i], i);
-        DrawPlayer();
-    }
-
-    private void DrawNpc(NpcState npc, int index)
-    {
-        var pos = PixelPosition(npc.Id, npc.Position);
-        var color = _world!.Context.Lookup.Npcs[npc.Id].Contact ? new Color(0.6f, 0.6f, 0.65f) : Palette.Mood(npc.Mood);
-        DrawCircle(pos, 10, color);
-        DrawArc(pos, 10, 0, Mathf.Tau, 20, new Color(0, 0, 0, 0.6f), 1.5f);
-        var f = new Vector2(npc.Facing.X, npc.Facing.Y).Normalized();
-        DrawLine(pos, pos + (f * 12), new Color(0, 0, 0, 0.7f), 2);
-        if (_roles!.StaffRoleOf(index) is { } staff) _uniforms.Draw(this, staff.Id, pos, f, 10f);
+        if (_world.State.Player.Hidden) return;
+        // The player's soft glow: a pale disc under the walker, so the eye finds them in a crowd.
+        var at = PixelPosition("player", _world.State.Player.Position);
+        DrawCircle(at, 17f, Glow);
+        DrawCircle(at, 12f, Glow);
     }
 
     private void DrawCone(NpcState npc, float range, float halfAngle)
@@ -109,22 +113,6 @@ public partial class ActorsView : Node2D
             _triangle[2] = cache.Pixels[i];
             DrawPrimitive(_triangle, _triangleColors, NoUvs);
         }
-    }
-
-    private void DrawPlayer()
-    {
-        var p = _world!.State.Player;
-        var pos = PixelPosition("player", p.Position);
-        var scale = p.IsJumping ? 1.35f : p.Elevated ? 1.15f : 1f;
-        var alpha = p.Hidden ? 0.35f : 1f;
-        if (p.IsJumping || p.Elevated) DrawCircle(pos + new Vector2(3, 5), 9, new Color(0, 0, 0, 0.3f));
-        DrawCircle(pos, 9 * scale, new Color(Palette.Player, alpha));
-        DrawArc(pos, 9 * scale, 0, Mathf.Tau, 24, new Color(0.1f, 0.1f, 0.3f, alpha), 2);
-        var f = new Vector2(p.Facing.X, p.Facing.Y).Normalized();
-        DrawLine(pos, pos + (f * 16 * scale), new Color(0.2f, 0.3f, 0.9f, alpha), 3);
-        if (_roles!.Role is { } role) _uniforms.Draw(this, role.Id, pos, f, 9 * scale, alpha);
-        if (p.Inventory.Contains("briefcase"))
-            DrawRect(new Rect2(pos + new Vector2(6, 2), new Vector2(9, 7)), new Color(0.35f, 0.2f, 0.1f, alpha));
     }
 
     /// <summary>Per-NPC cone, rebuilt once per simulation tick into reusable buffers.</summary>

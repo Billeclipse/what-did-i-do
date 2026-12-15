@@ -62,7 +62,7 @@ One family, one 16 × 16 grid, never mixed with another style.
   ONLY / NEEDS TWO PIECES / MISSING + fill), a dev-only spike scene drawing a real Core state, screenshots of
   Option A and B at 1280 × 720 and 1920 × 1080, zoom decision. No game-view change.
 - **G1 — the world:** floors, walls, doors, props; `SpriteCatalog` maps game things to pictures. *(Done 2026-12-15.)*
-- **G2 — the people:** player, projections (variety by tint/palette shader), real staff and uniforms.
+- **G2 — the people:** player, projections (variety by tint/palette shader), real staff and uniforms. *(Done 2026-12-15: G2a people, G2b world polish.)*
 - **G3 — signals and effects:** emotes, pulses, alarm lines, cones and per-layer mood on the new look.
 - **G4 — UI skin:** HUD, role badge, summary/verdict, mini-game overlays in Pixel UI + KenPixel.
 

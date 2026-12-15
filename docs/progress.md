@@ -858,7 +858,21 @@ The map is drawn with the CC0 packs; people, signals and the UI stay as they wer
   `Input.IsActionPressed` with a string, now a cached `StringName`); the S2/R3 close-ups (`Screenshots.tscn`,
   `chaotic-role.json`) still show every ring, arc, bell, uniform and badge on the new floors.
 
-**Next:** G2 — the people (Urban walkers, palette-swap variety, outline, uniforms on the body).
+**Next:** G2 — the people.
+
+## G2a — the people (2026-12-15)
+People are pixel art now; mood stays on the S2/R3 marks. Core untouched.
+- **`PeopleView`**: the player and all Projections as RPG Urban Pack walkers, four directions, walk frames only while
+  moving (from the Core positions), sorted by depth.
+- **`people.gdshader`**: hair and clothes per Projection from its id (six bodies, eight hair and eight clothes colours),
+  skin and outline untouched; staff in work colours, the contact in a grey coat.
+- **Player**: own colours, white outline, soft glow. **Uniforms** fitted to the bodies: apron, three-quarter-view cap.
+- **Screenshots** (`WorldShots.tscn --set g2`): café crowd, kitchen with the chef, station with the ticket inspector,
+  player as waiter and as conductor, Tab overview, at 720p and 1080p → `docs/screenshots/g2/`.
+- **Verify:** `dotnet test` 502 passing; 13 SimRunner scripts × seeds 1–5, 7 byte-identical (78 of 78); `godot-check.sh`
+  green, soak worst 0 managed bytes/frame (513 frames). Assets unchanged (0.17 MB).
+
+**Next:** G2b — world polish (the building between café and station, the park), then G3.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

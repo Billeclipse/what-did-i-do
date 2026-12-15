@@ -79,6 +79,11 @@ Checked on 2026-12-15 against the downloaded packs (see `docs/credits.md`). The 
 - Counter: IND 413 ends (one mirrored), 325 / 414 between. Cabinet: IND **417** + code padlock; unlocked = door open.
 - Train and track: code-drawn (`TrainPainter`), not CITY 9 / 345.
 
+## What G2 changed (2026-12-15)
+- People: URB walkers, columns 23 left / 24 down / 25 up / **26 right** (no flip needed), rows 3k idle, 3k+1 / 3k+2 walk.
+  The player is walker 0 unrecoloured; Projections get hair and clothes from `godot/Shaders/people.gdshader` (the
+  per-walker colour keys are listed there). Uniforms stay code-drawn (`UniformPainter.DrawWorn`), as this inventory said.
+
 ## The specific questions
 
 **Modern characters for 25+ projections?** Only the RPG Urban Pack has modern people: **6 bodies** (4 women/men with

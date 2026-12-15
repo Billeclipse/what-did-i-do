@@ -84,7 +84,7 @@ public partial class GameRoot : Node2D
         Roles = new RoleReadout(World);
         Actors = new ActorsView();
         AddChild(Actors);
-        Actors.Bind(World, Roles);
+        Actors.Bind(World, Roles, art);
         Notice = new NoticeReadout(World);
         Awareness = new AwarenessView();
         AddChild(Awareness);

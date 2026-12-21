@@ -860,3 +860,23 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Edge glow** colour mixed 45 % with the layer's dusk tone (brightened to full), band 36 px (was 56), opacity lowered
   (watched 0.14–0.45, flash 0.4–0.5). *Yellow over layer 2's blue read as yellow-green.*
 - **Screenshots: `WorldShots --set g4`.** The kitchen-door chase is G3's moment (chaotic.json, seed 7).
+
+## P1 — Pressure (2026-12-22)
+- **The global balance and layer 1 change** (owner's decision for this milestone). `balance.json` is still layer 1 exactly.
+- **All rules live in an optional `pressure` block whose defaults are "off"**, and new state is left out of saves while
+  unused. *Recordings and data snapshots from before P1 keep replaying exactly.* *Alt:* required keys (breaks every archive).
+- **Winded blocks jumping too.** *A jump moves 5 tiles/s, so hopping would outrun layer 1's chase without any breath.*
+  *Alt:* a shorter jump while winded (could end on the barrier).
+- **Winded lasts until the breath is full**, not until there is some. *Otherwise tapping the key gives a slow endless run.*
+- **The block sits before the objective is checked**, so a hand-over during a chase neither happens nor loses the briefcase.
+  Using the counter during a chase must be repeated; a held item counts when the dream is calm.
+- **Blackout = the world stands still for 1.5 s in Core**, only walking keys are read. *Alt:* a fade in Godot only
+  (Projections would act behind the black).
+- **Projections return to the step-start snapshot but keep what they think of you.** *A collapse must not wash you clean.*
+- **Layer 1 restarts through the same path as being thrown out** (`collapsesToKick`: 2, into layer max(1, n−1)), so history,
+  verdict and seed work as they do deeper down.
+- **Chase speeds stay at 4.6 / 5.0 / 5.4.** *Tried 5.0 and 5.2 in layer 3: the outcomes were the same; who stands where
+  decides an escape, not the last tenth.*
+- **Old recordings used as balance tests run without the pressure rules.** *They measure suspicion; with limited breath the
+  same keys walk somewhere else.*
+- **The hostile line is "The dream lets nothing finish while it hunts you."**; no hints were added (P2).

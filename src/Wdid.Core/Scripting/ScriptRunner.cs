@@ -23,6 +23,7 @@ public sealed class ScriptRunner
     private readonly DutyServer _duties;
     private bool _stoppedByTimeLimit;
     private int _layer;
+    private int _stays;
 
     public ScriptRunner(World world, CommandScript script)
     {
@@ -30,6 +31,7 @@ public sealed class ScriptRunner
         _script = script;
         _stepStartedAt = world.TimeSeconds;
         _layer = world.State.Layer.Number;
+        _stays = world.State.Layer.History.Count;
         _duties = new DutyServer(world);
     }
 
@@ -43,7 +45,7 @@ public sealed class ScriptRunner
     public bool Done => Finished || (_world.State.Mission.Completed && !HasDescentAhead);
 
     /// <summary>
-    /// The dream collapsed too often and threw the player up one layer, where the mission starts again. A script is written
+    /// The dream collapsed too often and threw the player out of the layer: up one, or in the first layer back to its start. A script is written
     /// for the layers it descends through, so it stops here; whether that is a failure is the caller's call.
     /// </summary>
     public bool KickedOut { get; private set; }
@@ -77,12 +79,16 @@ public sealed class ScriptRunner
     public void BeforeTick()
     {
         var layer = _world.State.Layer.Number;
-        if (layer < _layer && !KickedOut)
+        var history = _world.State.Layer.History;
+        if (history.Count > _stays && history[^1].KickedOut && !KickedOut)
         {
             KickedOut = true;
-            Messages.Add($"[{_world.TimeSeconds:0.0}s] thrown out of layer {_layer}, back up to layer {layer}: the script stops here");
+            Messages.Add(layer == _layer
+                ? $"[{_world.TimeSeconds:0.0}s] layer {layer} starts over: the script stops here"
+                : $"[{_world.TimeSeconds:0.0}s] thrown out of layer {_layer}, back up to layer {layer}: the script stops here");
         }
 
+        _stays = history.Count;
         _layer = layer;
         if (!Finished && _duties.Handle(Messages, out var paused))
         {

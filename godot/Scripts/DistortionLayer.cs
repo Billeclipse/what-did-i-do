@@ -5,7 +5,8 @@ namespace Wdid.Presentation;
 
 /// <summary>
 /// Full-screen dream distortion (tint, wobble, vignette) driven by Dream Tension, plus what the current layer of the
-/// dream looks like by itself: a constant strangeness and a shifted palette, both from <c>layers.json</c>. One material,
+/// dream looks like by itself: a constant strangeness and a shifted palette, both from <c>layers.json</c>, and
+/// the blackout after a collapse. One material,
 /// created once; a uniform is only pushed when its smoothed value actually changes.
 /// </summary>
 public partial class DistortionLayer : CanvasLayer
@@ -14,6 +15,8 @@ public partial class DistortionLayer : CanvasLayer
     private static readonly StringName DepthParameter = "depth";
     private static readonly StringName HueParameter = "hue_shift";
     private ShaderMaterial? _material;
+    private ColorRect? _black;
+    private float _dark;
     private World? _world;
     private float _sent = -1f;
     private float _shown;
@@ -26,6 +29,12 @@ public partial class DistortionLayer : CanvasLayer
     public float Depth => _depth;
     public float HueShift => _hue;
 
+    /// <summary>How black the screen is after a collapse, 0..1 (read by the smoke test).</summary>
+    public float Dark => _dark;
+
+    /// <summary>One centred line on the black, fading with it. Empty until milestone P2 gives it something to say.</summary>
+    public Label BlackoutLine { get; private set; } = null!;
+
     public void Bind(World world)
     {
         _world = world;
@@ -35,6 +44,14 @@ public partial class DistortionLayer : CanvasLayer
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/distortion.gdshader") };
         rect.Material = _material;
         AddChild(rect);
+        _black = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        _black.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_black);
+        BlackoutLine = UiSkin.Label(20);
+        BlackoutLine.HorizontalAlignment = HorizontalAlignment.Center;
+        BlackoutLine.VerticalAlignment = VerticalAlignment.Center;
+        BlackoutLine.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _black.AddChild(BlackoutLine);
     }
 
     public override void _Process(double delta)
@@ -46,6 +63,15 @@ public partial class DistortionLayer : CanvasLayer
         {
             _sent = _shown;
             _material.SetShaderParameter(TensionParameter, _shown);
+        }
+
+        // Black at once when the dream collapses, then half a second back into the light.
+        var dark = _world.State.Dream.BlackoutRemaining > 0 ? 1f : MathF.Max(0, _dark - ((float)delta * 2));
+        if (dark != _dark)
+        {
+            _dark = dark;
+            _black!.Visible = dark > 0;
+            _black.Modulate = new Color(1, 1, 1, dark);
         }
 
         // The layer's own look fades in over about a second after a descent (or back out after being thrown up).

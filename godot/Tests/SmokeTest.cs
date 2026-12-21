@@ -11,8 +11,8 @@ namespace Wdid.Presentation.Tests;
 /// Headless smoke test: loads the level, plays res://Tests/smoke_script.json through the real scene (walk into the café,
 /// run, enter the kitchen, get spotted, hide, auto-win a mini-game, wait for the town to calm, finish the mission),
 /// checks that the expected events happened and the views reacted, then descends one layer through the scene and lets it
-/// run and draw there, and finally checks that the scene's own command recording — descent included — replays to the
-/// identical state in a fresh Core world; then prints SMOKE TEST PASSED (exit 0) or the failures (exit 1).
+/// run and draw there, checks that the scene's own command recording — descent included — replays to the
+/// identical state in a fresh Core world, and finally forces a chase and a collapse for their views; then prints SMOKE TEST PASSED (exit 0) or the failures (exit 1).
 /// </summary>
 public partial class SmokeTest : Node
 {
@@ -26,6 +26,9 @@ public partial class SmokeTest : Node
     private bool _sawOverlay;
     private bool _calmedAfterHiding;
     private bool _sawWatched;
+    private bool _sawBreathSpent;
+    private bool _sawHostileLine;
+    private bool _sawBlackout;
     private bool _sawPulse;
     private bool _done;
     private int _descendedFrames = -1;
@@ -53,12 +56,13 @@ public partial class SmokeTest : Node
         if (_done || _runner is null) return;
         _frames++;
         var world = _root.World;
-        for (var i = 0; i < TicksPerFrame && !_runner.Finished && !world.State.Mission.Completed; i++)
+        for (var i = 0; _descendedFrames < 0 && i < TicksPerFrame && !_runner.Finished && !world.State.Mission.Completed; i++)
         {
             _runner.BeforeTick();
             _root.Step();
             _sawOverlay |= _root.Overlay.Showing;
             _sawWatched |= _root.Notice.Watchers > 0;
+            _sawBreathSpent |= world.State.Player.SprintSpent > 0 && _root.Hud.BreathShown < 100;
             _sawPulse |= _root.Notice.PulseTick >= 0 && _root.Notice.PulseWitnesses > 0;
             if (_events.OfType<MiniGameSucceeded>().Any() && world.State.Npcs.All(n => n.Mood == NpcMood.Friendly))
                 _calmedAfterHiding = true;
@@ -69,6 +73,20 @@ public partial class SmokeTest : Node
             // Second part: a few frames one layer down, so the views draw the new town (more Projections) at least once.
             for (var i = 0; i < 10; i++) _root.Step();
             if (++_descendedFrames < FramesInLayerTwo) return;
+            _sawHostileLine |= _root.Hud.StatusText.Contains("lets nothing finish");
+            _sawBlackout |= _root.Distortion.Dark >= 1f;
+            if (_descendedFrames < FramesInLayerTwo + 3)
+            {
+                // Third part: push the state into a chase, then a collapse (after the replay check, which this would spoil).
+                ReplayMismatches();
+                world.State.Npcs[0].Suspicion = 1f;
+                world.State.Npcs[0].Mood = NpcMood.Searching;
+                world.State.Dream.IsHostile = true;
+                if (_descendedFrames == FramesInLayerTwo + 1) world.State.Dream.AttackPressure = 100;
+                for (var i = 0; i < 5; i++) _root.Step();
+                return;
+            }
+
             _done = true;
             Report();
             return;
@@ -129,6 +147,9 @@ public partial class SmokeTest : Node
             ("the readout saw watchers and a noticed act", _sawWatched && _sawPulse),
             ("awareness overlay and screen-edge indicator drew", _root.Awareness.DrawCount > 0 && _root.Vignette.PeakStrength > 0),
             ("role views drew, and without a role there is no badge", _root.RoleView.DrawCount > 0 && !_root.Hud.Badge.Visible && _root.Roles.Role is null),
+            ("the breath bar drained while running", _sawBreathSpent),
+            ("a hostile dream says that nothing can be finished", _sawHostileLine),
+            ("a collapse blacked the screen out", _sawBlackout),
             ("HUD shows the mission", _root.Hud.MissionText.Contains("The Briefcase")),
             ("the scene's recording replays to the identical state", ReplayMismatches().Count == 0),
         };

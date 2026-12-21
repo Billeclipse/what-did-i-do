@@ -138,14 +138,23 @@ public sealed class World
         Context.Commands = _pending.ToArray();
         _pending.Clear();
         ChangeLayerIfDue();
-        foreach (var system in _systems) system.Update(Context);
+        if (State.Dream.BlackoutRemaining > 0)
+        {
+            _systems[0].Update(Context); // only the input stage: keys pressed or let go in the dark still count
+            State.Dream.BlackoutRemaining = MathF.Max(0, State.Dream.BlackoutRemaining - TickSeconds);
+        }
+        else
+        {
+            foreach (var system in _systems) system.Update(Context);
+        }
+
         State.Tick++;
         State.RngState = _random.State;
     }
 
     /// <summary>
     /// Layer changes happen at the start of a tick, so the tick then runs entirely in the new layer: up when the last
-    /// collapse threw the player out, down when a <see cref="DescendCommand"/> arrives after a finished mission.
+    /// collapse threw the player out (from the first layer: the same layer again), down when a <see cref="DescendCommand"/> arrives after a finished mission.
     /// </summary>
     private void ChangeLayerIfDue()
     {
@@ -153,9 +162,9 @@ public sealed class World
         if (layer.KickPending)
         {
             layer.KickPending = false;
-            if (!State.Mission.Completed && layer.Number > 1)
+            if (!State.Mission.Completed)
             {
-                EnterLayer(layer.Number - 1, kickedOut: true);
+                EnterLayer(Math.Max(1, layer.Number - 1), kickedOut: true);
                 return;
             }
         }

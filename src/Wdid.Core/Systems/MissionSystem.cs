@@ -23,23 +23,31 @@ public sealed class MissionSystem : IWorldSystem
         UpdateTrain(ctx, mission);
         ctx.Objectives.Get(step.Objective.Type).Tick(ctx, step.Objective);
 
+        if (IsBlocked(ctx)) return;
+
         // Several steps may complete in one tick (e.g. the briefcase was already taken before it was asked for).
         var guard = ctx.Config.Mission.Steps.Count;
         while (!mission.Completed && guard-- > 0 && ctx.Objectives.Get(ctx.CurrentStep.Objective.Type).IsMet(ctx, ctx.CurrentStep.Objective))
             CompleteStep(ctx, mission);
     }
 
+    /// <summary>
+    /// True while the dream is hostile and therefore no step completes, whatever the player does: they have to break line
+    /// of sight and let the town calm down first. What they did meanwhile (an item taken) counts once it is calm.
+    /// </summary>
+    public static bool IsBlocked(WorldContext ctx) => ctx.Balance.Pressure.HostileBlocksMission && ctx.State.Dream.IsHostile;
+
     /// <summary>Initialises step 0 for a fresh run.</summary>
     public static void Begin(GameConfig config, WorldState state, ObjectiveRegistry objectives)
     {
         state.Mission.StepIndex = 0;
-        StartStep(config.Mission.Steps[0], state, objectives, 0, null);
+        StartStep(config, config.Mission.Steps[0], state, objectives, 0, null);
     }
 
     /// <summary>Where the player respawns if the dream collapses during <paramref name="step"/>.</summary>
     public static Vec2 CheckpointOf(MissionStepConfig step) => new GridPos(step.CheckpointX, step.CheckpointY).Center;
 
-    private static void StartStep(MissionStepConfig step, WorldState state, ObjectiveRegistry objectives, long tick, IEventBus? events)
+    private static void StartStep(GameConfig config, MissionStepConfig step, WorldState state, ObjectiveRegistry objectives, long tick, IEventBus? events)
     {
         var mission = state.Mission;
         mission.StepSeconds = 0;
@@ -48,6 +56,11 @@ public sealed class MissionSystem : IWorldSystem
         mission.CheckpointRoleId = state.Player.RoleId;
         mission.CheckpointProps = state.Props.Select(p => p.Copy()).ToList();
         mission.CheckpointItems = state.Items.Select(i => i.Copy()).ToList();
+        mission.CheckpointNpcs = !config.Balance.Pressure.CollapseReturnsNpcs ? null : state.Npcs.Select(n => new NpcCheckpoint
+        {
+            Id = n.Id, Position = n.Position, Facing = n.Facing, RoutineIndex = n.RoutineIndex,
+            Waiting = n.Waiting, WaitRemaining = n.WaitRemaining, Activity = n.Activity,
+        }).ToList();
         if (step.StartTrain is { } train) StartTrain(mission, train.WaitSeconds, train.NextTrainSeconds, tick, events);
         objectives.Get(step.Objective.Type).OnStart(step.Objective, mission, tick, events);
     }
@@ -103,7 +116,7 @@ public sealed class MissionSystem : IWorldSystem
         }
 
         var next = ctx.CurrentStep;
-        StartStep(next, ctx.State, ctx.Objectives, ctx.Tick, ctx.Events);
+        StartStep(ctx.Config, next, ctx.State, ctx.Objectives, ctx.Tick, ctx.Events);
         ctx.Events.Publish(new MissionStepStarted(ctx.Tick, mission.StepIndex, next.Id, next.Text));
     }
 }

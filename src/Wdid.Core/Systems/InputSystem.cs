@@ -19,6 +19,8 @@ public sealed class InputSystem : IWorldSystem
         var player = ctx.State.Player;
         foreach (var command in ctx.Commands)
         {
+            // In the dark after a collapse only the walking keys count (a key held or let go then must not be forgotten).
+            if (ctx.State.Dream.BlackoutRemaining > 0 && command is not (MoveCommand or RunCommand or MoveToCommand)) continue;
             switch (command)
             {
                 case HideCommand:
@@ -40,7 +42,7 @@ public sealed class InputSystem : IWorldSystem
                 case MoveToCommand moveTo:
                     StartAutopilot(ctx, player, moveTo);
                     break;
-                case JumpCommand when CanAct(player) && !player.IsJumping:
+                case JumpCommand when CanAct(player) && !player.IsJumping && !player.Winded:
                     var dir = !player.MoveIntent.IsZero ? player.MoveIntent : player.Facing;
                     player.JumpDirection = dir.Normalized();
                     player.JumpRemaining = ctx.Balance.Player.JumpSeconds;

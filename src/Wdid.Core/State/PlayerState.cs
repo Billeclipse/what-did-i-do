@@ -16,6 +16,14 @@ public sealed class PlayerState
     /// <summary>True if the player actually moved at running speed last tick.</summary>
     public bool Running { get; set; }
 
+    /// <summary>Breath used up by running and jumping: 0 = fresh, 1 = empty. Left out of saves while 0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float SprintSpent { get; set; }
+
+    /// <summary>Out of breath: no running or jumping until <see cref="SprintSpent"/> is back to 0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Winded { get; set; }
+
     /// <summary>Actual velocity applied last tick.</summary>
     public Vec2 Velocity { get; set; }
 

@@ -4,12 +4,13 @@ using Godot;
 using Wdid.Core.Events;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
+using Wdid.Core.Systems;
 
 namespace Wdid.Presentation;
 
 /// <summary>
 /// Heads-up display in the Pixel UI skin (<see cref="UiSkin"/>): top left the mission step with inventory, train timer
-/// and queue; bottom right the Dream Tension meter and the dream's layer (kept off the top edge, where the train runs);
+/// and queue; bottom right the Dream Tension meter, the breath left for sprinting and the dream's layer (kept off the top edge, where the train runs);
 /// the worn role's badge (<see cref="RoleBadge"/>), hidden/hostile status, and up to three toasts for events ("Someone
 /// saw you run") in a framed panel at the bottom left — older ones dimmer — that moves up under the mission panel while
 /// the player is under it. Every text is rebuilt only when the values behind it change and toasts use a fixed pool of
@@ -18,6 +19,7 @@ namespace Wdid.Presentation;
 public partial class Hud : CanvasLayer
 {
     private const double ToastSeconds = 3.5;
+    private const string NothingFinishes = "\nThe dream lets nothing finish while it hunts you.";
     private const int ToastPoolSize = 3;
     private const float Margin = 16f;
     private const float HelpHeight = 34f;
@@ -33,6 +35,9 @@ public partial class Hud : CanvasLayer
     private Label _layer = null!;
     private ProgressBar _tension = null!;
     private StyleBoxTexture _tensionFill = null!;
+    private Label _breathLabel = null!;
+    private ProgressBar _breath = null!;
+    private StyleBoxTexture _breathFill = null!;
     private PanelContainer _missionPanel = null!;
     private PanelContainer _dreamPanel = null!;
     private PanelContainer _statusPanel = null!;
@@ -50,12 +55,19 @@ public partial class Hud : CanvasLayer
     private int _statusKey = int.MinValue;
     private int _tensionKey = int.MinValue;
     private int _layerKey = int.MinValue;
+    private int _breathKey = int.MinValue;
 
     /// <summary>Current mission line (read by the smoke test).</summary>
     public string MissionText => _mission.Text;
 
     /// <summary>Current layer line, e.g. "Layer 2/3 · The Dream Beneath" (read by the smoke test).</summary>
     public string LayerText => _layer.Text;
+
+    /// <summary>The line in the middle: hidden, or hostile and what to do about it (read by the smoke test).</summary>
+    public string StatusText => _status.Text;
+
+    /// <summary>What the breath bar shows, 0..100 (read by the smoke test).</summary>
+    public double BreathShown => _breath.Value;
 
     /// <summary>The role badge (hidden while no role is worn).</summary>
     public RoleBadge Badge => _badge;
@@ -91,14 +103,16 @@ public partial class Hud : CanvasLayer
         AddChild(_dreamPanel);
         PinDream();
         _tensionLabel = UiSkin.Label(16, pixel: true);
-        _tensionFill = (StyleBoxTexture)UiSkin.Fill.Duplicate();
-        _tension = new ProgressBar { MinValue = 0, MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new Vector2(240, 14) };
-        _tension.AddThemeStyleboxOverride("background", UiSkin.Inlay);
-        _tension.AddThemeStyleboxOverride("fill", _tensionFill);
+        (_tension, _tensionFill) = Bar(14);
+        _breathLabel = UiSkin.Label(12, pixel: true);
+        (_breath, _breathFill) = Bar(8);
         _layer = UiSkin.Label(14);
         _layer.AddThemeColorOverride("font_color", UiSkin.Muted);
         dreamStack.AddChild(_tensionLabel);
         dreamStack.AddChild(_tension);
+        dreamStack.AddChild(_breathLabel);
+        dreamStack.AddChild(_breath);
+        _breathLabel.Visible = _breath.Visible = world.Config.Balance.Pressure.SprintSeconds > 0;
         dreamStack.AddChild(_layer);
 
         _badge = new RoleBadge();
@@ -130,6 +144,15 @@ public partial class Hud : CanvasLayer
         help.Modulate = new Color(1, 1, 1, 0.6f);
         AddChild(help);
         Pin(help, 1, 1, -Margin, -8);
+    }
+
+    private static (ProgressBar Bar, StyleBoxTexture Fill) Bar(float height)
+    {
+        var fill = (StyleBoxTexture)UiSkin.Fill.Duplicate();
+        var bar = new ProgressBar { MinValue = 0, MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new Vector2(240, height) };
+        bar.AddThemeStyleboxOverride("background", UiSkin.Inlay);
+        bar.AddThemeStyleboxOverride("fill", fill);
+        return (bar, fill);
     }
 
     /// <summary>
@@ -168,6 +191,7 @@ public partial class Hud : CanvasLayer
             MissionStepStarted s => "New goal: " + s.Text,
             MissionCompleted => "Mission complete!",
             DreamWon => "You reached the bottom of the dream.",
+            LayerChanged { KickedOut: true, ToLayer: 1, FromLayer: 1 } => "The dream collapses again — the whole layer starts over.",
             LayerChanged { KickedOut: true } l => string.Create(CultureInfo.InvariantCulture, $"The dream throws you out — you wake one layer up, in layer {l.ToLayer}. The mission starts again."),
             LayerChanged l => string.Create(CultureInfo.InvariantCulture, $"Deeper: layer {l.ToLayer}. Everything is a little stranger — and it has heard about you."),
             HideRefused r => r.Reason,
@@ -176,7 +200,7 @@ public partial class Hud : CanvasLayer
             PlayerAttacked => "A projection shoves you!",
             DreamTurnedHostile => "The dream turns hostile!",
             DreamCalmed => "The dream settles down.",
-            DreamCollapsed => "The dream collapses… you wake at the last checkpoint.",
+            DreamCollapsed => "The dream collapses… everyone is back where this goal began.",
             MiniGameSucceeded => "Calmer. The town forgets a little.",
             MiniGameFailed => "Not quite — no harm done. Try again.",
             TrainDeparted => "The train left without you. Another one will come.",
@@ -223,6 +247,7 @@ public partial class Hud : CanvasLayer
         UpdateLayer();
         UpdateDetails();
         UpdateTension();
+        UpdateBreath();
         UpdateStatus();
     }
 
@@ -345,6 +370,19 @@ public partial class Hud : CanvasLayer
         _tensionLabel.Text = "DREAM TENSION " + key.ToString(CultureInfo.InvariantCulture);
     }
 
+    /// <summary>The bar drains while sprinting and turns orange while winded (no sprint, no jump until it is full).</summary>
+    private void UpdateBreath()
+    {
+        var player = _world!.State.Player;
+        var left = (int)MathF.Round((1f - player.SprintSpent) * 100f);
+        var key = player.Winded ? -1 - left : left;
+        if (key == _breathKey) return;
+        _breathKey = key;
+        _breath.Value = left;
+        _breathFill.ModulateColor = player.Winded ? new Color(1f, 0.5f, 0.25f) : new Color(0.45f, 0.8f, 1f);
+        _breathLabel.Text = player.Winded ? "OUT OF BREATH" : "BREATH";
+    }
+
     private void UpdateStatus()
     {
         var state = _world!.State;
@@ -359,15 +397,15 @@ public partial class Hud : CanvasLayer
         _statusPanel.Visible = state.Player.Hidden || state.Dream.IsHostile;
         if (state.Player.Hidden)
         {
-            _status.Text = "HIDDEN (" + _world.Context.Lookup.NameOf(state.Player.HidingSpotId ?? "") + ") — H to leave";
+            _status.Text = "HIDDEN (" + _world.Context.Lookup.NameOf(state.Player.HidingSpotId ?? "") + ") — H to leave" + (MissionSystem.IsBlocked(_world.Context) ? NothingFinishes : "");
             _status.Modulate = new Color(0.6f, 0.85f, 1f);
             PinStatus();
             return;
         }
 
-        _status.Text = !state.Dream.IsHostile ? "" : hostile > 0
+        _status.Text = !state.Dream.IsHostile ? "" : (hostile > 0
             ? string.Create(CultureInfo.InvariantCulture, $"THE DREAM IS HOSTILE — break line of sight and hide (H)  ({hostile} chasing)")
-            : "THE DREAM IS HOSTILE — break line of sight and hide (H)";
+            : "THE DREAM IS HOSTILE — break line of sight and hide (H)") + (MissionSystem.IsBlocked(_world.Context) ? NothingFinishes : "");
         _status.Modulate = new Color(1f, 0.35f, 0.3f);
         PinStatus();
     }

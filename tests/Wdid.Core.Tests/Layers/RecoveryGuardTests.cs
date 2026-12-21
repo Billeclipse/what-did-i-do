@@ -26,6 +26,33 @@ public sealed class RecoveryGuardTests
         return steps.Skip(start).ToList();
     }
 
+    /// <summary>
+    /// The same route for a player with a bad name: they are seen at the cabinet, and a chase no longer lets a step finish
+    /// (P1), so after each theft they run for the phone booth and calm the dream; found there, they run on behind the kiosk.
+    /// That costs them the quiet moment for the hand-over, so waiting to be unseen may run out.
+    /// </summary>
+    private static IEnumerable<ScriptStep> LyingLowAfterTheTheft(IEnumerable<ScriptStep> steps)
+    {
+        foreach (var step in steps)
+        {
+            yield return step.Wait == "unseen" ? step with { Optional = true } : step;
+            if (step is not { Wait: "step", Value: "leave_quietly" }) continue;
+            yield return new ScriptStep { Do = "autoMiniGames", Mode = "win" };
+            yield return new ScriptStep { Do = "moveTo", X = 24, Y = 14, Run = true };
+            yield return new ScriptStep { Wait = "arrived", Timeout = 30 };
+            yield return new ScriptStep { Do = "enterHiding" };
+            yield return new ScriptStep { Wait = "hidden", Timeout = 5 };
+            yield return new ScriptStep { Wait = "notHidden", Timeout = 180, Unless = "allFriendly" }; // found
+            yield return new ScriptStep { Do = "moveTo", X = 31, Y = 8, Run = true, Unless = "allFriendly" };
+            yield return new ScriptStep { Wait = "arrived", Timeout = 30, Unless = "allFriendly" };
+            yield return new ScriptStep { Do = "enterHiding", Unless = "allFriendly" };
+            yield return new ScriptStep { Wait = "allFriendly", Timeout = 180 };
+            yield return new ScriptStep { Do = "autoMiniGames", Mode = "off" };
+            yield return new ScriptStep { Do = "leaveHiding" };
+            yield return new ScriptStep { Wait = "notHidden", Timeout = 5 };
+        }
+    }
+
     private static (World World, ScriptRunner Runner) Play(CommandScript script, ulong seed, int layer = 1, string? carry = null)
     {
         var world = World.CreateNew(Config, seed, startLayer: layer, startCarry: carry);
@@ -62,7 +89,7 @@ public sealed class RecoveryGuardTests
         var steps = caught
             .Append(new ScriptStep { Do = "descend" })
             .Append(new ScriptStep { Wait = "layer", Count = 2, Timeout = 5 })
-            .Concat(CarefulFrom(2))
+            .Concat(LyingLowAfterTheTheft(CarefulFrom(2)))
             .ToList();
         var script = new CommandScript { Name = "caught-once-then-careful-layers", MaxSeconds = 900, Steps = steps };
 

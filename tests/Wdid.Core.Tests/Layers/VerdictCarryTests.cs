@@ -65,7 +65,7 @@ public sealed class VerdictCarryTests
     public void RealPlaytestRuns_GetTheTierTheyDeserve(string run, string tier)
     {
         var recording = RunRecording.Load(RepoPaths.File("playtests", "2026-11-14", run + ".json"));
-        var world = ReplayRunner.CreateLooseWorld(Config, recording);
+        var world = ReplayRunner.CreateLooseWorld(TestWorlds.WithoutPressure(Config), recording);
         var replay = new ReplayRunner(world, recording);
         while (!replay.Done) { replay.BeforeTick(); world.Tick(); }
 
@@ -169,12 +169,8 @@ public sealed class VerdictCarryTests
         world.State.Npcs.Should().HaveCount(Config.Level.Npcs.Count + Layer(3).ExtraWatchers.Count - 1);
         world.Config.Balance.Suspicion.Gain.Should().BeLessThan(LayerComposer.Compose(Config, 3).Balance.Suspicion.Gain);
 
-        for (var collapse = 0; collapse < 2; collapse++)
-        {
-            foreach (var n in world.State.Npcs) n.Suspicion = 1f;
-            world.State.Dream.AttackPressure = 100;
-            world.Tick();
-        }
+        TestWorlds.Collapse(world);
+        TestWorlds.Collapse(world);
 
         world.Tick();
 
@@ -262,9 +258,9 @@ public sealed class VerdictCarryTests
 
         afterCurious.Summary.HostileEpisodes.Should().BeGreaterThanOrEqualTo(1);
         afterCurious.Summary.DreamCollapses.Should().BeGreaterThanOrEqualTo(1);
-        afterCurious.Outcome.Should().NotBe(LayerOutcome.Completed);
+        afterCurious.Verdict!.Tier.Id.Should().Be("disturbing", "a collapse; the town then goes back to its places, so the run itself can still be finished");
         afterDisturbing.Summary.NoticedAnomalies.Should().BeGreaterThan(afterCurious.Summary.NoticedAnomalies);
-        afterDisturbing.Verdict!.Score.Should().BeGreaterThan(afterCurious.Verdict!.Score);
+        afterDisturbing.Verdict!.Score.Should().BeGreaterThanOrEqualTo(afterCurious.Verdict!.Score, "both are at the end of the scale");
     }
 
     /// <summary>

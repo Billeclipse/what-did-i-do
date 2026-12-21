@@ -21,7 +21,7 @@ simulation you can replay tick by tick, and every visual is drawn in code.
 | Key | Action |
 | --- | --- |
 | **W A S D** | move (physical key positions, so it works on any keyboard layout) |
-| **Shift** | run |
+| **Shift** | run (about 4 s of breath, back after about 6 s; out of breath you can neither run nor jump) |
 | **Space** | jump |
 | **E** | interact / take; while hidden at a uniform spot: put a uniform on or take it off; in a role: serve the guest who asked |
 | **Q** | bend (things that shouldn't bend) |
@@ -39,7 +39,9 @@ whoever keeps seeing them; one blatant act seen clearly (a theft, the staff-only
 witness straight to suspicious, and the witness alerts the people around it. They go
 green → yellow (uneasy) → orange (suspicious, follow you) → red (hostile, push you) → purple (searching). Break line of
 sight, hide (**H**) and win calm-down mini-games to make the town friendly again. Failing a mini-game costs only time.
-Deeper in the dream it gets harsher: get caught twice in layer 2 or 3 and the dream throws you out, one layer up.
+While the dream is hostile no mission step can be finished. Get caught and the dream collapses: the screen goes black and
+everyone is back where the step began. A second collapse in the same layer throws you out, one layer up; in layer 1 the
+layer starts over. Pursuers get faster with every layer: always faster than you walk, never faster than you run.
 
 Reading the room without the toasts: a ring around you means someone sees you (pale blue while they are all friendly,
 otherwise the colour of the worst watcher; thicker with more eyes). The screen edge glows only once a watcher is uneasy or
@@ -83,7 +85,8 @@ the world (G1: floors, walls, doors, furniture, the train; `docs/screenshots/g1/
 look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish in `docs/screenshots/g2b/`) and the signals and dusk mood
 (G3: cones as light on a dimmed map tinted per layer, outlined people, a marker on the player, emote balloons;
 `docs/screenshots/g3/`) and the UI skin (G4: Pixel UI frames, KenPixel titles, signs, decluttered marks;
-`docs/screenshots/g4/`) are done. Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+`docs/screenshots/g4/`) are done, and so is **P1, pressure** (limited sprint, no progress
+while the dream is hostile, collapses that cost something). Next: hints (P2). Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
@@ -119,7 +122,8 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/run-throu
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/fail-minigame.json
 ```
 Scripts: `sneaky.json` (careful player), `human.json` (normal, not careful), `chaotic.json` (careless player who gets caught:
-the dream collapses, then they finish from the checkpoint), `fail-minigame.json` (spotted, hides, fails one calm-down game,
+the dream collapses, then they get chased again, hide and finish), `speedrun.json` (runs, bends and never hides: must not
+finish any layer), `fail-minigame.json` (spotted, hides, fails one calm-down game,
 wins one), `caught-then-careful.json` (careless until the dream collapses, careful afterwards — must not collapse again),
 `run-through-cafe.json` (context demo), `idle.json`, `careful-layers.json` (the careful player all the way down: three
 layers, descending in between), `careful-role.json` (careful as the waiter: changes unseen, serves every guest who asks),
@@ -148,11 +152,13 @@ Options: `--seed N`, `--script file.json`, `--layer N` (start the script in that
 ## Dream layers
 The Café Dream is three layers deep (`src/Wdid.Core/Data/layers.json`). A layer is the same level and mission under
 modifiers on `balance.json`: norm weights, suspicion gain and decay, shock and alarm radius, vision range and angle,
-tension, extra watchers placed from data, and how strange the picture looks. Layer 1 is the base balance exactly.
+tension, chase speed (4.6 / 5.0 / 5.4 tiles/s), extra watchers placed from data, and how strange the picture looks. Layer 1 is the base balance exactly.
 - Finish the mission, read the summary, press **Enter**: one layer deeper — new seed, fresh town, the mission from its
   first step. Finishing layer 3 wins the dream.
 - The first collapse in a layer rewinds the step as always; the second one in the same stay throws you up one layer,
-  where the mission starts again (`collapsesToKick` per layer; the first layer never throws anyone out).
+  where the mission starts again (`collapsesToKick` per layer); in the first layer, the layer starts over.
+- `pressure` in `balance.json` holds the sprint and recovery time, the blackout, and whether a hostile dream blocks the
+  mission and a collapse returns the Projections. Data without that block plays by the old rules.
 - One run is one state, one action log and one recording however deep it goes; the descent is a recorded command.
 ```bash
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/careful-layers.json --quiet --every 30
@@ -235,7 +241,8 @@ dotnet run --project tools/Wdid.SimRunner -- --replay-loose playtests/2026-11-14
 It reports hostile episodes, collapses and peak suspicion up to the tick where the run *diverges* — where the player's
 position, hiding, step or inventory first differs from the run replayed under the recorded data (the snapshot) — and for
 the whole run (flagged unreliable after that tick), ending with one `LOOSE …` summary line. The four runs of
-`playtests/2026-11-14` are balance tests this way (`PlaytestBalanceTests`): normal play turns the dream hostile about once,
+`playtests/2026-11-14` are balance tests this way (`PlaytestBalanceTests`, without the P1 pressure rules, under which the
+same keys would be another walk): normal play turns the dream hostile about once,
 rude play several NPCs, careful play nobody. Runs recorded before a rule change in *code* (here: the fare-dodge fix) no
 longer replay exactly; the report says so and measures against today's code with the recorded data.
 

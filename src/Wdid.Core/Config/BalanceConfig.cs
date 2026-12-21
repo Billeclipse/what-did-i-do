@@ -17,4 +17,7 @@ public sealed record BalanceConfig
     public required HidingConfig Hiding { get; init; }
     public required CalmingConfig Calming { get; init; }
     public required MiniGamesConfig MiniGames { get; init; }
+
+    /// <summary>What a chase costs; absent in data from before milestone P1 (all rules off).</summary>
+    public PressureConfig Pressure { get; init; } = new();
 }

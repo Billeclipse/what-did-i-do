@@ -25,6 +25,13 @@ public sealed class MissionState
     /// <summary>Items as they were when the step began (where they lay, whose pocket they were in); a collapse puts them back.</summary>
     public List<ItemState> CheckpointItems { get; set; } = new();
 
+    /// <summary>
+    /// Where everyone was when the step began; a collapse puts them back. Null (and left out of saves) when
+    /// <c>pressure.collapseReturnsNpcs</c> is off.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<NpcCheckpoint>? CheckpointNpcs { get; set; }
+
     public bool TrainPresent { get; set; }
 
     /// <summary>Seconds until the train leaves (when present) or arrives (when absent). Negative = no schedule.</summary>

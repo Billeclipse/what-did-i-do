@@ -7,7 +7,7 @@ namespace Wdid.Core.Tests.Recording;
 
 /// <summary>
 /// The four real runs of playtest 2 (<c>playtests/2026-11-14</c>) as balance tests: their inputs are replayed under
-/// today's data (a loose replay) and judged up to the tick where the run stops being what the player did — the same
+/// today's data minus the P1 pressure rules (a loose replay) and judged up to the tick where the run stops being what the player did — the same
 /// numbers <c>SimRunner --replay-loose</c> prints. Scripts say what a designed player does; these say what real ones did.
 /// </summary>
 public sealed class PlaytestBalanceTests
@@ -16,7 +16,7 @@ public sealed class PlaytestBalanceTests
 
     private sealed record Outcome(World World, LooseReplayStats Stats, ReplayDivergence Divergence);
 
-    private static readonly GameConfig Today = TestWorlds.DefaultConfig;
+    private static readonly GameConfig Today = TestWorlds.WithoutPressure(TestWorlds.DefaultConfig);
 
     private static Outcome Replay(string run)
     {

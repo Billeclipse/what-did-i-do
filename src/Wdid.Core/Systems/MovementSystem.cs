@@ -41,6 +41,7 @@ public sealed class MovementSystem : IWorldSystem
             p.LingerNpcId = null;
             p.LingerSeconds = 0;
             p.HiddenSeconds += dt;
+            UpdateBreath(ctx, p, exerting: false);
             return;
         }
 
@@ -70,17 +71,16 @@ public sealed class MovementSystem : IWorldSystem
             }
             else
             {
-                var speed = p.AutoRun ? cfg.RunSpeed : cfg.WalkSpeed;
+                wantsRun = p.AutoRun && !p.Winded;
+                var speed = wantsRun ? cfg.RunSpeed : cfg.WalkSpeed;
                 var to = path[p.AutoPathIndex].Center - p.Position;
                 velocity = to.Length <= speed * dt ? to / dt : to.Normalized() * speed; // the node counts once actually reached
-
-                wantsRun = p.AutoRun;
             }
         }
         else
         {
-            velocity = p.MoveIntent * (p.RunHeld ? cfg.RunSpeed : cfg.WalkSpeed);
-            wantsRun = p.RunHeld;
+            wantsRun = p.RunHeld && !p.Winded;
+            velocity = p.MoveIntent * (wantsRun ? cfg.RunSpeed : cfg.WalkSpeed);
         }
 
         var jumping = p.IsJumping;
@@ -113,10 +113,21 @@ public sealed class MovementSystem : IWorldSystem
         else if (p.Elevated && !mover.Overlaps(p.Position, cfg.Radius, t => t.Jumpable)) p.Elevated = false;
 
         p.Running = wantsRun && p.IsMoving && !p.IsJumping && !knockedBack;
+        UpdateBreath(ctx, p, exerting: p.Running || jumping);
         UpdateZone(ctx, p);
         CheckFare(ctx, p, oldPos);
         UpdateLinger(ctx, p);
         if (ctx.Tick % ctx.SampleTicks == 0) SampleBehaviour(ctx, p);
+    }
+
+    /// <summary>Running and jumping cost breath, anything else gives it back; an empty breath must fill up again before the next sprint.</summary>
+    private static void UpdateBreath(WorldContext ctx, PlayerState p, bool exerting)
+    {
+        var cfg = ctx.Balance.Pressure;
+        if (cfg.SprintSeconds <= 0) return;
+        p.SprintSpent = Math.Clamp(p.SprintSpent + (exerting ? ctx.Dt / cfg.SprintSeconds : -ctx.Dt / cfg.SprintRecoverSeconds), 0f, 1f);
+        if (p.SprintSpent >= 1f) p.Winded = true;
+        else if (p.SprintSpent <= 0f) p.Winded = false;
     }
 
     private static readonly float[] SlideAngles = { 60f, -60f, 90f, -90f };

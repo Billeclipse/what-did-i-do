@@ -42,6 +42,9 @@ public sealed record LayerConfig
     /// </summary>
     public required float TensionScale { get; init; }
 
+    /// <summary>Replaces <c>npc.chaseSpeed</c> (null = keep it). Like the base value it must lie between walking and running.</summary>
+    public float? ChaseSpeed { get; init; }
+
     /// <summary>0..1: how strange the world looks before any tension (wobble, vignette). Presentation only.</summary>
     public required float Distortion { get; init; }
 
@@ -50,8 +53,8 @@ public sealed record LayerConfig
 
     /// <summary>
     /// The collapse with this number (counted within one stay in the layer) throws the player out, up one layer, where the
-    /// mission starts again; earlier collapses rewind the step as usual. 0 = never (required for the first layer: there
-    /// is nothing above it).
+    /// mission starts again; earlier collapses rewind the step as usual. In the first layer, which has nothing above it, the
+    /// layer itself starts over. 0 = never.
     /// </summary>
     public required int CollapsesToKick { get; init; }
 

@@ -8,6 +8,25 @@ namespace Wdid.Core.Tests.Support;
 /// <summary>Builds worlds for tests: the real default data, or a tiny custom map that reuses the default balance and norms.</summary>
 public static class TestWorlds
 {
+    /// <summary>
+    /// Today's data without the P1 pressure rules, for replaying keys pressed before them: with limited breath the same
+    /// keys are another walk, and what those runs measure is the suspicion balance.
+    /// </summary>
+    public static GameConfig WithoutPressure(GameConfig config) => config with
+    {
+        Balance = config.Balance with { Pressure = new PressureConfig(), Npc = config.Balance.Npc with { ChaseSpeed = 4.4f } },
+        Layers = config.Layers! with { Layers = config.Layers.Layers.Select((l, i) => i == 0 ? l with { CollapsesToKick = 0 } : l).ToList() },
+    };
+
+    /// <summary>Forces a collapse on the next tick, after letting the blackout of an earlier one pass.</summary>
+    public static void Collapse(World world)
+    {
+        while (world.State.Dream.BlackoutRemaining > 0) world.Tick();
+        foreach (var n in world.State.Npcs) n.Suspicion = 1f;
+        world.State.Dream.AttackPressure = 100;
+        world.Tick();
+    }
+
     private static readonly Lazy<GameConfig> Default = new(GameDataLoader.LoadDefault);
 
     public static GameConfig DefaultConfig => Default.Value;

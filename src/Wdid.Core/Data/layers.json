@@ -8,15 +8,17 @@
   //   alarmRadiusScale     suspicion.alertRadius
   //   visionRangeScale     perception.visionRange    visionAngleScale     perception.visionHalfAngleDegrees
   //   tensionScale         everything that feeds Dream Tension (suspicion weights, hostile bonus, attack pressure)
+  //   chaseSpeed           replaces npc.chaseSpeed (tiles/s); must stay between walking (3) and running (6)
   //   distortion           0..1, how strange the world looks before any tension; paletteShift: hue rotation in turns
   //   collapsesToKick      the collapse with this number within one stay throws you up one layer, where the mission
-  //                        starts again (earlier ones rewind the step as usual); 0 = never
+  //                        starts again (earlier ones rewind the step as usual); 0 = never.
+  //                        In the first layer that means the layer starts over
   //   extraWatchers        Projections that only exist in this layer (full NPC entries, as in the level file)
   //   reserveWatchers      watchers held back for a bad verdict on the layer above (see verdictCarry)
   //   roles                what wearing a role (roles.json) is like down here: dutySeconds, dutyCooldownSeconds,
   //                        realStaffGainMultiplier and uniformSpots (role id → hiding spots) replace roles.json's values;
   //                        realStaff (role id → watcher ids) adds this layer's watchers who really have that job
-  // The first layer must stay the base balance: tests, scripts and playtest recordings are measured against it.
+  // The first layer must stay the base balance (balance.json is where it is tuned): tests, scripts and playtest recordings are measured against it.
   //
   // verdictCarry: what the verdict on one layer (tier ids from verdicts.json) does to the start of the next, so that
   // careful play pays off over the whole descent and not only within a layer. Nothing carries into layer 1 or after
@@ -40,7 +42,7 @@
       "visionRangeScale": 1.0, "visionAngleScale": 1.0,
       "tensionScale": 1.0,
       "distortion": 0.0, "paletteShift": 0.0,
-      "collapsesToKick": 0
+      "collapsesToKick": 2
     },
     {
       "id": "beneath", "name": "The Dream Beneath",
@@ -48,7 +50,7 @@
       "suspicionGainScale": 1.2, "suspicionDecayScale": 0.8,
       "shockRadiusScale": 1.1, "alarmRadiusScale": 1.25,
       "visionRangeScale": 1.1, "visionAngleScale": 1.04,
-      "tensionScale": 1.15,
+      "tensionScale": 1.15, "chaseSpeed": 5.0,
       "distortion": 0.3, "paletteShift": 0.08,
       "collapsesToKick": 2,
       "roles": {
@@ -82,7 +84,7 @@
       "suspicionGainScale": 1.4, "suspicionDecayScale": 0.6,
       "shockRadiusScale": 1.25, "alarmRadiusScale": 1.5,
       "visionRangeScale": 1.2, "visionAngleScale": 1.08,
-      "tensionScale": 1.3,
+      "tensionScale": 1.3, "chaseSpeed": 5.4,
       "distortion": 0.6, "paletteShift": -0.2,
       "collapsesToKick": 2,
       "roles": {

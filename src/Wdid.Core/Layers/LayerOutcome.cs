@@ -9,6 +9,6 @@ public enum LayerOutcome
     /// <summary>The mission was finished there.</summary>
     Completed,
 
-    /// <summary>Too many collapses: the dream threw the player up one layer.</summary>
+    /// <summary>Too many collapses: the dream threw the player up one layer (or, in the first, back to its start).</summary>
     KickedOut,
 }

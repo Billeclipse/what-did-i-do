@@ -35,6 +35,7 @@ public static class LayerComposer
         var b = loaded.Balance;
         var balance = b with
         {
+            Npc = b.Npc with { ChaseSpeed = layer.ChaseSpeed ?? b.Npc.ChaseSpeed },
             Suspicion = b.Suspicion with
             {
                 Gain = b.Suspicion.Gain * layer.SuspicionGainScale * (verdict?.SuspicionGainScale ?? 1f),
@@ -95,7 +96,7 @@ public static class LayerComposer
     /// <summary>True when the layer changes nothing in the simulation (its look may still differ).</summary>
     public static bool IsNeutral(LayerConfig l) =>
         l.NormWeightScale == 1f && l.SuspicionGainScale == 1f && l.SuspicionDecayScale == 1f && l.ShockRadiusScale == 1f &&
-        l.AlarmRadiusScale == 1f && l.VisionRangeScale == 1f && l.VisionAngleScale == 1f && l.TensionScale == 1f &&
+        l.AlarmRadiusScale == 1f && l.VisionRangeScale == 1f && l.VisionAngleScale == 1f && l.TensionScale == 1f && l.ChaseSpeed is null &&
         l.ExtraWatchers.Count == 0 && l.ReserveWatchers.Count == 0 && l.Roles is null;
 
     /// <summary>

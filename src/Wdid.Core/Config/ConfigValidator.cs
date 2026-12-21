@@ -173,7 +173,6 @@ public static class ConfigValidator
             {
                 if (!LayerComposer.IsNeutral(l))
                     errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra or reserve watchers, no role values) — tests, scripts and playtest recordings are measured against it.");
-                if (l.CollapsesToKick != 0) errors.Add($"{where}: collapsesToKick must be 0 in the first layer — there is no layer above it.");
                 continue;
             }
 
@@ -206,6 +205,13 @@ public static class ConfigValidator
     {
         if (b.Simulation.TickSeconds <= 0) errors.Add("balance: simulation.tickSeconds must be > 0.");
         var s = b.States;
+        if (!(b.Player.WalkSpeed < b.Npc.ChaseSpeed && b.Npc.ChaseSpeed < b.Player.RunSpeed))
+            errors.Add(string.Create(CultureInfo.InvariantCulture,
+                $"balance: npc.chaseSpeed ({b.Npc.ChaseSpeed}) must lie between player.walkSpeed ({b.Player.WalkSpeed}) and player.runSpeed ({b.Player.RunSpeed}) — walking never outruns a chase, sprinting does."));
+        var pr = b.Pressure;
+        if (!(pr.SprintSeconds >= 0)) errors.Add("balance: pressure.sprintSeconds must be ≥ 0 (0 = unlimited).");
+        if (pr.SprintSeconds > 0 && !(pr.SprintRecoverSeconds > 0)) errors.Add("balance: pressure.sprintRecoverSeconds must be > 0 — a winded player must get their breath back.");
+        if (!(pr.BlackoutSeconds >= 0)) errors.Add("balance: pressure.blackoutSeconds must be ≥ 0.");
         void Order(string what, params (string Name, float Value)[] ascending)
         {
             for (var i = 1; i < ascending.Length; i++)

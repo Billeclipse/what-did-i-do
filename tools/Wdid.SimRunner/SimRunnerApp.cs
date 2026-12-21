@@ -138,7 +138,7 @@ internal static class SimRunnerApp
         }
 
         if (replay is not null) return ReportReplay(replay, recording!, world, output);
-        if (runner!.KickedOut) output.WriteLine("== THROWN OUT: the dream collapsed too often in this layer; the script stops where the layer above begins");
+        if (runner!.KickedOut) output.WriteLine("== THROWN OUT: the dream collapsed too often in this layer; the script stops where the mission starts again");
         if (!runner.Failed) return 0;
 
         // A scenario that no longer happens as written must not look like a pass (exit 1, like a failing test).
@@ -183,6 +183,7 @@ internal static class SimRunnerApp
         MissionStepStarted m => $"mission step: {m.Text}",
         MissionCompleted => "MISSION COMPLETE",
         DreamWon => "THE DREAM IS WON",
+        LayerChanged { KickedOut: true, FromLayer: 1 } => "LAYER 1 STARTS OVER (second collapse)",
         LayerChanged { KickedOut: true } l => $"THROWN OUT of layer {l.FromLayer} — the mission starts again in layer {l.ToLayer} ({w.State.Npcs.Count} projections)",
         LayerChanged l => $"DESCENT: layer {l.FromLayer} → layer {l.ToLayer} ({w.Context.Layer?.Name}, {w.State.Npcs.Count} projections)",
         DreamTurnedHostile => "THE DREAM TURNS HOSTILE",

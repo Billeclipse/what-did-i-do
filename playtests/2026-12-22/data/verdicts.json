@@ -1,0 +1,38 @@
+{
+  // The dream's verdict on one stay in a layer, judged from that stay's action log after the mission is finished
+  // (and for a stay that ended with being thrown out). Each rule scores every log record of its action type; the scores
+  // add up (clamped to 1) and the total falls into the first tier whose "below" it is under.
+  //   anomaly_noticed   one record per Projection per noticed sample of a strange act (running past five people for a
+  //                     second is ten records)
+  //   hostile_episode   the dream turned hostile (once per episode, however many chase)
+  //   dream_collapse    the dream collapsed
+  // What a tier does to the next layer is in layers.json ("verdictCarry").
+  "aggregation": "sum",
+  "rules": [
+    { "id": "noticed", "action": "anomaly_noticed", "score": 0.01, "reason": "Someone noticed something strange" },
+    { "id": "hostile", "action": "hostile_episode", "score": 0.25, "reason": "The dream turned on you" },
+    { "id": "collapse", "action": "dream_collapse", "score": 0.3, "reason": "The dream collapsed around you" }
+  ],
+  "tiers": [
+    {
+      "id": "unnoticed", "below": 0.05,
+      "title": "The dream barely noticed you",
+      "text": "You passed through like one of its own. Nothing down there is waiting for you."
+    },
+    {
+      "id": "curious", "below": 0.4,
+      "title": "The dream found you curious",
+      "text": "Heads turned, and turned back. It has not made up its mind about you."
+    },
+    {
+      "id": "wary", "below": 0.75,
+      "title": "The dream grew wary of you",
+      "text": "Too much of what you did was seen. The next layer starts with its eyes already open."
+    },
+    {
+      "id": "disturbing",
+      "title": "The dream found you disturbing",
+      "text": "You tore at it until it broke. What lies beneath has been warned."
+    }
+  ]
+}

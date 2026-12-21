@@ -18,7 +18,7 @@ public sealed class LayerState
     /// <summary><c>DreamState.Collapses</c> when the stay began; the difference is the collapses within this stay.</summary>
     public int CollapsesAtStart { get; set; }
 
-    /// <summary>A collapse threw the player out of this layer: the next tick starts one layer up.</summary>
+    /// <summary>A collapse threw the player out of this layer: the next tick starts one layer up (the first layer: over again).</summary>
     public bool KickPending { get; set; }
 
     /// <summary>

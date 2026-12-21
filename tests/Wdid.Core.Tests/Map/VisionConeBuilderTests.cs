@@ -120,7 +120,9 @@ public sealed class VisionConeBuilderTests
         {
             runner.BeforeTick();
             var hiddenDuringPerception = world.State.Player.Hidden; // hiding changes after perception within a tick
+            var dark = world.State.Dream.BlackoutRemaining > 0; // nobody looks in the dark after a collapse
             world.Tick();
+            if (dark) continue;
             if (hiddenDuringPerception || world.State.Player.Hidden) continue;
             if (world.LastTickEvents.Any(e => e is Wdid.Core.Events.DreamCollapsed)) continue; // respawned after perception
             var target = world.State.Player.Position;

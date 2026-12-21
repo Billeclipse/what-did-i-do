@@ -40,12 +40,7 @@ public sealed class DreamLayerTests
         world.Tick();
     }
 
-    private static void Collapse(World world)
-    {
-        foreach (var n in world.State.Npcs) n.Suspicion = 1f;
-        world.State.Dream.AttackPressure = 100;
-        world.Tick();
-    }
+    private static void Collapse(World world) => TestWorlds.Collapse(world);
 
     [Fact]
     public void Descend_DoesNothing_UntilTheMissionIsFinished()
@@ -190,18 +185,27 @@ public sealed class DreamLayerTests
     }
 
     [Fact]
-    public void TheFirstLayer_NeverThrowsAnyoneOut()
+    public void TheFirstLayer_StartsOver_OnTheSecondCollapse()
     {
-        var (world, _) = Start();
-        for (var i = 0; i < 4; i++)
-        {
-            Collapse(world);
-            world.Run(3);
-        }
-
-        world.State.Dream.Collapses.Should().Be(4);
-        world.State.Layer.Number.Should().Be(1);
+        var (world, events) = Start();
+        world.State.Mission.StepIndex = 1;
+        Collapse(world);
+        world.Run(3);
+        world.State.Mission.StepIndex.Should().Be(1, "the first collapse only rewinds the step");
         world.State.Layer.IsPristine.Should().BeTrue();
+
+        Collapse(world);
+        world.Tick();
+
+        world.State.Layer.Number.Should().Be(1, "there is no layer above the first");
+        world.State.Mission.StepIndex.Should().Be(0, "the layer starts over");
+        world.State.Npcs.Should().OnlyContain(n => n.Suspicion == 0);
+        world.State.Layer.History.Should().ContainSingle().Which.Should().Match<LayerVisit>(v => v.Layer == 1 && v.KickedOut);
+        events.OfType<LayerChanged>().Should().ContainSingle().Which.Should().Match<LayerChanged>(l => l.FromLayer == 1 && l.ToLayer == 1 && l.KickedOut);
+
+        Collapse(world);
+        world.Run(3);
+        world.State.Layer.History.Should().ContainSingle("the new stay counts its own collapses");
     }
 
     [Fact]

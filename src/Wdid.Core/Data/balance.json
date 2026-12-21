@@ -8,7 +8,7 @@
     "knockbackSpeed": 7.0, "knockbackSeconds": 0.2
   },
   "collision": { "npcRadius": 0.3, "blockedRepathSeconds": 0.8, "giveWaySeconds": 2.0, "inspectRange": 1.3 },
-  "npc": { "arriveDistance": 0.08, "chaseSpeed": 4.4, "followSpeed": 2.2, "searchSpeed": 2.6, "repathSeconds": 0.5 },
+  "npc": { "arriveDistance": 0.08, "chaseSpeed": 4.6, "followSpeed": 2.2, "searchSpeed": 2.6, "repathSeconds": 0.5 },
   "actions": { "sampleSeconds": 0.5, "lingerRadius": 1.6, "lingerFacingDot": 0.5, "lingerSeconds": 4.0, "againstFlowDot": -0.5, "sampledZoneTags": ["restricted"] },
   "perception": {
     "visionRange": 7.0, "visionHalfAngleDegrees": 60, "visionStrength": 1.0, "visionFalloff": 0.5,
@@ -33,6 +33,12 @@
   "tension": {
     "averageSuspicionWeight": 40, "maxSuspicionWeight": 30, "hostileBonus": 4,
     "attackPressure": 6, "pressureDecayPerSecond": 1.0, "collapseAt": 100, "collapseResidualSuspicion": 0.3
+  },
+  // Being chased must matter (P1). chaseSpeed (above; per layer in layers.json) always lies between walkSpeed and runSpeed:
+  // a sprint gets you out of sight, but only for sprintSeconds; winded, you walk until sprintRecoverSeconds have passed.
+  "pressure": {
+    "sprintSeconds": 4.0, "sprintRecoverSeconds": 6.0,
+    "hostileBlocksMission": true, "blackoutSeconds": 1.5, "collapseReturnsNpcs": true
   },
   "hiding": { "hideRange": 1.3 },
   "calming": {

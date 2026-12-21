@@ -8,9 +8,9 @@ namespace Wdid.Core.Systems;
 /// <summary>
 /// The only real penalty in the game: when Tension maxes out the dream collapses and the step is rewound — the player
 /// respawns at the step's checkpoint with the inventory (and role) they had then, and props and items go back to how they were when
-/// the step began (a cabinet bent open is locked again, a picked pocket is full again). The town calms down but doesn't
-/// forget completely: NPCs keep up to <c>tension.collapseResidualSuspicion</c> and their wariness, so a collapse never
-/// costs less than it saves.
+/// the step began (a cabinet bent open is locked again, a picked pocket is full again), and so do the Projections. A short
+/// blackout follows. The town calms down but doesn't forget completely: NPCs keep up to
+/// <c>tension.collapseResidualSuspicion</c> and their wariness, so a collapse never costs less than it saves.
 /// </summary>
 public static class DreamCollapse
 {
@@ -20,6 +20,7 @@ public static class DreamCollapse
         var player = state.Player;
         var mission = state.Mission;
 
+        ReturnNpcs(state, mission); // before the player: their free spot depends on who stands where
         player.Position = Bodies.FreeSpotNear(ctx, mission.Checkpoint, ctx.Balance.Player.Radius, ActorIds.Player);
         player.Velocity = Vec2.Zero;
         player.MoveIntent = Vec2.Zero;
@@ -52,6 +53,7 @@ public static class DreamCollapse
             npc.InspectingSpotId = null;
             var mood = npc.Suspicion >= uneasyEnter ? NpcMood.Uneasy : NpcMood.Friendly;
             if (npc.Mood != mood) NpcBehaviourSystem.ChangeMood(ctx, npc, mood);
+            if (mission.CheckpointNpcs?.FirstOrDefault(n => n.Id == npc.Id) is { } before) ResumeRoutine(npc, before);
         }
 
         state.MiniGames.ActiveGameId = null;
@@ -61,13 +63,40 @@ public static class DreamCollapse
         state.Dream.AttackPressure = 0;
         state.Dream.IsHostile = false;
         state.Dream.Collapses++;
+        state.Dream.BlackoutRemaining = ctx.Balance.Pressure.BlackoutSeconds;
         ctx.RecordWorld(ActionTypes.DreamCollapse, properties: new Dictionary<string, string> { ["step"] = ctx.CurrentStep.Id });
         ctx.Events.Publish(new DreamCollapsed(ctx.Tick, mission.StepIndex));
 
-        // Too many collapses in one stay: the step is rewound as always, and the next tick starts one layer up.
-        if (ctx.Layer is { CollapsesToKick: > 0 } layer && state.Layer.Number > 1 &&
+        // Too many collapses in one stay: the step is rewound as always, and the next tick starts one layer up
+        // (the first layer has nothing above it: it starts over).
+        if (ctx.Layer is { CollapsesToKick: > 0 } layer &&
             state.Dream.Collapses - state.Layer.CollapsesAtStart >= layer.CollapsesToKick)
             state.Layer.KickPending = true;
+    }
+
+    private static void ReturnNpcs(WorldState state, MissionState mission)
+    {
+        if (mission.CheckpointNpcs is not { } before) return;
+        foreach (var npc in state.Npcs)
+        {
+            if (before.FirstOrDefault(n => n.Id == npc.Id) is not { } start) continue;
+            npc.Position = start.Position;
+            npc.Facing = start.Facing;
+        }
+    }
+
+    /// <summary>Drops whatever the chase had the NPC doing and picks its routine up where it was when the step began.</summary>
+    private static void ResumeRoutine(NpcState npc, NpcCheckpoint before)
+    {
+        NpcBehaviourSystem.StopMoving(npc);
+        npc.RoutineIndex = before.RoutineIndex;
+        npc.Waiting = before.Waiting;
+        npc.WaitRemaining = before.WaitRemaining;
+        npc.Activity = before.Activity;
+        npc.GiveWayRemaining = 0;
+        npc.TicketCheckRemaining = 0;
+        npc.BlockedSeconds = 0;
+        npc.BlockedBy = null;
     }
 
     /// <summary>

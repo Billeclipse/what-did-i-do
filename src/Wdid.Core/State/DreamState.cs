@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Wdid.Core.State;
 
 /// <summary>Global dream state: tension, attack pressure, and counters used by the level summary.</summary>
@@ -11,4 +13,8 @@ public sealed class DreamState
     public bool IsHostile { get; set; }
     public int HostileEpisodes { get; set; }
     public int Collapses { get; set; }
+
+    /// <summary>Seconds of darkness left after a collapse (the town stands still). Left out of saves while 0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float BlackoutRemaining { get; set; }
 }

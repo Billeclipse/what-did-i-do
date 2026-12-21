@@ -30,11 +30,11 @@ public sealed class LayerDataTests
         Errors(Good with { Layers = new LayersConfig { Layers = Array.Empty<LayerConfig>() } }).Should().Contain(e => e.Contains("no layers"));
 
     [Fact]
-    public void TheFirstLayer_MustBeTheBaseBalance_AndCannotThrowAnyoneOut()
+    public void TheFirstLayer_MustBeTheBaseBalance()
     {
         Errors(WithLayer(1, l => l with { SuspicionGainScale = 1.1f })).Should().ContainSingle(e => e.Contains("layer 1") && e.Contains("base balance"));
         Errors(WithLayer(1, l => l with { ExtraWatchers = new[] { Watcher("extra", 12, 16) } })).Should().Contain(e => e.Contains("base balance"));
-        Errors(WithLayer(1, l => l with { CollapsesToKick = 2 })).Should().ContainSingle(e => e.Contains("no layer above"));
+        Errors(WithLayer(1, l => l with { ChaseSpeed = 5f })).Should().ContainSingle(e => e.Contains("base balance"), "the first layer chases at npc.chaseSpeed");
         Errors(WithLayer(1, l => l with { Distortion = 0.2f, PaletteShift = 0.1f })).Should().BeEmpty("how the first layer looks is free");
     }
 
@@ -147,10 +147,8 @@ public sealed class LayerDataTests
 
         for (var collapse = 0; collapse < 2; collapse++)
         {
-            foreach (var n in world.State.Npcs) n.Suspicion = 1f;
-            world.State.Dream.AttackPressure = 100;
             runner.BeforeTick();
-            world.Tick();
+            TestWorlds.Collapse(world);
         }
 
         runner.BeforeTick();

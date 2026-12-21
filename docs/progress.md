@@ -23,6 +23,7 @@
 | G2 – The people (G2a) and world polish (G2b) | ✅ done |
 | G3 – Signals and mood (dusk) | ✅ done |
 | G4 – UI skin and declutter | ✅ done |
+| P1 – Pressure | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -926,6 +927,36 @@ People are pixel art now; mood stays on the S2/R3 marks. Core untouched.
   `godot-check.sh` green (new smoke check: the three signs), soak worst 0 managed bytes/frame. `godot/assets/` 0.22 MB.
 
 **Next:** the art update is complete (G0–G4); R5 (procedural audio) and R6 (release) from `docs/GDD-roles.md`.
+
+## P1 — Pressure (2026-12-22)
+Playtest 3 (`playtests/2026-12-22`, archived with its data): far too easy, ignoring a chase was the fastest way to play.
+- **Sprint:** 4 s of breath, 6 s to recover; once winded, no running or jumping until it is full. A breath bar sits under
+  Dream Tension.
+- **Chase speed per layer:** 4.6 / 5.0 / 5.4 tiles/s; the validator keeps every layer between walking (3) and running (6).
+- **Hostile dream:** no mission step completes; the status line says so. What was taken meanwhile counts once it is calm.
+- **Collapse:** 1.5 s blackout, every Projection back where it was when the step began, and in layer 1 the second collapse
+  starts the layer over. The blackout has one empty centred line (`DistortionLayer.BlackoutLine`) for P2.
+- **Targets (seeds 1–5 and 7):** `speedrun.json` finishes no layer: two collapses and out, in every layer. Under playtest
+  3's data the same script finishes layer 1 in 14.0 s. `careful-layers` and `careful-role-layers` finish all three layers
+  with 0 hostile episodes.
+- **Softlocks:** 120 random runs of 5 min over the three layers (a throwaway probe): 197 hostile episodes, median 19 s,
+  longest 104 s, none stuck, no overlapping bodies.
+- **Recovering from a bad name:** after a collapse in layer 1, layer 2 can still be finished without another, but only by
+  hiding after the theft, and on some seeds by running on to a second hiding place.
+- **Scripts changed:** `chaotic`, `human` and `chaotic-role` now flee to the phone booth and calm the dream (they used to
+  finish steps while hostile); `chaotic`, `caught-then-careful` and `chaotic-role` pause for breath.
+- **Old tests changed:**
+  - `PlaytestBalanceTests`, `VerdictCarryTests.RealPlaytestRuns…`: replay the old keys without the pressure rules.
+  - `DreamLayerTests.TheFirstLayer_NeverThrowsAnyoneOut` → `TheFirstLayer_StartsOver_OnTheSecondCollapse`.
+  - `LayerDataTests.TheFirstLayer_MustBeTheBaseBalance…`: may set `collapsesToKick`, may not set `chaseSpeed`.
+  - `VerdictCarryTests.TheSameCarefulRoute_InLayerThree…`: the caught run may finish later (the town goes back to its
+    places); it must be judged "disturbing". Two scores may tie at the end of the scale.
+  - `RecoveryGuardTests.CaughtOnce…`: the player hides after each theft; waiting to be unseen at the hand-over may run out.
+  - `VisionConeBuilderTests…DuringARun`: skips the blackout. Tests that force two collapses wait out the blackout between.
+- **Verify:** `dotnet test` 528 passing; script sweep on seeds 1–5 and 7 without a failed wait; Godot smoke (new checks: breath
+  bar, hostile line, blackout) and 6 min soak green, worst 0 managed bytes/frame.
+
+**Next:** P2 — hints (the blackout line).
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

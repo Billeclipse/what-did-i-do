@@ -19,6 +19,9 @@
 | R3 – Role views | ✅ done |
 | R4 – Noir presentation | replaced by the art update (`docs/design-art.md`) |
 | G0 – Art spike (art update) | ✅ done |
+| G1 – The world | ✅ done |
+| G2 – The people (G2a) and world polish (G2b) | ✅ done |
+| G3 – Signals and mood (dusk) | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -882,7 +885,25 @@ People are pixel art now; mood stays on the S2/R3 marks. Core untouched.
 - **Verify:** `dotnet test` 502 passing; Core, tools and scripts unchanged since G2a's 78-of-78 byte-identical SimRunner
   check; `godot-check.sh` green, soak worst 0 managed bytes/frame.
 
-**Next:** G3 — signals and effects, the dusk mood (max-blended cone light, ambient ≥ 40–50 %, outlined people).
+## G3 — signals and mood (2026-12-21)
+- **Dream at dusk (option A):** `DuskLayer` sits between the map and the people. The Projections' cones (the sim's own
+  polygons) are drawn as light into a mask viewport that follows the camera, dimmest first, so overlaps take the brighter
+  cone (a max, no burn-out); `dusk.gdshader` lights the map with max(layer ambient, light), capped at 95 %.
+- **Per-layer mood:** layer 1 warm, layer 2 cold blue, layer 3 grey with its reds kept; every ambient ≥ 45 % brightness,
+  so walls, furniture, doors and the counter always read. The tint fades over ~1 s on a layer change; the deeper-layer
+  distortion (wobble, hue shift, vignette) runs on top unchanged.
+- **People above the dark:** every Projection has a soft pale outline; the player keeps the white outline and gets a pink
+  ground ring and a pink chevron above the head (a colour nothing else uses).
+- **Signals:** Emotes Pack balloons for "?" (recoloured to the Suspicious orange) and "!" (its own red); the suspicion
+  arc's empty track is pale so it shows on the dark map; the searcher's line to the last known spot is outlined and
+  stronger. Floor zone labels and the counter's "ORDER" text are gone (signs are G4).
+- Screenshots: `docs/screenshots/g3/` (layers 1/2/3 at the same moment and spot, café crowd with the player, a shock with
+  alarm, a hostile chase; each at 720p and 1080p).
+- **Verify:** `dotnet test` 502 passing; Core, tools and scripts unchanged (so every SimRunner output is byte-identical);
+  `godot-check.sh` green (new smoke checks: the cones drew into the light mask, the dusk turned to layer 2's blue), soak
+  worst 0 managed bytes/frame. `godot/assets/` 0.18 MB.
+
+**Next:** G4 — UI skin (HUD, role badge, summary/verdict, mini-games in Pixel UI + KenPixel; zone signs).
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

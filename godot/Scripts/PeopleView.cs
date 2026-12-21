@@ -9,7 +9,8 @@ namespace Wdid.Presentation;
 /// Draws the people as RPG Urban Pack walkers (design-art G2): four directions from the facing, walk frames only while
 /// the Core position moved this tick (stepped by distance walked), the idle frame when still. 25+ Projections share six
 /// bodies, so each gets hair and clothes from <c>people.gdshader</c>, chosen from its id (the same look every run). The
-/// player is the one body never recoloured, drawn last with a white outline. Real staff wear a fixed work colour under
+/// player is the one body never recoloured, drawn last with a white outline and a pink chevron above the head
+/// (Projections get a soft pale outline, so nobody sinks into the dusk). Real staff wear a fixed work colour under
 /// R3's code-drawn uniform; mood is never the body's colour (the awareness views show it). A child node draws the
 /// uniforms and the carried briefcase on top, unaffected by the shader. Buffers are cached: a frame allocates nothing.
 /// </summary>
@@ -23,7 +24,8 @@ public partial class PeopleView : Node2D
     private const float T = Palette.Tile;
     private const float StepPixels = 9f; // walked distance per walk frame (one art pixel is 2 world pixels)
     private const int Bodies = 6;
-    private const int Mode = 0, Plain = 1, Silhouette = 2;
+    private const int Mode = 0, Plain = 1, Silhouette = 2, CrowdSilhouette = 3;
+    private const float CrowdOutlineAlpha = 0.5f;
 
     // Clothes 0-7 for the public (muted, none white or navy, so uniforms stay unique), then work and contact colours.
     private const int WaiterShirt = 8, ConductorJacket = 9, ContactCoat = 10;
@@ -44,6 +46,8 @@ public partial class PeopleView : Node2D
 
     private static readonly Color Shadow = new(0, 0, 0, 0.3f);
     private static readonly Color Case = new(0.35f, 0.2f, 0.1f);
+    private static readonly Color ChevronShade = new(0f, 0f, 0f, 0.75f);
+    private readonly Vector2[] _chevron = new Vector2[3];
 
     private readonly UniformPainter _uniforms = new();
     private World? _world;
@@ -91,7 +95,10 @@ public partial class PeopleView : Node2D
             var i = _order[k];
             var npc = npcs[i];
             var pos = _actors!.PixelPosition(npc.Id, npc.Position);
-            DrawWalker(BodyIn(_looks[i]), pos, npc.Facing, Frame(i, pos, _actors.Moved(npc.Id, npc.Position)), _looks[i], 1f);
+            var body = BodyIn(_looks[i]);
+            var frame = Frame(i, pos, _actors.Moved(npc.Id, npc.Position));
+            DrawOutline(body, pos, npc.Facing, frame, Code(body, 0, 0, CrowdSilhouette, CrowdOutlineAlpha));
+            DrawWalker(body, pos, npc.Facing, frame, _looks[i], 1f);
         }
 
         DrawPlayer();
@@ -116,14 +123,19 @@ public partial class PeopleView : Node2D
         if (!p.Hidden)
         {
             // Outline: the walker as a white silhouette one art pixel out in four directions, then the walker itself.
-            var outline = Code(PlayerBody, 0, 0, Silhouette, 0.95f);
-            DrawWalker(PlayerBody, at + new Vector2(-2, 0), p.Facing, frame, outline, 1f);
-            DrawWalker(PlayerBody, at + new Vector2(2, 0), p.Facing, frame, outline, 1f);
-            DrawWalker(PlayerBody, at + new Vector2(0, -2), p.Facing, frame, outline, 1f);
-            DrawWalker(PlayerBody, at + new Vector2(0, 2), p.Facing, frame, outline, 1f);
+            DrawOutline(PlayerBody, at, p.Facing, frame, Code(PlayerBody, 0, 0, Silhouette, 0.95f));
         }
 
         DrawWalker(PlayerBody, at, p.Facing, frame, Code(PlayerBody, 0, 0, Plain, alpha), 1f);
+    }
+
+    /// <summary>The walker as a silhouette one art pixel out in four directions (drawn before the walker itself).</summary>
+    private void DrawOutline(int body, Vector2 at, Vec2 facing, int frame, Color code)
+    {
+        DrawWalker(body, at + new Vector2(-2, 0), facing, frame, code, 1f);
+        DrawWalker(body, at + new Vector2(2, 0), facing, frame, code, 1f);
+        DrawWalker(body, at + new Vector2(0, -2), facing, frame, code, 1f);
+        DrawWalker(body, at + new Vector2(0, 2), facing, frame, code, 1f);
     }
 
     /// <summary>Uniforms (player and real staff) and the carried briefcase, drawn above the bodies without the shader.</summary>
@@ -141,12 +153,23 @@ public partial class PeopleView : Node2D
         var pos = _actors!.PixelPosition(ActorIds.Player, p.Position) - new Vector2(0, p.IsJumping ? 8f : p.Elevated ? 4f : 0f);
         var alpha = p.Hidden ? 0.35f : 1f;
         if (_roles!.Role is { } role) _uniforms.DrawWorn(canvas, role.Id, pos, Facing(p.Facing), alpha);
+        if (!p.Hidden) DrawChevron(canvas, pos + new Vector2(0, -24f));
         if (p.Inventory.Contains("briefcase"))
         {
             var side = p.Facing.X > 0.3f ? 7f : -15f;
             canvas.DrawRect(new Rect2(pos + new Vector2(side, 3), new Vector2(8, 7)), new Color(Case, alpha));
             canvas.DrawRect(new Rect2(pos + new Vector2(side, 3), new Vector2(8, 7)), new Color(0, 0, 0, 0.7f * alpha), false, 1f);
         }
+    }
+
+    /// <summary>The player's chevron above the head (pointing down at them), outlined so it reads on any floor or light.</summary>
+    private void DrawChevron(Node2D canvas, Vector2 tip)
+    {
+        _chevron[0] = tip + new Vector2(-6f, -7f);
+        _chevron[1] = tip;
+        _chevron[2] = tip + new Vector2(6f, -7f);
+        canvas.DrawPolyline(_chevron, ChevronShade, 6f);
+        canvas.DrawPolyline(_chevron, Palette.PlayerMarker, 3f);
     }
 
     /// <summary>

@@ -804,3 +804,32 @@ Format: date — decision. *Reason.* Alternatives considered.
   every hedge gap to a cross path one row below the pond, a path ring round the pond, 2 × 1 flower beds on open grass
   (position hash), trees on the park's outer walls. *It follows the level data if the park changes.* Paths and beds only
   repaint walkable grass, trees only stand on walls: nothing looks solid that Core lets you walk through, or the reverse.
+
+## G3 — signals and mood (2026-12-21)
+- **The dusk is a light mask plus one screen shader (`DuskLayer`, `dusk.gdshader`), not Godot lights.** The cones are the
+  sim's polygons (`ActorsView.DrawLights`) drawn opaque into a `SubViewport` with its own `World2D` whose canvas transform
+  is copied from the game view every frame; the shader, placed in the world canvas after the map and objects and before the
+  people, multiplies what is on screen by `min(max(ambient, light), 0.95)`. *Godot's canvas has no max blend: drawing the
+  cones opaque and dimmest-first makes the brighter cone win where they overlap, which is the max/lighten the owner asked
+  for, with no burn-out. Light2D occlusion would differ from perception (design-art A4).* *Alt:* additive cones on a
+  multiply (G0's look, burned out); a fog overlay with holes (cannot take a max either).
+- **Per-layer mood in `Palette.Dusk`, not in `layers.json`:** layer 1 warm (0.62, 0.5, 0.4), layer 2 cold blue
+  (0.4, 0.48, 0.66), layer 3+ grey (0.52, 0.47, 0.47) with 80 % desaturation that spares reds; every ambient is ≥ 45 %
+  luminance. *It is presentation, and a new config field would change Core and its data hash.* Desaturation runs after
+  lighting, so warm lamplight greys too: before that, the layer's hue shift (distortion shader) turned layer 3 pink.
+- **Cone light (`Palette.ConeLight`):** friendly = warm lamplight, 72 % (90 % while it sees the player); other moods =
+  35 % + 60 % of the mood colour, so a hostile cone lights the floor red. Eye bright, rim 85 % of that.
+- **Player marker = pink (1, 0.42, 0.78) ground ring + chevron above the head, both with a dark edge**, on top of G2's
+  white outline. *Pink is the one hue no mood, witness count, uniform, duty or alarm uses; ring and chevron together stay
+  findable when arcs and balloons crowd the head.* G2's pale glow disc under the player is gone (the dusk would wash it).
+- **Every Projection gets a soft pale outline** (people shader mode 3, `crowd_outline` (0.72, 0.76, 0.86) at 50 %), so
+  nobody sinks into the dark and the player's white one stays the brightest.
+- **"?" and "!" are Emotes Pack style-1 balloons** (16 px at 2×, tail just above the suspicion arc); the "?" glyph's blues
+  recoloured to the Suspicious orange in the stored PNG so the mark keeps its mood colour; the "!" is already red. Duty
+  bell and "knows" eye stay R3's code-drawn marks (no balloon fits; a balloon would hide the bell's countdown ring).
+- **Overlay re-tune:** the suspicion arc's empty part is a pale track over the dark back; the line to a searcher's last
+  known spot is outlined and at 80 %. Pulses, alarm lines and RoleView marks already read on the dusk (dark backs with
+  bright strokes) and are unchanged.
+- **Floor zone labels and the counter's "ORDER" are removed** (both half-hidden by the dusk); zone signs are G4.
+- **Screenshots: `WorldShots --set g3`.** The layer shots are framed on café, alley and station (tile 26, 11) at t = 4 s on
+  seed 7 so they differ from the café-crowd shot (framed on the player, which the camera clamps into the top-left).

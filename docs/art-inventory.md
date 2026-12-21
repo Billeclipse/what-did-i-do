@@ -64,9 +64,9 @@ Checked on 2026-12-15 against the downloaded packs (see `docs/credits.md`). The 
 | Uniform: waiter (apron) | — | **MISSING** | no apron in any pack (CHR has shirts only). Keep R3's code-drawn apron (`UniformPainter`), drawn on the body (spike: 6 px above the feet) — it reads on the URB bodies (`*-3x.png`) |
 | Uniform: conductor (cap + jacket) | — | **MISSING** | no peaked cap (CHR 136–139 / 190–193 / 244–247 / 298–301 are horned helmets and crowns). Keep the code-drawn cap |
 | Vision cones | the sim's polygons (`VisionConeBuilder`), never Godot lights | OK (code) | option A: additive light on a multiplied dusk; option B: today's translucent overlay (spike) |
-| Emote "?" / "!" | Emotes Pack `PNG/Pixel/Style 1/emote_question.png`, `emote_exclamation.png`, `emote_exclamations.png`, `emote_alert.png` | OK | G3 |
-| Emote: duty bell | — | **MISSING** | no bell balloon: `emote__.png` (empty balloon) + the code-drawn bell, or keep R3's bell |
-| Emote: "knows" eye | — | **MISSING** | no eye balloon: the empty balloon + a code-drawn eye, or keep R3's eye |
+| Emote "?" / "!" | Emotes Pack `PNG/Pixel/Style 1/emote_question.png`, `emote_exclamation.png`, `emote_exclamations.png`, `emote_alert.png` | OK | G3: `godot/assets/emotes-pack/emotes.png` = style 1 "?" (its blue recoloured to the Suspicious orange) and "!" side by side |
+| Emote: duty bell | — | **MISSING** | G3 keeps R3's code-drawn bell in its countdown ring (a balloon would hide the ring) |
+| Emote: "knows" eye | — | **MISSING** | G3 keeps R3's code-drawn eye |
 | Other S2 marks: watched ring, edge glow, suspicion arcs, notice pulses, alarm lines, last-known-position markers | — | code (unchanged) | they are drawn shapes by design; the spike draws the real `AwarenessView` / `RoleView` on the new map and they stay readable in both options |
 | HUD, summary, verdict, mini-games | Pixel UI pack 9-slices and sheet (as Stop Playing GOD! G4), Kenney Fonts `kenpixel.ttf` | OK | KenPixel (OpenGameArt 2011 version) has **capitals only**: titles and numbers only, the default font for running text (A3) |
 

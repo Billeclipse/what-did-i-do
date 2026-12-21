@@ -123,6 +123,8 @@ public partial class SmokeTest : Node
             ("layer 2 is a fresh, bigger town on a restarted mission", world.State.Npcs.Count > _projectionsOnSurface && !world.State.Mission.Completed && world.State.Mission.StepIndex == 0),
             ("summary gone, HUD shows layer 2 and its first goal", !_root.SummaryView.Showing && _root.Hud.LayerText.StartsWith("Layer 2/3") && _root.Hud.MissionText.Contains("1/5")),
             ("the views drew the new town and its look", _root.Actors.DrawCount > _drawsAtDescent && _root.Distortion.Depth > 0),
+            ("the cones drew into the dusk's light mask", _root.Actors.LightDrawCount > 0),
+            ("the dusk turned towards layer 2's cold blue", _root.Dusk.Ambient.Z > Palette.Dusk(1).Ambient.B + 0.01f),
             ("the readout saw watchers and a noticed act", _sawWatched && _sawPulse),
             ("awareness overlay and screen-edge indicator drew", _root.Awareness.DrawCount > 0 && _root.Vignette.PeakStrength > 0),
             ("role views drew, and without a role there is no badge", _root.RoleView.DrawCount > 0 && !_root.Hud.Badge.Visible && _root.Roles.Role is null),

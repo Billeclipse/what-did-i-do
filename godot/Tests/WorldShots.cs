@@ -8,8 +8,9 @@ namespace Wdid.Presentation.Tests;
 /// scripted mode (seed 7) and saves frames at the game's own zoom rule as <c>&lt;shot&gt;-&lt;height&gt;p.png</c>.
 /// <c>--set g1</c> (the world): café, station, platform without and with the train, Tab overview, kitchen with the cabinet
 /// open. <c>--set g2</c> (the people, default): café crowd, kitchen with the chef, station with the ticket inspector, the
-/// player in each uniform, Tab overview. Run it once per window size:
-/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2] [--out &lt;dir&gt;]</c>.
+/// player in each uniform, Tab overview. <c>--set g3</c> (signals and mood): the same moment and spot in layers 1, 2
+/// and 3, the café crowd round the player, a shock with its alarm lines, a hostile chase. Run it once per window size:
+/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
 {
@@ -35,6 +36,7 @@ public sealed partial class WorldShots : Node
 
             DirAccess.MakeDirRecursiveAbsolute(_out);
             if (set == "g1") await World();
+            else if (set == "g3") await Signals();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             GetTree().Quit(0);
@@ -73,6 +75,39 @@ public sealed partial class WorldShots : Node
         await Uniform("conductor", "conductor-role.json");
     }
 
+    private async Task Signals()
+    {
+        for (var layer = 1; layer <= 3; layer++)
+        {
+            var runner = Start("res://Tests/smoke_script.json", layer);
+            Play(runner, () => _root.World.TimeSeconds >= 4);
+            await Shot($"layer{layer}", Tile(26, 11)); // café, alley and station in one frame
+        }
+
+        var cafe = Start("res://Tests/smoke_script.json");
+        Play(cafe, () => _root.World.TimeSeconds >= 4);
+        await Shot("cafe-crowd-player", At("player"));
+
+        var chaos = Start(Script("chaotic.json"));
+        Play(chaos, () => _root.Notice.PulseShocked && _root.Notice.PulseTick == _root.World.State.Tick - 1 && _root.Notice.AlarmTick == _root.Notice.PulseTick);
+        if (!_root.Notice.PulseShocked) throw new InvalidOperationException("chaotic.json never shows a shock with an alarm");
+        await Shot("shock-alarm", At("player"));
+
+        Play(chaos, Chased);
+        if (!Chased()) throw new InvalidOperationException("chaotic.json never shows a hostile chase");
+        await Shot("hostile-chase", At("player"));
+    }
+
+    /// <summary>A hostile Projection that sees the player within six tiles, the player in the open.</summary>
+    private bool Chased()
+    {
+        var p = _root.World.State.Player;
+        return !p.Hidden && _root.World.State.Npcs.Exists(n => n.Mood == Wdid.Core.State.NpcMood.Hostile && n.SeesPlayer
+            && Wdid.Core.Geometry.Vec2.Distance(n.Position, p.Position) < 6);
+    }
+
+    private static string Script(string file) => ProjectSettings.GlobalizePath("res://").TrimEnd('/') + "/../scripts/" + file;
+
     /// <summary>Plays a role script until the player wears <paramref name="role"/> in the open, then frames the player.</summary>
     private async Task Uniform(string role, string script)
     {
@@ -85,7 +120,7 @@ public sealed partial class WorldShots : Node
         await Shot("player-" + role, At("player"));
     }
 
-    private ScriptRunner Start(string script)
+    private ScriptRunner Start(string script, int layer = 1)
     {
         if (_root is not null)
         {
@@ -96,6 +131,7 @@ public sealed partial class WorldShots : Node
         _root = GD.Load<PackedScene>("res://Scenes/Main.tscn").Instantiate<GameRoot>();
         _root.ScriptedMode = true;
         _root.Seed = 7;
+        _root.StartLayer = layer;
         AddChild(_root);
         var json = script.StartsWith("res://", StringComparison.Ordinal) ? Godot.FileAccess.GetFileAsString(script) : System.IO.File.ReadAllText(script);
         return new ScriptRunner(_root.World, CommandScript.Parse(json));

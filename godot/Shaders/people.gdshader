@@ -3,7 +3,8 @@
 // carries a CODE, decoded here (PeopleView.Code writes it):
 //   r = (hair + 16 * body) / 255   body: the RPG Urban Pack walker 0-5, hair: index into hair[]
 //   g = clothes / 255              index into clothes[]
-//   b = mode / 255                 0 recolour, 1 plain (the player), 2 silhouette (outline colour)
+//   b = mode / 255                 0 recolour, 1 plain (the player), 2 silhouette (outline colour),
+//                                  3 silhouette (crowd outline colour: a Projection's pale rim on the dusk)
 //   a = alpha
 // Skin, eyes and the dark outline are never changed; only each walker's own hair and top colours are swapped.
 shader_type canvas_item;
@@ -11,6 +12,7 @@ shader_type canvas_item;
 uniform vec3 hair[8];
 uniform vec3 clothes[16];
 uniform vec3 outline_colour = vec3(1.0);
+uniform vec3 crowd_outline = vec3(0.72, 0.76, 0.86);
 
 varying vec4 code;
 
@@ -46,6 +48,8 @@ void fragment() {
 	float alpha = tex.a * code.a;
 	if (mode == 2) {
 		COLOR = vec4(outline_colour, alpha);
+	} else if (mode == 3) {
+		COLOR = vec4(crowd_outline, alpha);
 	} else if (mode == 1) {
 		COLOR = vec4(tex.rgb, alpha);
 	} else {

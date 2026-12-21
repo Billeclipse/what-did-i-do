@@ -7,16 +7,17 @@ using Wdid.Core.State;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// Draws the Projections' vision cones and the player's soft glow; the people themselves are its child
-/// <see cref="PeopleView"/> (walker sprites, drawn above the cones). Cones are the exact visibility polygons from Core's <see cref="VisionConeBuilder"/>, built from the eye position and
-/// facing the last perception pass used — what is shaded is exactly what that NPC can see. Bodies are interpolated
+/// Owns the Projections' vision cones and draws the player's ground ring; the people themselves are its child
+/// <see cref="PeopleView"/> (walker sprites, drawn above the ring). Cones are the exact visibility polygons from Core's
+/// <see cref="VisionConeBuilder"/>, built from the eye position and facing the last perception pass used — what is lit is
+/// exactly what that NPC can see. They are drawn as light into the dusk's mask (<see cref="DrawLights"/>), not here. Bodies are interpolated
 /// between ticks. All buffers are cached: drawing a frame allocates no managed memory. What the Projections think of the
 /// player (suspicion, marks, pulses) is drawn on top by <see cref="AwarenessView"/>. Real staff wear their role's uniform and
 /// so does the player while in a role (<see cref="RoleReadout"/>, drawn by <see cref="UniformPainter"/> via the people view).
 /// </summary>
 public partial class ActorsView : Node2D
 {
-    /// <summary>Share of a friendly cone's normal opacity left while its owner does not see the player.</summary>
+    /// <summary>Share of a friendly cone's normal opacity left while its owner does not see the player (the G0 spike's daylight cones).</summary>
     public const float IdleConeOpacity = 0.3f;
 
     private static readonly Vector2[] NoUvs = Array.Empty<Vector2>();
@@ -25,7 +26,10 @@ public partial class ActorsView : Node2D
     private readonly Dictionary<string, ConeCache> _cones = new();
     private readonly Vector2[] _triangle = new Vector2[3];
     private readonly Color[] _triangleColors = new Color[3];
-    private static readonly Color Glow = new(1f, 1f, 1f, 0.13f);
+    private static readonly Color MarkerShade = new(0f, 0f, 0f, 0.6f);
+    private static readonly Color RimLight = new(0.85f, 0.85f, 0.85f, 1f);
+    private int[] _lightOrder = Array.Empty<int>();
+    private float[] _lightKeys = Array.Empty<float>();
 
     private World? _world;
     private RoleReadout? _roles;
@@ -33,6 +37,9 @@ public partial class ActorsView : Node2D
 
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
     public long DrawCount { get; private set; }
+
+    /// <summary>Number of times the cones were drawn into the dusk's light mask (proves the mask runs headless too).</summary>
+    public long LightDrawCount { get; private set; }
 
     /// <summary>0..1 between the previous and the current tick.</summary>
     public float Alpha { get; set; } = 1f;
@@ -80,38 +87,63 @@ public partial class ActorsView : Node2D
     {
         if (_world is null) return;
         DrawCount++;
-        var npcs = _world.State.Npcs;
-        for (var i = 0; i < npcs.Count; i++) DrawCone(npcs[i], npcs[i].EyeRange, npcs[i].EyeHalfAngle);
         if (_world.State.Player.Hidden) return;
-        // The player's soft glow: a pale disc under the walker, so the eye finds them in a crowd.
-        var at = PixelPosition("player", _world.State.Player.Position);
-        DrawCircle(at, 17f, Glow);
-        DrawCircle(at, 12f, Glow);
+        // The player's ground ring: drawn under the walker, above the dusk, so the eye finds them in a crowd.
+        var at = PixelPosition("player", _world.State.Player.Position) + new Vector2(0, 11f);
+        DrawSetTransform(at, 0f, new Vector2(1f, 0.45f));
+        DrawArc(Vector2.Zero, 13f, 0, Mathf.Tau, 28, MarkerShade, 6f);
+        DrawArc(Vector2.Zero, 13f, 0, Mathf.Tau, 28, Palette.PlayerMarker, 3f);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
-    private void DrawCone(NpcState npc, float range, float halfAngle)
+    /// <summary>
+    /// Draws every cone as light into the dusk's light mask (<see cref="DuskLayer"/>): opaque, dimmest first, so where cones
+    /// overlap the brighter one wins (a max, never a sum). Brightest at the eye, a little dimmer at the rim.
+    /// </summary>
+    public void DrawLights(Node2D canvas)
+    {
+        if (_world is null) return;
+        LightDrawCount++;
+        var npcs = _world.State.Npcs;
+        if (_lightOrder.Length != npcs.Count)
+        {
+            _lightOrder = new int[npcs.Count]; // only when the cast changes (a new layer)
+            _lightKeys = new float[npcs.Count];
+        }
+
+        for (var i = 0; i < npcs.Count; i++)
+        {
+            _lightOrder[i] = i;
+            var c = Palette.ConeLight(npcs[i].Mood, npcs[i].SeesPlayer);
+            _lightKeys[i] = c.R + c.G + c.B;
+        }
+
+        Array.Sort(_lightKeys, _lightOrder, 0, npcs.Count);
+        for (var k = 0; k < npcs.Count; k++) DrawCone(canvas, npcs[_lightOrder[k]]);
+    }
+
+    private void DrawCone(Node2D canvas, NpcState npc)
     {
         // A deeper layer brings Projections this view has not drawn yet (allocates once per new Projection, on a layer change).
         if (!_cones.TryGetValue(npc.Id, out var cache)) _cones[npc.Id] = cache = new ConeCache();
         if (cache.Tick != _world!.State.Tick)
         {
-            _builder!.Build(npc.EyePosition, npc.EyeFacing, range, halfAngle, cache.Rim);
+            _builder!.Build(npc.EyePosition, npc.EyeFacing, npc.EyeRange, npc.EyeHalfAngle, cache.Rim);
             cache.SetPixels();
             cache.Eye = Palette.ToPixels(npc.EyePosition);
             cache.Tick = _world.State.Tick;
         }
 
         if (cache.Count < 2) return;
-        // A friendly Projection that does not see the player is background: its cone fades so the ones that matter stand out.
-        var opacity = npc.Mood != NpcMood.Friendly ? 0.14f : npc.SeesPlayer ? 0.07f : 0.07f * IdleConeOpacity;
-        var color = new Color(Palette.Mood(npc.Mood), opacity);
-        _triangleColors[0] = _triangleColors[1] = _triangleColors[2] = color;
+        var light = Palette.ConeLight(npc.Mood, npc.SeesPlayer);
+        _triangleColors[0] = light;
+        _triangleColors[1] = _triangleColors[2] = light * RimLight;
         _triangle[0] = cache.Eye;
         for (var i = 1; i < cache.Count; i++)
         {
             _triangle[1] = cache.Pixels[i - 1];
             _triangle[2] = cache.Pixels[i];
-            DrawPrimitive(_triangle, _triangleColors, NoUvs);
+            canvas.DrawPrimitive(_triangle, _triangleColors, NoUvs);
         }
     }
 

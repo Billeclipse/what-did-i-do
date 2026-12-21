@@ -7,23 +7,18 @@ namespace Wdid.Presentation;
 
 /// <summary>
 /// Draws dynamic level objects with the CC0 packs (<see cref="SpriteCatalog"/>): hiding spots, items on the ground,
-/// props (bent or not, the cabinet locked or open), the train or its empty track, and zone labels.
-/// Static lookups (train area, prop state indices, label list) are computed once; a frame allocates nothing.
+/// props (bent or not, the cabinet locked or open), the train or its empty track. Zone names are
+/// left to G4's signs (G3 removed the floor labels and the counter's "ORDER", which the dusk half-hid).
+/// Static lookups (train area, prop state indices) are computed once; a frame allocates nothing.
 /// </summary>
 public partial class LevelObjectsView : Node2D
 {
-    private static readonly (string Text, float X, float Y)[] ZoneLabels =
-    {
-        ("THE CAFÉ", 6f, 12.6f), ("KITCHEN", 14.3f, 5.7f), ("STATION", 40.5f, 12.6f), ("PARK", 2.0f, 32.6f),
-    };
-
     private const float T = Palette.Tile;
     private static readonly Color CupboardInside = new(0.2f, 0.14f, 0.1f);
     private static readonly Color CupboardDoor = new(0.8f, 0.62f, 0.45f);
 
     private World? _world;
     private SpriteCatalog? _art;
-    private Font? _font;
     private Rect2? _trainRect;
     private int[] _propStateIndex = Array.Empty<int>();
 
@@ -31,7 +26,6 @@ public partial class LevelObjectsView : Node2D
     {
         _world = world;
         _art = art;
-        _font = ThemeDB.FallbackFont;
         _trainRect = FindTrainRect(world);
         var props = world.Config.Level.Props;
         _propStateIndex = new int[props.Count];
@@ -67,9 +61,6 @@ public partial class LevelObjectsView : Node2D
         {
             if (item.OnGround) DrawItem(_art, item.Id, Palette.ToPixels(item.Position));
         }
-
-        foreach (var (text, x, y) in ZoneLabels)
-            DrawString(_font, new Vector2(x * T, y * T), text, HorizontalAlignment.Left, -1, 12, new Color(1, 1, 1, 0.55f));
     }
 
     private static Rect2 Cell(int x, int y) => new(x * T, y * T, T, T);
@@ -116,9 +107,6 @@ public partial class LevelObjectsView : Node2D
                 DrawArc(c, 9, 0, Mathf.Tau, 20, SpriteCatalog.ClockRim, 2);
                 DrawLine(c, c + (state.Bent ? new Vector2(7, 7) : new Vector2(0, -7)), SpriteCatalog.Ink, 2);
                 DrawLine(c, c + (state.Bent ? new Vector2(-6, 2) : new Vector2(5, 0)), SpriteCatalog.Ink, 2);
-                break;
-            case "counter":
-                DrawString(_font, c + new Vector2(-17, -20), "ORDER", HorizontalAlignment.Left, -1, 11, Colors.White);
                 break;
             case "cabinet":
                 DrawCabinet(art, cell, state.Unlocked);

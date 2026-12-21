@@ -6,8 +6,8 @@ namespace Wdid.Presentation;
 
 /// <summary>
 /// Makes being noticed readable without toasts, drawn over the actors from Core only (<see cref="NoticeReadout"/> and the
-/// world state): a suspicion arc above every Projection's head (with a notch where it turns hostile), "?" when Suspicious
-/// and "!" when Hostile, the spot a searcher is heading for (its last known player position), a ring around the player
+/// world state): a suspicion arc above every Projection's head (with a notch where it turns hostile), an Emotes Pack "?"
+/// balloon when Suspicious and "!" when Hostile, the spot a searcher is heading for (its last known player position), a ring around the player
 /// while anyone watches, and a short expanding pulse — on the player and on each witness — when a strange act is noticed,
 /// coloured by how many saw it. A shocked witness gets a second, wider ring, and a line runs from it to everyone it alarms.
 /// Allocates nothing per frame.
@@ -17,21 +17,25 @@ public partial class AwarenessView : Node2D
     /// <summary>How long the notice pulse (and an alarm line) lasts, in simulated seconds.</summary>
     public const float PulseSeconds = 0.6f;
 
-    private const string MarkSuspicious = "?";
-    private const string MarkHostile = "!";
+    /// <summary>The Emotes Pack balloons (style 1): "?" recoloured to the Suspicious orange, then "!" in its own red.</summary>
+    public const string EmotesPath = "res://assets/emotes-pack/emotes.png";
+
+    private static readonly Rect2 BalloonSuspicious = new(0, 0, 16, 16);
+    private static readonly Rect2 BalloonHostile = new(16, 0, 16, 16);
     private const float ArcRadius = 28f;
     private const float ArcTrackWidth = 9f;
     private const float ArcFillWidth = 6f;
     private const float ArcStart = -Mathf.Pi * 5f / 6f; // 120° centred above the head
     private const float ArcSpan = Mathf.Pi * 2f / 3f;
-    private static readonly Color ArcBack = new(0, 0, 0, 0.55f);
+    private static readonly Color ArcBack = new(0, 0, 0, 0.6f);
+    private static readonly Color ArcTrack = new(0.9f, 0.92f, 1f, 0.22f); // the empty part stays visible on the dark map
     private static readonly Color Notch = new(1, 1, 1, 0.9f);
     private static readonly Color Outline = new(0, 0, 0, 0.85f);
 
     private World? _world;
     private ActorsView? _actors;
     private NoticeReadout? _notice;
-    private Font? _font;
+    private Texture2D? _balloons;
 
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
     public long DrawCount { get; private set; }
@@ -41,7 +45,7 @@ public partial class AwarenessView : Node2D
         _world = world;
         _actors = actors;
         _notice = notice;
-        _font = ThemeDB.FallbackFont;
+        _balloons = GD.Load<Texture2D>(EmotesPath) ?? throw new InvalidOperationException($"{EmotesPath} does not load");
     }
 
     /// <summary>
@@ -110,22 +114,19 @@ public partial class AwarenessView : Node2D
         {
             // Nobody at 0 carries an arc: an empty track over every head hides the few that matter.
             DrawArc(pos, ArcRadius, ArcStart, ArcStart + ArcSpan, 20, ArcBack, ArcTrackWidth);
+            DrawArc(pos, ArcRadius, ArcStart, ArcStart + ArcSpan, 20, ArcTrack, ArcFillWidth);
             DrawArc(pos, ArcRadius, ArcStart, ArcStart + (ArcSpan * fill), 20, color, ArcFillWidth);
             var hostileAt = ArcStart + (ArcSpan * _world!.Config.Balance.States.HostileEnter);
             var dir = new Vector2(MathF.Cos(hostileAt), MathF.Sin(hostileAt));
             DrawLine(pos + (dir * (ArcRadius - 6f)), pos + (dir * (ArcRadius + 6f)), Notch, 2f);
         }
 
-        var mark = npc.Mood switch
-        {
-            NpcMood.Suspicious => MarkSuspicious,
-            NpcMood.Hostile => MarkHostile,
-            _ => null,
-        };
-        if (mark is null) return;
-        var at = pos + new Vector2(-5, -ArcRadius - 9f);
-        DrawStringOutline(_font, at, mark, HorizontalAlignment.Left, -1, 22, 6, Outline);
-        DrawString(_font, at, mark, HorizontalAlignment.Left, -1, 22, color);
+        Rect2 balloon;
+        if (npc.Mood == NpcMood.Suspicious) balloon = BalloonSuspicious;
+        else if (npc.Mood == NpcMood.Hostile) balloon = BalloonHostile;
+        else return;
+        // 16 px art at 2x, its tail just above the arc.
+        DrawTextureRectRegion(_balloons, new Rect2(pos + new Vector2(-16f, -ArcRadius - 34f), new Vector2(32f, 32f)), balloon);
     }
 
     /// <summary>
@@ -143,7 +144,8 @@ public partial class AwarenessView : Node2D
     /// <summary>Where a pursuer thinks the player is: a crossed ring at the spot and a faint line to it.</summary>
     private void DrawLastKnown(Vector2 from, Vector2 spot, Color color)
     {
-        DrawLine(from, spot, new Color(color, 0.45f), 1.5f);
+        DrawLine(from, spot, Outline, 3.5f);
+        DrawLine(from, spot, new Color(color, 0.8f), 1.5f);
         DrawArc(spot, 9f, 0, Mathf.Tau, 20, Outline, 4f);
         DrawArc(spot, 9f, 0, Mathf.Tau, 20, color, 2f);
         DrawLine(spot + new Vector2(-4, -4), spot + new Vector2(4, 4), color, 2f);

@@ -55,6 +55,7 @@ public partial class GameRoot : Node2D
     public MiniGameOverlay Overlay { get; private set; } = null!;
     public SummaryView SummaryView { get; private set; } = null!;
     public DistortionLayer Distortion { get; private set; } = null!;
+    public DuskLayer Dusk { get; private set; } = null!;
 
     /// <summary>True once the root finished building its children.</summary>
     public bool IsReady { get; private set; }
@@ -82,9 +83,12 @@ public partial class GameRoot : Node2D
         AddChild(objects);
         objects.Bind(World, art);
         Roles = new RoleReadout(World);
+        Dusk = new DuskLayer(); // between the map and the people: it dims only what was drawn before it
+        AddChild(Dusk);
         Actors = new ActorsView();
         AddChild(Actors);
         Actors.Bind(World, Roles, art);
+        Dusk.Bind(World, Actors);
         Notice = new NoticeReadout(World);
         Awareness = new AwarenessView();
         AddChild(Awareness);

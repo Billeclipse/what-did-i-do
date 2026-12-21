@@ -833,3 +833,30 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Floor zone labels and the counter's "ORDER" are removed** (both half-hidden by the dusk); zone signs are G4.
 - **Screenshots: `WorldShots --set g3`.** The layer shots are framed on café, alley and station (tile 26, 11) at t = 4 s on
   seed 7 so they differ from the café-crowd shot (framed on the player, which the camera clamps into the top-left).
+
+## G4 — UI skin and declutter (2026-12-21)
+- **One skin class (`UiSkin`):** the Pixel UI pack's `9-Slice/space.png` darkened by modulate (0.34, 0.36, 0.5, 0.94)
+  for every panel, `space_inlay.png` for bars and sign plates, KenPixel for titles and numbers. *The space frame is the
+  pack's one cool, plain 9-slice; darkened, it sits in the dusk instead of on it. Ancient/Colored frames are warm or
+  loud.* Text for KenPixel is upper-cased once when it changes (it has no lowercase). *Alt:* SPG's tan sheet panel
+  (too warm for a dream at dusk).
+- **HUD layout: nothing on the top-right corner.** At the camera's top clamp the train and platform run along the top of
+  the screen, so Dream Tension and the layer line moved into a panel at the bottom right (above the help line); the
+  mission panel stays top left. The status line sits centred just above the higher of the bottom panels. *The owner's G3
+  review: the layer line sat on the train.*
+- **Toasts:** a framed panel at the bottom left, three at most (the pool is three), the newest brightest and each older
+  one 28 % dimmer, all fading over their last 0.8 s; while the player (with the marks round them) would be under the
+  panel it moves up under the mission panel. Panels are re-pinned to their anchor point after a change, so they also
+  shrink. *"Never covers the playable area" is read as never covering the player: every corner of a follow camera shows
+  map, and only the player's surroundings are guaranteed to matter.*
+- **Signs (`SignsView`) from the level:** "ORDER" on the counter prop's front, "STAFF ONLY" over each kitchen door that
+  has café below it, "STATION" centred over the lowest row of station doors (the street entrance). Drawn after the dusk
+  and before the people, once (static). *Placing them from data keeps them right if the map changes.*
+- **Balloons only on a change of mood, at most three, ~2 s:** a Projection that turns Suspicious or Hostile gets its
+  balloon from that tick (full for 1.5 s, out by 2 s); the three most suspicious (nearest breaking ties) are drawn, and
+  one closer than 30 px to a drawn balloon is skipped. The arc and its colour keep showing the mood after the balloon
+  is gone. *The G3 shots showed columns of balloons in a crowd.* Arcs shrink to 72 % when another Projection is within
+  40 px.
+- **Edge glow** colour mixed 45 % with the layer's dusk tone (brightened to full), band 36 px (was 56), opacity lowered
+  (watched 0.14–0.45, flash 0.4–0.5). *Yellow over layer 2's blue read as yellow-green.*
+- **Screenshots: `WorldShots --set g4`.** The kitchen-door chase is G3's moment (chaotic.json, seed 7).

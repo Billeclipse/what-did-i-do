@@ -9,8 +9,10 @@ namespace Wdid.Presentation.Tests;
 /// <c>--set g1</c> (the world): café, station, platform without and with the train, Tab overview, kitchen with the cabinet
 /// open. <c>--set g2</c> (the people, default): café crowd, kitchen with the chef, station with the ticket inspector, the
 /// player in each uniform, Tab overview. <c>--set g3</c> (signals and mood): the same moment and spot in layers 1, 2
-/// and 3, the café crowd round the player, a shock with its alarm lines, a hostile chase. Run it once per window size:
-/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3] [--out &lt;dir&gt;]</c>.
+/// and 3, the café crowd round the player, a shock with its alarm lines, a hostile chase. <c>--set g4</c> (UI skin): HUD in play,
+/// toasts, a mini-game, the verdict, the hostile chase in the kitchen door (G3's moment), layer 2 watched. Run it once per
+/// window size:
+/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
 {
@@ -37,6 +39,7 @@ public sealed partial class WorldShots : Node
             DirAccess.MakeDirRecursiveAbsolute(_out);
             if (set == "g1") await World();
             else if (set == "g3") await Signals();
+            else if (set == "g4") await Interface();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             GetTree().Quit(0);
@@ -96,6 +99,31 @@ public sealed partial class WorldShots : Node
         Play(chaos, Chased);
         if (!Chased()) throw new InvalidOperationException("chaotic.json never shows a hostile chase");
         await Shot("hostile-chase", At("player"));
+    }
+
+    private async Task Interface()
+    {
+        var smoke = Start("res://Tests/smoke_script.json");
+        Play(smoke, () => _root.World.TimeSeconds >= 4);
+        await Shot("hud-play", At("player"));
+        Play(smoke, () => _root.Overlay.Showing);
+        if (!_root.Overlay.Showing) throw new InvalidOperationException("the smoke script never shows a mini-game");
+        await Shot("minigame", At("player"));
+        Play(smoke, () => _root.SummaryView.Showing);
+        if (!_root.SummaryView.Showing) throw new InvalidOperationException("the smoke script never reaches the verdict");
+        await Shot("verdict", At("player"));
+
+        var chaos = Start(Script("chaotic.json"));
+        Play(chaos, () => _root.Notice.PulseShocked && _root.Notice.PulseTick == _root.World.State.Tick - 1 && _root.Notice.AlarmTick == _root.Notice.PulseTick);
+        await Shot("toasts", At("player"));
+        Play(chaos, Chased);
+        if (!Chased()) throw new InvalidOperationException("chaotic.json never shows a hostile chase");
+        await Shot("kitchen-chase", At("player"));
+
+        var deeper = Start("res://Tests/smoke_script.json", 2);
+        Play(deeper, () => _root.Notice.Watchers > 0 && Wdid.Core.Simulation.NoticeReadout.Severity(_root.Notice.WorstWatcherMood) >= Wdid.Core.Simulation.NoticeReadout.Severity(Wdid.Core.State.NpcMood.Uneasy));
+        if (_root.Notice.Watchers == 0) throw new InvalidOperationException("layer 2 never shows an uneasy watcher");
+        await Shot("layer2-watched", At("player"));
     }
 
     /// <summary>A hostile Projection that sees the player within six tiles, the player in the open.</summary>

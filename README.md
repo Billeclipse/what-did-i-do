@@ -82,12 +82,13 @@ service and the real staff look twice. Roles are drawn on screen (R3: uniforms, 
 the world (G1: floors, walls, doors, furniture, the train; `docs/screenshots/g1/`) and the people (G2: walkers with a
 look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish in `docs/screenshots/g2b/`) and the signals and dusk mood
 (G3: cones as light on a dimmed map tinted per layer, outlined people, a marker on the player, emote balloons;
-`docs/screenshots/g3/`) are done; the UI skin (G4) comes next. Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+`docs/screenshots/g3/`) and the UI skin (G4: Pixel UI frames, KenPixel titles, signs, decluttered marks;
+`docs/screenshots/g4/`) are done. Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
-people are drawn with the packs since G1–G2, the "?"/"!" balloons since G3; the other signals, uniforms and the UI are
-still drawn in code. No third-party audio.
+people are drawn with the packs since G1–G2, the "?"/"!" balloons since G3, the UI frames and KenPixel titles since G4;
+the other signals and the uniforms are still drawn in code. No third-party audio.
 
 ---
 
@@ -253,7 +254,7 @@ Art-update shots at the game's own zoom (2× art at 720p, 3× at 1080p) → `doc
 `--set g1` (the world: café, kitchen with the cabinet open, station, platform with and without the train, Tab overview) or
 `--set g2` (default, the people: café crowd, kitchen with the chef, station with the inspector, player in each uniform,
 overview) or `--set g3` (signals and mood: layers 1/2/3 at the same moment, café crowd with the player, shock + alarm,
-hostile chase):
+hostile chase) or `--set g4` (UI: HUD in play, toasts, mini-game, verdict, kitchen-door chase, layer 2 watched):
 ```bash
 godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn -- --set g2
 godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn -- --set g2

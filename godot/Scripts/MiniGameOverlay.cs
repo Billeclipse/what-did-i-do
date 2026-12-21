@@ -60,10 +60,9 @@ public partial class MiniGameOverlay : CanvasLayer
         if (_world is null || CurrentGame() is not { } game) return;
         var size = c.Size;
         var panel = new Rect2((size.X / 2) - 230, (size.Y / 2) - 150, 460, 300);
-        c.DrawRect(panel, new Color(0.05f, 0.05f, 0.12f, 0.85f));
-        c.DrawRect(panel, new Color(0.6f, 0.7f, 1f, 0.6f), false, 2);
+        c.DrawStyleBox(UiSkin.Panel, panel);
         var title = game.Id switch { BreatheGame.GameId => "BREATHE", TotemGame.GameId => "TOTEM", KickGame.GameId => "KICK", _ => game.Id };
-        c.DrawString(_font, panel.Position + new Vector2(0, 30), title, HorizontalAlignment.Center, panel.Size.X, 22, Colors.White);
+        c.DrawString(UiSkin.Pixel, panel.Position + new Vector2(0, 32), title, HorizontalAlignment.Center, panel.Size.X, 24, UiSkin.Text);
         c.DrawString(_font, panel.Position + new Vector2(0, 56), game.Instructions, HorizontalAlignment.Center, panel.Size.X, 13, new Color(0.8f, 0.85f, 1f));
         var center = panel.GetCenter() + new Vector2(0, 20);
         switch (game)
@@ -83,8 +82,8 @@ public partial class MiniGameOverlay : CanvasLayer
         c.DrawCircle(center, Math.Max(2, b.Radius * max), inRing ? new Color(0.5f, 1f, 0.7f, 0.8f) : new Color(0.6f, 0.75f, 1f, 0.6f));
         if (_statLine.Changed(HashCode.Combine(1, b.GoodBreaths, b.Mistakes, (int)MathF.Ceiling(b.TimeLeft))))
             _statLine.Text = string.Create(CultureInfo.InvariantCulture,
-                $"Breaths {b.GoodBreaths}/{b.BreathsToWin}   Mistakes {b.Mistakes}/{b.MistakesToLose}   {MathF.Ceiling(b.TimeLeft):0}s");
-        c.DrawString(_font, panel.Position + new Vector2(16, panel.Size.Y - 16), _statLine.Text, HorizontalAlignment.Left, -1, 13, Colors.White);
+                $"BREATHS {b.GoodBreaths}/{b.BreathsToWin}   MISTAKES {b.Mistakes}/{b.MistakesToLose}   {MathF.Ceiling(b.TimeLeft):0}S");
+        DrawStat(c, panel);
     }
 
     private void DrawSymbol(Control c, int symbol, Vector2 at, float r, float alpha)
@@ -126,7 +125,7 @@ public partial class MiniGameOverlay : CanvasLayer
             }
 
             var seconds = (int)MathF.Ceiling(t.TimeLeft);
-            if (_turnLine.Changed(seconds)) _turnLine.Text = "Your turn — " + seconds.ToString(CultureInfo.InvariantCulture) + "s";
+            if (_turnLine.Changed(seconds)) _turnLine.Text = "Your turn — " + seconds.ToString(CultureInfo.InvariantCulture) + " s";
             c.DrawString(_font, panel.Position + new Vector2(0, panel.Size.Y - 50), _turnLine.Text, HorizontalAlignment.Center, panel.Size.X, 14, Colors.White);
         }
 
@@ -148,8 +147,15 @@ public partial class MiniGameOverlay : CanvasLayer
         c.DrawLine(new Vector2(x, bar.Position.Y - 8), new Vector2(x, bar.End.Y + 8), Colors.White, 3);
         if (_statLine.Changed(HashCode.Combine(3, k.Streak, k.Misses, (int)MathF.Ceiling(k.TimeLeft))))
             _statLine.Text = string.Create(CultureInfo.InvariantCulture,
-                $"Streak {k.Streak}/{k.HitsToWin}   Misses {k.Misses}/{k.MissesToLose}   {MathF.Ceiling(k.TimeLeft):0}s");
-        c.DrawString(_font, panel.Position + new Vector2(16, panel.Size.Y - 16), _statLine.Text, HorizontalAlignment.Left, -1, 13, Colors.White);
+                $"STREAK {k.Streak}/{k.HitsToWin}   MISSES {k.Misses}/{k.MissesToLose}   {MathF.Ceiling(k.TimeLeft):0}S");
+        DrawStat(c, panel);
+    }
+
+    /// <summary>The numbers line at the foot of the panel, in KenPixel on an inlay strip.</summary>
+    private void DrawStat(Control c, Rect2 panel)
+    {
+        c.DrawStyleBox(UiSkin.Inlay, new Rect2(panel.Position.X + 10, panel.End.Y - 34, panel.Size.X - 20, 24));
+        c.DrawString(UiSkin.Pixel, new Vector2(panel.Position.X, panel.End.Y - 16), _statLine.Text, HorizontalAlignment.Center, panel.Size.X, 16, UiSkin.Text);
     }
 
     /// <summary>A string that the caller rebuilds only when <see cref="Changed"/> reports a new key.</summary>

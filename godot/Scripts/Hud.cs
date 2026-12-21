@@ -8,15 +8,20 @@ using Wdid.Core.State;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// Heads-up display: mission step, the dream's layer, inventory, train timer, Dream Tension meter, the worn role's badge
-/// (<see cref="RoleBadge"/>), hidden/hostile indicators and short toasts for events ("Someone saw you run"). Every text is
-/// rebuilt only when the values behind it change and toasts use a fixed pool of labels, so an ordinary frame allocates
-/// nothing.
+/// Heads-up display in the Pixel UI skin (<see cref="UiSkin"/>): top left the mission step with inventory, train timer
+/// and queue; bottom right the Dream Tension meter and the dream's layer (kept off the top edge, where the train runs);
+/// the worn role's badge (<see cref="RoleBadge"/>), hidden/hostile status, and up to three toasts for events ("Someone
+/// saw you run") in a framed panel at the bottom left — older ones dimmer — that moves up under the mission panel while
+/// the player is under it. Every text is rebuilt only when the values behind it change and toasts use a fixed pool of
+/// labels, so an ordinary frame allocates nothing.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
     private const double ToastSeconds = 3.5;
-    private const int ToastPoolSize = 6;
+    private const int ToastPoolSize = 3;
+    private const float Margin = 16f;
+    private const float HelpHeight = 34f;
+    private const float ToastWidth = 440f;
     private readonly Toast[] _toasts = new Toast[ToastPoolSize];
     private readonly Dictionary<string, double> _lastToast = new();
     private readonly StringBuilder _builder = new();
@@ -27,8 +32,15 @@ public partial class Hud : CanvasLayer
     private Label _tensionLabel = null!;
     private Label _layer = null!;
     private ProgressBar _tension = null!;
+    private StyleBoxTexture _tensionFill = null!;
+    private PanelContainer _missionPanel = null!;
+    private PanelContainer _dreamPanel = null!;
+    private PanelContainer _statusPanel = null!;
+    private PanelContainer _toastPanel = null!;
     private VBoxContainer _toastBox = null!;
     private RoleBadge _badge = null!;
+    private ActorsView? _actors;
+    private bool _toastsUp;
     private double _clock;
     private long _toastSerial;
 
@@ -48,45 +60,103 @@ public partial class Hud : CanvasLayer
     /// <summary>The role badge (hidden while no role is worn).</summary>
     public RoleBadge Badge => _badge;
 
+    /// <summary>True while the toasts sit under the mission panel because the player is under their usual corner.</summary>
+    public bool ToastsMovedUp => _toastsUp;
+
+    /// <summary>How many toasts are on screen.</summary>
+    public int ToastsShown
+    {
+        get
+        {
+            var n = 0;
+            foreach (var toast in _toasts) if (toast.Label.Visible) n++;
+            return n;
+        }
+    }
+
     public void Bind(World world, RoleReadout roles, ActorsView actors)
     {
         _world = world;
+        _actors = actors;
         Layer = 2;
-        const int font = 16;
-        _mission = MakeLabel(new Vector2(16, 12), font + 2);
-        _details = MakeLabel(new Vector2(16, 40), font - 2);
-        _tensionLabel = MakeLabel(new Vector2(-276, 12), font - 2, Control.LayoutPreset.TopRight);
-        _tension = new ProgressBar { MinValue = 0, MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new Vector2(260, 18) };
-        _tension.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        _tension.Position = new Vector2(-276, 36);
-        _tension.Size = new Vector2(260, 18);
-        AddChild(_tension);
-        _layer = MakeLabel(new Vector2(-276, 60), font - 2, Control.LayoutPreset.TopRight);
-        _layer.Modulate = new Color(0.8f, 0.85f, 1f);
+        (_missionPanel, var missionStack) = UiSkin.Framed();
+        AddChild(_missionPanel);
+        _mission = UiSkin.Label(17);
+        _details = UiSkin.Label(14);
+        _details.AddThemeColorOverride("font_color", UiSkin.Muted);
+        missionStack.AddChild(_mission);
+        missionStack.AddChild(_details);
+
+        (_dreamPanel, var dreamStack) = UiSkin.Framed(4);
+        AddChild(_dreamPanel);
+        PinDream();
+        _tensionLabel = UiSkin.Label(16, pixel: true);
+        _tensionFill = (StyleBoxTexture)UiSkin.Fill.Duplicate();
+        _tension = new ProgressBar { MinValue = 0, MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new Vector2(240, 14) };
+        _tension.AddThemeStyleboxOverride("background", UiSkin.Inlay);
+        _tension.AddThemeStyleboxOverride("fill", _tensionFill);
+        _layer = UiSkin.Label(14);
+        _layer.AddThemeColorOverride("font_color", UiSkin.Muted);
+        dreamStack.AddChild(_tensionLabel);
+        dreamStack.AddChild(_tension);
+        dreamStack.AddChild(_layer);
+
         _badge = new RoleBadge();
         AddChild(_badge);
         _badge.Bind(roles, world, actors);
-        _status = MakeLabel(new Vector2(-200, -70), font + 2, Control.LayoutPreset.CenterBottom);
+
+        (_statusPanel, var statusStack) = UiSkin.Framed();
+        _statusPanel.Visible = false; // pinned when it first shows
+        AddChild(_statusPanel);
+        _status = UiSkin.Label(17);
         _status.HorizontalAlignment = HorizontalAlignment.Center;
-        _status.Size = new Vector2(400, 30);
-        _toastBox = new VBoxContainer();
-        _toastBox.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
-        _toastBox.Position = new Vector2(16, -200);
-        _toastBox.Size = new Vector2(520, 180);
-        _toastBox.Alignment = BoxContainer.AlignmentMode.End;
-        AddChild(_toastBox);
+        statusStack.AddChild(_status);
+
+        (_toastPanel, _toastBox) = UiSkin.Framed();
+        _toastPanel.Visible = false;
+        AddChild(_toastPanel);
         for (var i = 0; i < ToastPoolSize; i++)
         {
-            var label = new Label { Visible = false };
-            label.AddThemeFontSizeOverride("font_size", 15);
-            label.AddThemeColorOverride("font_shadow_color", Colors.Black);
+            var label = UiSkin.Label(14);
+            label.Visible = false;
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.CustomMinimumSize = new Vector2(ToastWidth - 20, 0);
             _toastBox.AddChild(label);
             _toasts[i] = new Toast(label);
         }
 
-        var help = MakeLabel(new Vector2(-740, -28), 12, Control.LayoutPreset.BottomRight);
+        var help = UiSkin.Label(12);
         help.Text = "WASD move · Shift run · Space jump · E interact / serve / change (hidden at a uniform) · Q bend · H hide · Tab map";
         help.Modulate = new Color(1, 1, 1, 0.6f);
+        AddChild(help);
+        Pin(help, 1, 1, -Margin, -8);
+    }
+
+    /// <summary>
+    /// Pins a control at an anchor point (0, 0.5 or 1 per axis) so it grows away from it — both ways when centred — to fit
+    /// its content. Called again after the content changed, so it also shrinks back.
+    /// </summary>
+    private static void Pin(Control control, float ax, float ay, float x, float y)
+    {
+        control.AnchorLeft = control.AnchorRight = ax;
+        control.AnchorTop = control.AnchorBottom = ay;
+        control.GrowHorizontal = Grow(ax);
+        control.GrowVertical = Grow(ay);
+        control.OffsetLeft = control.OffsetRight = x;
+        control.OffsetTop = control.OffsetBottom = y;
+    }
+
+    private static Control.GrowDirection Grow(float anchor) =>
+        anchor >= 1 ? Control.GrowDirection.Begin : anchor > 0 ? Control.GrowDirection.Both : Control.GrowDirection.End;
+
+    private void PinDream() => Pin(_dreamPanel, 1, 1, -Margin, -HelpHeight);
+
+    /// <summary>The status line sits centred just above the higher of the dream panel and the toasts, never on either.</summary>
+    private void PinStatus()
+    {
+        var top = _dreamPanel.Position.Y;
+        if (_toastPanel.Visible && !_toastsUp) top = MathF.Min(top, _toastPanel.Position.Y);
+        Pin(_statusPanel, 0.5f, 1, 0, top - GetViewport().GetVisibleRect().Size.Y - 6);
     }
 
     /// <summary>Shows a toast for an event (deduplicated while the same text is still on screen).</summary>
@@ -141,25 +211,56 @@ public partial class Hud : CanvasLayer
         slot.Born = _clock;
         slot.Serial = ++_toastSerial;
         _toastBox.MoveChild(slot.Label, -1);
+        _toastPanel.Visible = true;
     }
 
     public override void _Process(double delta)
     {
         _clock += delta;
-        foreach (var toast in _toasts)
-        {
-            if (!toast.Label.Visible) continue;
-            var age = _clock - toast.Born;
-            if (age >= ToastSeconds) toast.Label.Visible = false;
-            else toast.Label.Modulate = new Color(1, 1, 1, (float)Math.Clamp((ToastSeconds - age) / 0.8, 0, 1));
-        }
-
+        UpdateToasts();
         if (_world is null) return;
         UpdateMission();
         UpdateLayer();
         UpdateDetails();
         UpdateTension();
         UpdateStatus();
+    }
+
+    /// <summary>Ages the toasts (the newest brightest, each older one dimmer) and keeps their panel off the player.</summary>
+    private void UpdateToasts()
+    {
+        var shown = 0;
+        foreach (var toast in _toasts)
+        {
+            if (!toast.Label.Visible) continue;
+            var age = _clock - toast.Born;
+            if (age >= ToastSeconds)
+            {
+                toast.Label.Visible = false;
+                continue;
+            }
+
+            var newer = 0;
+            foreach (var other in _toasts)
+                if (other.Label.Visible && other.Serial > toast.Serial) newer++;
+            var fade = (float)Math.Clamp((ToastSeconds - age) / 0.8, 0, 1) * (1f - (0.28f * newer));
+            toast.Label.Modulate = new Color(1, 1, 1, fade);
+            shown++;
+        }
+
+        _toastPanel.Visible = shown > 0;
+        if (shown == 0) return;
+        var view = GetViewport().GetVisibleRect().Size;
+        var corner = new Rect2(new Vector2(Margin, view.Y - HelpHeight - _toastPanel.Size.Y), _toastPanel.Size);
+        if (_actors is not null && _world is not null)
+        {
+            var player = GetViewport().GetCanvasTransform() * _actors.PixelPosition(ActorIds.Player, _world.State.Player.Position);
+            _toastsUp = corner.Intersects(new Rect2(player + RoleBadge.ActorReach.Position, RoleBadge.ActorReach.Size));
+        }
+
+        // Re-pinned every frame, so the panel also shrinks when a toast goes.
+        if (_toastsUp) Pin(_toastPanel, 0, 0, Margin, _missionPanel.Position.Y + _missionPanel.Size.Y + 8);
+        else Pin(_toastPanel, 0, 1, Margin, -HelpHeight);
     }
 
     private void UpdateMission()
@@ -172,6 +273,7 @@ public partial class Hud : CanvasLayer
         _mission.Text = m.Completed
             ? mission.Name + " — complete"
             : string.Create(CultureInfo.InvariantCulture, $"{mission.Name} · {m.StepIndex + 1}/{mission.Steps.Count}: {_world.Context.CurrentStep.Text}");
+        Pin(_missionPanel, 0, 0, Margin, Margin);
     }
 
     private void UpdateLayer()
@@ -182,6 +284,8 @@ public partial class Hud : CanvasLayer
         var count = _world.LayerCount;
         _layer.Text = count == 1 ? ""
             : string.Create(CultureInfo.InvariantCulture, $"Layer {key}/{count} · {_world.Context.Layer?.Name}");
+        _layer.Visible = count > 1;
+        PinDream();
     }
 
     private void UpdateDetails()
@@ -211,6 +315,8 @@ public partial class Hud : CanvasLayer
         }
 
         _details.Text = _builder.ToString();
+        _details.Visible = _builder.Length > 0;
+        Pin(_missionPanel, 0, 0, Margin, Margin);
     }
 
     /// <summary>Whole seconds the player still has to wait in a queue zone they are standing in (0 = their turn), or -1.</summary>
@@ -235,8 +341,8 @@ public partial class Hud : CanvasLayer
         _tensionKey = key;
         _tension.Value = tension;
         var t = tension / 100f;
-        _tension.Modulate = new Color(0.4f + (0.6f * t), 1f - (0.7f * t), 0.5f - (0.3f * t));
-        _tensionLabel.Text = "Dream Tension " + key.ToString(CultureInfo.InvariantCulture);
+        _tensionFill.ModulateColor = new Color(0.4f + (0.6f * t), 1f - (0.7f * t), 0.5f - (0.3f * t));
+        _tensionLabel.Text = "DREAM TENSION " + key.ToString(CultureInfo.InvariantCulture);
     }
 
     private void UpdateStatus()
@@ -246,12 +352,16 @@ public partial class Hud : CanvasLayer
         foreach (var npc in state.Npcs)
             if (npc.Mood == NpcMood.Hostile) hostile++;
         var key = HashCode.Combine(state.Player.Hidden, state.Player.HidingSpotId, state.Dream.IsHostile, hostile);
+        _badge.Bottom = _dreamPanel.Position.Y - 8f;
+        if (_statusPanel.Visible) PinStatus(); // follows the toasts as they come and go
         if (key == _statusKey) return;
         _statusKey = key;
+        _statusPanel.Visible = state.Player.Hidden || state.Dream.IsHostile;
         if (state.Player.Hidden)
         {
             _status.Text = "HIDDEN (" + _world.Context.Lookup.NameOf(state.Player.HidingSpotId ?? "") + ") — H to leave";
             _status.Modulate = new Color(0.6f, 0.85f, 1f);
+            PinStatus();
             return;
         }
 
@@ -259,19 +369,7 @@ public partial class Hud : CanvasLayer
             ? string.Create(CultureInfo.InvariantCulture, $"THE DREAM IS HOSTILE — break line of sight and hide (H)  ({hostile} chasing)")
             : "THE DREAM IS HOSTILE — break line of sight and hide (H)";
         _status.Modulate = new Color(1f, 0.35f, 0.3f);
-    }
-
-    private Label MakeLabel(Vector2 position, int size, Control.LayoutPreset? anchor = null)
-    {
-        var label = new Label();
-        if (anchor is { } a) label.SetAnchorsPreset(a);
-        label.Position = position;
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_shadow_color", Colors.Black);
-        label.AddThemeConstantOverride("shadow_offset_x", 1);
-        label.AddThemeConstantOverride("shadow_offset_y", 1);
-        AddChild(label);
-        return label;
+        PinStatus();
     }
 
     /// <summary>One pooled toast label.</summary>

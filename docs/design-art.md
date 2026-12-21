@@ -64,7 +64,7 @@ One family, one 16 × 16 grid, never mixed with another style.
 - **G1 — the world:** floors, walls, doors, props; `SpriteCatalog` maps game things to pictures. *(Done 2026-12-15.)*
 - **G2 — the people:** player, projections (variety by tint/palette shader), real staff and uniforms. *(Done 2026-12-15: G2a people, G2b world polish.)*
 - **G3 — signals and effects:** emotes, pulses, alarm lines, cones and per-layer mood on the new look. *(Done 2026-12-21.)*
-- **G4 — UI skin:** HUD, role badge, summary/verdict, mini-game overlays in Pixel UI + KenPixel.
+- **G4 — UI skin:** HUD, role badge, summary/verdict, mini-game overlays in Pixel UI + KenPixel. *(Done 2026-12-21, with signs and a declutter of the marks.)*
 
 ## A8. Acceptance
 1. All SimRunner scripts × seeds 1–5, 7 byte-identical to before G0; recordings replay as before.

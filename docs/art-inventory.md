@@ -68,7 +68,8 @@ Checked on 2026-12-15 against the downloaded packs (see `docs/credits.md`). The 
 | Emote: duty bell | — | **MISSING** | G3 keeps R3's code-drawn bell in its countdown ring (a balloon would hide the ring) |
 | Emote: "knows" eye | — | **MISSING** | G3 keeps R3's code-drawn eye |
 | Other S2 marks: watched ring, edge glow, suspicion arcs, notice pulses, alarm lines, last-known-position markers | — | code (unchanged) | they are drawn shapes by design; the spike draws the real `AwarenessView` / `RoleView` on the new map and they stay readable in both options |
-| HUD, summary, verdict, mini-games | Pixel UI pack 9-slices and sheet (as Stop Playing GOD! G4), Kenney Fonts `kenpixel.ttf` | OK | KenPixel (OpenGameArt 2011 version) has **capitals only**: titles and numbers only, the default font for running text (A3) |
+| HUD, summary, verdict, mini-games | Pixel UI pack 9-slices and sheet (as Stop Playing GOD! G4), Kenney Fonts `kenpixel.ttf` | OK | KenPixel (OpenGameArt 2011 version) has **capitals only**: titles and numbers only, the default font for running text (A3). G4: `9-Slice/space.png` (panels, darkened) and `space_inlay.png` (bars, signs) |
+| Signs (ORDER, STAFF ONLY, STATION) | — | code | G4: KenPixel on the inlay plate |
 
 ## What G1 changed (2026-12-15; `godot/Scripts/SpriteCatalog.cs` is now the source of truth)
 - Floors: street **741**, café queue **744**, kitchen **747**, café **170**, station hall **16**, platform **14** (the

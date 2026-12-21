@@ -6,8 +6,9 @@ namespace Wdid.Presentation;
 
 /// <summary>
 /// Makes being noticed readable without toasts, drawn over the actors from Core only (<see cref="NoticeReadout"/> and the
-/// world state): a suspicion arc above every Projection's head (with a notch where it turns hostile), an Emotes Pack "?"
-/// balloon when Suspicious and "!" when Hostile, the spot a searcher is heading for (its last known player position), a ring around the player
+/// world state): a suspicion arc above every Projection's head (with a notch where it turns hostile; smaller where heads
+/// crowd), an Emotes Pack "?" or "!" balloon for a moment when one turns Suspicious or Hostile (the few most relevant only),
+/// the spot a searcher is heading for (its last known player position), a ring around the player
 /// while anyone watches, and a short expanding pulse — on the player and on each witness — when a strange act is noticed,
 /// coloured by how many saw it. A shocked witness gets a second, wider ring, and a line runs from it to everyone it alarms.
 /// Allocates nothing per frame.
@@ -25,6 +26,15 @@ public partial class AwarenessView : Node2D
     private const float ArcRadius = 28f;
     private const float ArcTrackWidth = 9f;
     private const float ArcFillWidth = 6f;
+
+    /// <summary>A crowded head (another Projection within <see cref="CrowdPixels"/>) gets a smaller arc, so arcs don't tangle.</summary>
+    private const float CrowdArcScale = 0.72f;
+    private const float CrowdPixels = 40f;
+
+    /// <summary>How long a "?"/"!" balloon stays after the mood changed, and how many are shown at once.</summary>
+    public const float BalloonSeconds = 2f;
+    public const int MaxBalloons = 3;
+    private const float BalloonGap = 30f;
     private const float ArcStart = -Mathf.Pi * 5f / 6f; // 120° centred above the head
     private const float ArcSpan = Mathf.Pi * 2f / 3f;
     private static readonly Color ArcBack = new(0, 0, 0, 0.6f);
@@ -36,6 +46,15 @@ public partial class AwarenessView : Node2D
     private ActorsView? _actors;
     private NoticeReadout? _notice;
     private Texture2D? _balloons;
+    private NpcMood[] _moods = Array.Empty<NpcMood>();
+    private long[] _balloonTick = Array.Empty<long>();
+    private Vector2[] _pos = Array.Empty<Vector2>();
+    private float[] _arc = Array.Empty<float>();
+    private readonly int[] _picked = new int[MaxBalloons];
+    private readonly Vector2[] _placed = new Vector2[MaxBalloons];
+
+    /// <summary>Balloons drawn in the last frame (read by tests: never more than <see cref="MaxBalloons"/>).</summary>
+    public int BalloonsShown { get; private set; }
 
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
     public long DrawCount { get; private set; }
@@ -73,11 +92,12 @@ public partial class AwarenessView : Node2D
         var pulseColor = Palette.Witnesses(notice.PulseWitnesses);
         var lookup = _world.Context.Lookup.Npcs;
         var npcs = state.Npcs;
+        Track(npcs, actors);
         for (var i = 0; i < npcs.Count; i++)
         {
             var npc = npcs[i];
             if (lookup[npc.Id].Contact) continue;
-            var pos = actors.PixelPosition(npc.Id, npc.Position);
+            var pos = _pos[i];
             if (IsLookingFor(npc, out var lastKnown)) DrawLastKnown(pos, Palette.ToPixels(lastKnown), Palette.Mood(npc.Mood));
             if (alarm < 1f && notice.AlarmedBy(i) is var by and >= 0)
             {
@@ -86,13 +106,14 @@ public partial class AwarenessView : Node2D
                 DrawPulse(pos, 11f, 10f, alarm, Palette.Alarm);
             }
 
-            DrawSuspicion(npc, pos);
+            DrawSuspicion(npc, pos, _arc[i]);
             if (pulse >= 1f || !notice.IsWitness(i)) continue;
             DrawPulse(pos, 11f, 16f, pulse, pulseColor);
             if (notice.IsShocked(i)) DrawPulse(pos, 11f, 34f, pulse, Palette.Alarm);
         }
 
         var player = actors.PixelPosition(ActorIds.Player, state.Player.Position);
+        DrawBalloons(npcs, player);
         if (notice.Watchers > 0)
         {
             // Thicker with every pair of eyes; a slow throb (from the tick count) so it reads as "alive", not as decoration.
@@ -106,27 +127,101 @@ public partial class AwarenessView : Node2D
         if (notice.PulseShocked) DrawPulse(player, 12f, 96f, pulse, Palette.Alarm);
     }
 
-    private void DrawSuspicion(NpcState npc, Vector2 pos)
+    private void DrawSuspicion(NpcState npc, Vector2 pos, float radius)
     {
-        var color = Palette.Mood(npc.Mood);
         var fill = Math.Clamp(npc.Suspicion, 0f, 1f);
-        if (fill > 0.005f)
+        if (fill <= 0.005f) return; // nobody at 0 carries an arc: an empty track over every head hides the few that matter
+        var scale = radius / ArcRadius;
+        DrawArc(pos, radius, ArcStart, ArcStart + ArcSpan, 20, ArcBack, ArcTrackWidth * scale);
+        DrawArc(pos, radius, ArcStart, ArcStart + ArcSpan, 20, ArcTrack, ArcFillWidth * scale);
+        DrawArc(pos, radius, ArcStart, ArcStart + (ArcSpan * fill), 20, Palette.Mood(npc.Mood), ArcFillWidth * scale);
+        var hostileAt = ArcStart + (ArcSpan * _world!.Config.Balance.States.HostileEnter);
+        var dir = new Vector2(MathF.Cos(hostileAt), MathF.Sin(hostileAt));
+        DrawLine(pos + (dir * (radius - (6f * scale))), pos + (dir * (radius + (6f * scale))), Notch, 2f);
+    }
+
+    /// <summary>
+    /// Positions, crowding and mood changes, once per frame into reused arrays (they grow only when the cast changes). A
+    /// Projection that turns Suspicious or Hostile gets a balloon from that tick.
+    /// </summary>
+    private void Track(List<NpcState> npcs, ActorsView actors)
+    {
+        if (_moods.Length != npcs.Count)
         {
-            // Nobody at 0 carries an arc: an empty track over every head hides the few that matter.
-            DrawArc(pos, ArcRadius, ArcStart, ArcStart + ArcSpan, 20, ArcBack, ArcTrackWidth);
-            DrawArc(pos, ArcRadius, ArcStart, ArcStart + ArcSpan, 20, ArcTrack, ArcFillWidth);
-            DrawArc(pos, ArcRadius, ArcStart, ArcStart + (ArcSpan * fill), 20, color, ArcFillWidth);
-            var hostileAt = ArcStart + (ArcSpan * _world!.Config.Balance.States.HostileEnter);
-            var dir = new Vector2(MathF.Cos(hostileAt), MathF.Sin(hostileAt));
-            DrawLine(pos + (dir * (ArcRadius - 6f)), pos + (dir * (ArcRadius + 6f)), Notch, 2f);
+            _moods = new NpcMood[npcs.Count];
+            _balloonTick = new long[npcs.Count];
+            _pos = new Vector2[npcs.Count];
+            _arc = new float[npcs.Count];
+            Array.Fill(_balloonTick, -1);
         }
 
-        Rect2 balloon;
-        if (npc.Mood == NpcMood.Suspicious) balloon = BalloonSuspicious;
-        else if (npc.Mood == NpcMood.Hostile) balloon = BalloonHostile;
-        else return;
-        // 16 px art at 2x, its tail just above the arc.
-        DrawTextureRectRegion(_balloons, new Rect2(pos + new Vector2(-16f, -ArcRadius - 34f), new Vector2(32f, 32f)), balloon);
+        for (var i = 0; i < npcs.Count; i++)
+        {
+            _pos[i] = actors.PixelPosition(npcs[i].Id, npcs[i].Position);
+            var mood = npcs[i].Mood;
+            if (mood == _moods[i]) continue;
+            _moods[i] = mood;
+            _balloonTick[i] = mood is NpcMood.Suspicious or NpcMood.Hostile ? _world!.State.Tick - 1 : -1;
+        }
+
+        for (var i = 0; i < npcs.Count; i++)
+        {
+            _arc[i] = ArcRadius;
+            for (var j = 0; j < npcs.Count; j++)
+            {
+                if (j == i || _pos[i].DistanceSquaredTo(_pos[j]) > CrowdPixels * CrowdPixels) continue;
+                _arc[i] = ArcRadius * CrowdArcScale;
+                break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The "?"/"!" balloons: only for a fresh change of mood (fading out over <see cref="BalloonSeconds"/>), at most
+    /// <see cref="MaxBalloons"/> — the most suspicious first, the nearest breaking ties — and never two in one spot.
+    /// </summary>
+    private void DrawBalloons(List<NpcState> npcs, Vector2 player)
+    {
+        BalloonsShown = 0;
+        var lookup = _world!.Context.Lookup.Npcs;
+        for (var k = 0; k < MaxBalloons; k++)
+        {
+            var best = -1;
+            var bestScore = float.MinValue;
+            for (var i = 0; i < npcs.Count; i++)
+            {
+                if (_balloonTick[i] < 0 || lookup[npcs[i].Id].Contact || Taken(i, k)) continue;
+                if (Phase(_world, _balloonTick[i], _actors!.Alpha, BalloonSeconds) >= 1f) continue;
+                var score = (npcs[i].Suspicion * 100f) - (_pos[i].DistanceTo(player) / Palette.Tile);
+                if (score <= bestScore) continue;
+                best = i;
+                bestScore = score;
+            }
+
+            _picked[k] = best;
+            if (best < 0) break;
+            var top = _pos[best] - new Vector2(0, _arc[best] + 18f);
+            if (Crowds(top)) continue; // another, more relevant balloon is already there
+            var phase = Phase(_world, _balloonTick[best], _actors!.Alpha, BalloonSeconds);
+            var fade = Math.Clamp((1f - phase) * 4f, 0f, 1f); // full for the first 1.5 s, then out
+            var region = npcs[best].Mood == NpcMood.Hostile ? BalloonHostile : BalloonSuspicious;
+            DrawTextureRectRegion(_balloons, new Rect2(top - new Vector2(16f, 16f), new Vector2(32f, 32f)), region, new Color(1, 1, 1, fade));
+            _placed[BalloonsShown++] = top;
+        }
+    }
+
+    private bool Taken(int npc, int upTo)
+    {
+        for (var k = 0; k < upTo; k++)
+            if (_picked[k] == npc) return true;
+        return false;
+    }
+
+    private bool Crowds(Vector2 at)
+    {
+        for (var k = 0; k < BalloonsShown; k++)
+            if (_placed[k].DistanceSquaredTo(at) < BalloonGap * BalloonGap) return true;
+        return false;
     }
 
     /// <summary>

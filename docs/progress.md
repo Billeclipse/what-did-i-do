@@ -22,6 +22,7 @@
 | G1 – The world | ✅ done |
 | G2 – The people (G2a) and world polish (G2b) | ✅ done |
 | G3 – Signals and mood (dusk) | ✅ done |
+| G4 – UI skin and declutter | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -903,7 +904,28 @@ People are pixel art now; mood stays on the S2/R3 marks. Core untouched.
   `godot-check.sh` green (new smoke checks: the cones drew into the light mask, the dusk turned to layer 2's blue), soak
   worst 0 managed bytes/frame. `godot/assets/` 0.18 MB.
 
-**Next:** G4 — UI skin (HUD, role badge, summary/verdict, mini-games in Pixel UI + KenPixel; zone signs).
+## G4 — UI skin and declutter (2026-12-21)
+- **Pixel UI skin (`UiSkin`):** every panel is the Pixel UI pack's "space" 9-slice darkened to the dusk's navy, bars and
+  sign plates its inlay; KenPixel for titles and numbers ("DREAM TENSION 12", role name, verdict title, mini-game title
+  and numbers), the default font for running text.
+- **HUD layout:** mission panel top left; Dream Tension and the layer line in a panel bottom right (the top-right corner,
+  where the train runs, is free); the hostile/hidden status centred just above the bottom panels; toasts in a framed
+  panel bottom left, at most three, older ones dimmer, which moves under the mission panel while the player is under it.
+  The role badge's places are top right, middle right and above the dream panel.
+- **Verdict screen** sized to its text, title in KenPixel, the dream's verdict in its own warm colour; **mini-games** in
+  the same frame with their numbers on an inlay strip.
+- **Signs** (`SignsView`, above the dusk, below the people): "ORDER" on the counter, "STAFF ONLY" over the café's kitchen
+  door, "STATION" over the hall's street entrance, all found from the level.
+- **Declutter:** a "?"/"!" balloon only when a Projection turns Suspicious or Hostile, fading out within 2 s; at most three
+  at once (most suspicious first, nearest breaking ties), never two in one spot; suspicion arcs shrink to 72 % where
+  heads crowd.
+- **Edge glow** mixed 45 % with the layer's dusk tone (no yellow-green over layer 2's blue), 36 px instead of 56, softer.
+- Screenshots: `docs/screenshots/g4/` (HUD in play, toasts, a mini-game, the verdict, the hostile chase in the kitchen
+  door, layer 2 watched; each at 720p and 1080p).
+- **Verify:** `dotnet test` 502 passing; Core, tools and scripts unchanged (SimRunner outputs byte-identical);
+  `godot-check.sh` green (new smoke check: the three signs), soak worst 0 managed bytes/frame. `godot/assets/` 0.22 MB.
+
+**Next:** the art update is complete (G0–G4); R5 (procedural audio) and R6 (release) from `docs/GDD-roles.md`.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

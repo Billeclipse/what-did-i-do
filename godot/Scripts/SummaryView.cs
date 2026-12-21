@@ -14,8 +14,11 @@ namespace Wdid.Presentation;
 /// </summary>
 public partial class SummaryView : CanvasLayer
 {
+    private Label _title = null!;
+    private Label _verdict = null!;
     private Label _text = null!;
-    private Panel _panel = null!;
+    private PanelContainer _panel = null!;
+    private string _all = "";
 
     /// <summary>The summary currently shown, if any.</summary>
     public LevelSummary? Summary { get; private set; }
@@ -23,25 +26,30 @@ public partial class SummaryView : CanvasLayer
     public bool Showing => _panel.Visible;
 
     /// <summary>The whole text on the panel (read by the smoke test).</summary>
-    public string Text => _text.Text;
+    public string Text => _all;
 
     public override void _Ready()
     {
         Layer = 4;
-        _panel = new Panel { Visible = false };
-        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.06f, 0.06f, 0.12f, 0.95f), BorderColor = new Color(0.6f, 0.7f, 1f, 0.7f),
-            BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2, BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-        });
-        _panel.SetAnchorsPreset(Control.LayoutPreset.Center);
-        _panel.Position = new Vector2(-330, -300);
-        _panel.Size = new Vector2(660, 600);
+        _panel = new PanelContainer { Visible = false };
+        var frame = (StyleBoxTexture)UiSkin.Panel.Duplicate();
+        frame.ContentMarginLeft = frame.ContentMarginRight = 28;
+        frame.ContentMarginTop = frame.ContentMarginBottom = 22;
+        _panel.AddThemeStyleboxOverride("panel", frame);
         AddChild(_panel);
-        _text = new Label { Position = new Vector2(28, 20), Size = new Vector2(604, 560), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _text.AddThemeFontSizeOverride("font_size", 16);
-        _panel.AddChild(_text);
+        var stack = new VBoxContainer();
+        stack.AddThemeConstantOverride("separation", 10);
+        _panel.AddChild(stack);
+        _title = UiSkin.Label(16, pixel: true);
+        _verdict = UiSkin.Label(17);
+        _verdict.AddThemeColorOverride("font_color", new Color(1f, 0.88f, 0.6f));
+        _text = UiSkin.Label(15);
+        foreach (var label in new[] { _title, _verdict, _text })
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.CustomMinimumSize = new Vector2(604, 0);
+            stack.AddChild(label);
+        }
     }
 
     /// <summary>Shows the screen for the layer that was just finished.</summary>
@@ -66,14 +74,17 @@ public partial class SummaryView : CanvasLayer
                 : won ? $"{missionName} — layer {layer} of {layerCount}: the bottom of the dream. It is yours."
                 : $"{missionName} — layer {layer} of {layerCount} lets you through.",
         };
+        var title = lines[0];
+        lines.Clear();
         if (stay.Verdict is { } verdict)
         {
-            lines.Add("");
             lines.Add($"“{verdict.Tier.Title}.” {verdict.Tier.Text}");
             if (!won) lines.Add("Below: " + DescribeCarry(carry));
         }
 
-        lines.Add("");
+        var verdictText = string.Join("\n", lines);
+        lines.Clear();
+
         lines.Add(Invariant($"Time: {s.MissionSeconds:0} s"));
         lines.Add($"Strange things you did: {s.Anomalies} ({s.NoticedAnomalies} noticed by someone)");
         lines.Add($"Strangest thing: {s.Strangest?.Reason ?? "nothing at all"}" + (s.Strangest is { NoticedBy: > 0 } h ? $" — seen by {h.NoticedBy}" : ""));
@@ -106,7 +117,15 @@ public partial class SummaryView : CanvasLayer
         lines.Add(won ? "Press R to dream again."
             : $"Press Enter to go deeper — {nextLayerName} (layer {layer + 1} of {layerCount}).  R: start over.");
         _text.Text = string.Join("\n", lines);
+        _title.Text = title.ToUpperInvariant(); // KenPixel has no lowercase
+        _verdict.Text = verdictText;
+        _verdict.Visible = verdictText.Length > 0;
+        _all = title + "\n\n" + verdictText + "\n\n" + _text.Text;
         _panel.Visible = true;
+        // Centred, sized to the text: pinned to the screen centre, growing both ways.
+        _panel.AnchorLeft = _panel.AnchorRight = _panel.AnchorTop = _panel.AnchorBottom = 0.5f;
+        _panel.GrowHorizontal = _panel.GrowVertical = Control.GrowDirection.Both;
+        _panel.OffsetLeft = _panel.OffsetRight = _panel.OffsetTop = _panel.OffsetBottom = 0;
     }
 
     /// <summary>Hides the panel (the run goes on in another layer).</summary>

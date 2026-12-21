@@ -9,14 +9,17 @@ namespace Wdid.Presentation;
 /// witness colour for about a second when a strange act is noticed. Friendly watchers leave the edge dark (playtest: in
 /// the café it never went out); they show only as the ring around the player. It exists because that ring is easy to miss
 /// while looking elsewhere; the edge of the screen is always in view. Four gradient quads from cached buffers: no
-/// allocation per frame.
+/// allocation per frame. Since G4 the colours are mixed with the layer's dusk tone and the band is thinner and softer.
 /// </summary>
 public partial class WatchedVignette : CanvasLayer
 {
     /// <summary>How long the edge flashes after a noticed act (simulated seconds).</summary>
     public const float FlashSeconds = 1f;
 
-    private const float EdgePixels = 56f;
+    private const float EdgePixels = 36f;
+
+    /// <summary>Share of the layer's own tone mixed into the edge colour, so it sits in the dusk instead of on top of it.</summary>
+    private const float ToneMix = 0.45f;
     private static readonly Vector2[] NoUvs = Array.Empty<Vector2>();
     private readonly Vector2[] _quad = new Vector2[4];
     private readonly Color[] _colors = new Color[4];
@@ -52,21 +55,29 @@ public partial class WatchedVignette : CanvasLayer
         LastStrength = 0f;
         if (notice.Watchers > 0 && NoticeReadout.Severity(notice.WorstWatcherMood) >= NoticeReadout.Severity(Wdid.Core.State.NpcMood.Uneasy))
         {
-            var strength = MathF.Min(0.6f, 0.14f + (0.05f * NoticeReadout.Severity(notice.WorstWatcherMood)) + (0.03f * Math.Min(notice.Watchers, 6)));
-            DrawEdges(canvas, size, EdgePixels, new Color(Palette.Watch(notice.WorstWatcherMood), strength));
+            var strength = MathF.Min(0.45f, 0.14f + (0.035f * NoticeReadout.Severity(notice.WorstWatcherMood)) + (0.02f * Math.Min(notice.Watchers, 6)));
+            DrawEdges(canvas, size, EdgePixels, new Color(Toned(Palette.Watch(notice.WorstWatcherMood)), strength));
             LastStrength = strength;
         }
 
         var pulse = AwarenessView.Phase(_world, notice.PulseTick, _actors!.Alpha, FlashSeconds);
         if (pulse < 1f)
         {
-            var flash = (notice.PulseShocked ? 0.55f : 0.7f) * (1f - pulse);
-            var color = notice.PulseShocked ? Palette.Alarm : Palette.Witnesses(notice.PulseWitnesses);
+            var flash = (notice.PulseShocked ? 0.4f : 0.5f) * (1f - pulse);
+            var color = Toned(notice.PulseShocked ? Palette.Alarm : Palette.Witnesses(notice.PulseWitnesses));
             DrawEdges(canvas, size, EdgePixels * (notice.PulseShocked ? 1.7f : 1.3f), new Color(color, flash));
             LastStrength = MathF.Max(LastStrength, flash);
         }
 
         PeakStrength = MathF.Max(PeakStrength, LastStrength);
+    }
+
+    /// <summary>A signal colour mixed with the layer's dusk tone (brightened), e.g. no yellow-green over layer 2's blue.</summary>
+    private Color Toned(Color signal)
+    {
+        var tone = Palette.Dusk(_world!.State.Layer.Number).Ambient;
+        var top = MathF.Max(tone.R, MathF.Max(tone.G, tone.B));
+        return signal.Lerp(new Color(tone.R / top, tone.G / top, tone.B / top), ToneMix);
     }
 
     private void DrawEdges(Control canvas, Vector2 size, float depth, Color color)

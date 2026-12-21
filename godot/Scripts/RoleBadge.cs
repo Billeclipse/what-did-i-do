@@ -8,14 +8,12 @@ namespace Wdid.Presentation;
 /// HUD badge for the role the player wears: the uniform (same shape as on the map), the role's name, and — while someone
 /// waits to be served — the seconds left, red once it is urgent. Hidden while the player is only themselves. Reads
 /// <see cref="RoleReadout"/> only; the countdown text is rebuilt only when the whole second changes, so an ordinary frame
-/// allocates nothing. The badge never sits on top of anyone: it has three places on the right edge of the screen (under
-/// the layer line, the middle, above the help line) and leaves its place as soon as an actor — or the marks above their
+/// allocates nothing. The badge never sits on top of anyone: it has three places on the right edge of the screen (top,
+/// the middle, above the HUD's dream panel) and leaves its place as soon as an actor — or the marks above their
 /// head — would be under it, for the first free one. It stays where it is while that place is free, so it doesn't jump.
 /// </summary>
 public partial class RoleBadge : Control
 {
-    private static readonly Color Panel = new(0.05f, 0.05f, 0.1f, 0.85f);
-    private static readonly Color Text = new(0.95f, 0.95f, 1f);
     private static readonly Color Waiting = new(1f, 0.82f, 0.3f);
     private static readonly Color Late = new(1f, 0.35f, 0.3f);
 
@@ -23,7 +21,7 @@ public partial class RoleBadge : Control
     private const float Margin = 16f;
 
     /// <summary>How far round a body its marks reach (suspicion arc, "?", duty bell and the eye sit above the head).</summary>
-    private static readonly Rect2 ActorReach = new(-44, -96, 88, 116);
+    public static readonly Rect2 ActorReach = new(-44, -96, 88, 116);
 
     private readonly UniformPainter _uniforms = new();
     private RoleReadout? _roles;
@@ -31,10 +29,14 @@ public partial class RoleBadge : Control
     private ActorsView? _actors;
     private Font? _font;
     private string _duty = "";
+    private string _name = "";
     private int _dutyKey = int.MinValue;
     private object? _keyRole;
 
-    /// <summary>Which place the badge is in: 0 under the layer line, 1 the middle of the right edge, 2 above the help line.</summary>
+    /// <summary>Lowest y the badge may reach (the top of the HUD's dream panel; set by <see cref="Hud"/>).</summary>
+    public float Bottom { get; set; } = float.MaxValue;
+
+    /// <summary>Which place the badge is in: 0 top right, 1 the middle of the right edge, 2 above the help line.</summary>
     public int Slot { get; private set; }
 
     /// <summary>What the badge says right now, e.g. "Waiter" or "Waiter · serve in 5 s" ("" when hidden; read by tests).</summary>
@@ -63,6 +65,7 @@ public partial class RoleBadge : Control
             _keyRole = role;
             _duty = seconds < 0 ? "" : _roles.ServeProgress > 0 ? "serving…" : "serve in " + seconds.ToString(CultureInfo.InvariantCulture) + " s (E)";
             Caption = role is null ? "" : _duty.Length == 0 ? role.Name : role.Name + " · " + _duty;
+            _name = role?.Name.ToUpperInvariant() ?? ""; // KenPixel has no lowercase
         }
 
         if (Visible) Place();
@@ -91,9 +94,9 @@ public partial class RoleBadge : Control
         var x = view.X - Size.X - Margin;
         var y = slot switch
         {
-            0 => 88f,
+            0 => Margin,
             1 => (view.Y - Size.Y) / 2f,
-            _ => view.Y - Size.Y - 56f,
+            _ => MathF.Min(view.Y - 56f, Bottom) - Size.Y,
         };
         return new Rect2(x, y, Size);
     }
@@ -117,12 +120,11 @@ public partial class RoleBadge : Control
     {
         if (_roles?.Role is not { } role || _font is null) return;
         var accent = UniformPainter.Accent(role.Id);
-        var box = new Rect2(Vector2.Zero, Size);
-        DrawRect(box, Panel);
-        DrawRect(box, new Color(accent, 0.8f), false, 2f);
-        DrawCircle(new Vector2(18, 17), 11f, new Color(0.3f, 0.3f, 0.36f));
-        _uniforms.Draw(this, role.Id, new Vector2(18, 17), Vector2.Up, 11f);
-        DrawString(_font, new Vector2(36, 23), role.Name, HorizontalAlignment.Left, -1, 16, Text);
+        DrawStyleBox(UiSkin.Panel, new Rect2(Vector2.Zero, Size));
+        DrawLine(new Vector2(6, Size.Y - 5), new Vector2(Size.X - 6, Size.Y - 5), new Color(accent, 0.9f), 2f); // the role's colour
+        DrawStyleBox(UiSkin.Inlay, new Rect2(6, 5, 24, 24));
+        _uniforms.Draw(this, role.Id, new Vector2(18, 17), Vector2.Up, 10f);
+        DrawString(UiSkin.Pixel, new Vector2(38, 23), _name, HorizontalAlignment.Left, -1, 16, UiSkin.Text);
         if (_duty.Length == 0) return;
         var color = _roles.ServeProgress > 0 ? new Color(0.4f, 0.95f, 0.5f) : _roles.DutyLeft < RoleView.Urgent ? Late : Waiting;
         DrawString(_font, new Vector2(124, 23), _duty, HorizontalAlignment.Left, 130, 14, color);

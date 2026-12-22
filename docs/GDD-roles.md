@@ -101,9 +101,9 @@ design-art option A.*
 - Repo goes **public**: secrets/history audit, LICENSE **[default: MIT for code]**, README with GIF, controls, how to build.
 - **itch.io**: Windows zip (Godot .NET export), page with GIF and 2–3 screenshots. Upload manually **[default]**.
 - **GitHub Release** with the same zip.
-- **Web (GitHub Pages)**: **2-hour spike** first. Godot 4 C# web export was still experimental in 2026. If Godot 4.7.2 .NET can
+- **Web: dropped (2026-12-22, `docs/decisions.md`):** Godot 4.7 cannot export C# projects to the web. ~~**2-hour spike** first. Godot 4 C# web export was still experimental in 2026. If Godot 4.7.2 .NET can
   export a working web build, publish it on Pages; otherwise Pages hosts a small landing page (GIF + itch/Release links) and
-  web is retried later. If Stop Playing GOD! already has a working Godot .NET web pipeline, reuse it.
+  web is retried later. If Stop Playing GOD! already has a working Godot .NET web pipeline, reuse it.~~
 
 ## 5. Acceptance criteria (numeric)
 Measured with SimRunner / tests on seeds 1–5 and 7 unless noted.
@@ -125,7 +125,7 @@ Measured with SimRunner / tests on seeds 1–5 and 7 unless noted.
 - **Roles as the dominant strategy:** if careful+role is too strong, careful-without-role becomes pointless. Watch the
   40 s target, not lower.
 - **Noir readability:** a dark map can hide exactly what S2 made readable. Gate: S2 indicators stay at least as visible.
-- **C# web export** may not work in 4.7.2 (spike + fallback planned).
+- ~~**C# web export** may not work in 4.7.2 (spike + fallback planned).~~ It does not; dropped.
 - **Procedural audio quality** may sound cheap; fallback: CC0 sounds with a license file, which needs a repo-rule change.
 - **Repo rule update:** CLAUDE.md says "placeholder visuals only"; the noir look is code-drawn, so it fits, but update the
   wording to "code-drawn visuals only, no binary art".
@@ -144,7 +144,7 @@ Measured with SimRunner / tests on seeds 1–5 and 7 unless noted.
   palette per layer, S2 colours re-tuned.~~ **Replaced (2026-12-15) by `docs/design-art.md`:** CC0 pixel art in phases
   G0–G4; its option A ("dream at dusk", cones as light) carries R4's noir idea over to the pixel art.
 - **R5 — Procedural audio + options (S–M).**
-- **R6 — Release (M):** Windows self-contained export (CI if feasible), web spike → Pages or landing page,
+- **R6 — Release (M):** Windows self-contained export (`scripts/build-release.ps1`), ~~web~~ (dropped),
   GitHub Release, itch page assets (GIF, screenshots).
 
 ## 8. Claude Code prompt (one milestone per session)

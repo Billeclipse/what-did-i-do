@@ -50,6 +50,14 @@ public partial class TitleScreen : Control
         (_best.OffsetLeft, _best.OffsetTop, _best.OffsetBottom) = (60, -26, -26);
         ShowBest(app.Rehearsal ? DreamRecords.Empty : RecordsFile.Load());
 
+        var version = UiSkin.Label(12);
+        version.Text = $"v{ProjectSettings.GetSetting("application/config/version").AsString()}";
+        version.AddThemeColorOverride("font_color", UiSkin.Muted);
+        AddChild(version);
+        version.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
+        (version.GrowHorizontal, version.GrowVertical) = (GrowDirection.Begin, GrowDirection.Begin);
+        (version.OffsetLeft, version.OffsetRight, version.OffsetTop, version.OffsetBottom) = (-12, -12, -8, -8);
+
         Options = new OptionsView { Closed = CloseOptions };
         AddChild(Options);
         Menu.Start();

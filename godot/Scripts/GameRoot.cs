@@ -13,14 +13,12 @@ namespace Wdid.Presentation;
 /// Root of the playable scene: owns the Core <see cref="World"/>, drives it with a fixed-step accumulator from
 /// <c>_PhysicsProcess</c>, forwards keyboard input as commands and builds the views. No game rules here.
 /// Every run is recorded (seed, data version, every command with its tick) and saved to
-/// <c>user://recordings/run-&lt;timestamp&gt;.json</c> when the mission ends, on restart or quit, and on F9, so SimRunner
+/// <see cref="RecordingsFolder"/> when the mission ends, on restart or quit, and on F9, so SimRunner
 /// can replay real play exactly (<c>--replay</c>). When a layer's mission is finished the summary stays up until the
 /// player descends (Enter) — a command like any other, so one recording holds the whole way down.
 /// </summary>
 public partial class GameRoot : Node2D
 {
-    private const string RecordingsDir = "user://recordings";
-
     private FixedStepClock? _clock;
     private readonly PlayerInput _input = new();
     private readonly StringName _saveRecordingAction = InputSetup.SaveRecording;
@@ -96,7 +94,7 @@ public partial class GameRoot : Node2D
         if (KeepsFiles)
         {
             Records = RecordsFile.Load();
-            _recordingPath = $"{RecordingsDir}/run-{_startedAt.Replace(':', '-').Replace('T', '_')}.json";
+            _recordingPath = RecordingsFolder.FileFor(_startedAt, kept: false);
         }
 
         _clock = new FixedStepClock(config.Balance.Simulation.TickSeconds, config.Balance.Simulation.MaxTicksPerFrame);
@@ -172,7 +170,7 @@ public partial class GameRoot : Node2D
         _sounds.Update();
         if (ScriptedMode || Engine.GetProcessFrames() <= _resumedFrame) return;
         if (Ending.Playing) Ending.Advance((float)delta);
-        if (Input.IsActionJustPressed(_saveRecordingAction)) SaveRecording(announce: true);
+        if (Input.IsActionJustPressed(_saveRecordingAction)) SaveRecording(announce: true, keep: true);
         if (!SummaryView.Showing || Engine.GetProcessFrames() <= _shownFrame) return; // the key that skipped the ending does nothing else
         if (Input.IsActionJustPressed(_numbersAction)) SummaryView.ToggleNumbers();
         if (World.CanDescend && Input.IsActionJustPressed(InputSetup.Descend)) Descend();
@@ -198,16 +196,19 @@ public partial class GameRoot : Node2D
     public override void _ExitTree() => SaveRecording(announce: false);
 
     /// <summary>
-    /// Writes the recording (overwriting this run's file). Returns the absolute path, or null in tests and tools. Allocates,
+    /// Writes the recording (overwriting this run's file; <paramref name="keep"/> takes it out of the automatic ones for good). Returns the absolute path, or null in tests and tools. Allocates,
     /// so it only runs on F9, at the end of the mission and when the scene exits — never per frame.
     /// </summary>
-    public string? SaveRecording(bool announce)
+    public string? SaveRecording(bool announce, bool keep = false)
     {
         if (_recordingPath is null || _recorder is null) return null;
+        var before = ProjectSettings.GlobalizePath(_recordingPath);
+        if (keep) _recordingPath = RecordingsFolder.FileFor(_startedAt, kept: true);
         var path = ProjectSettings.GlobalizePath(_recordingPath);
         try
         {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            if (path != before && System.IO.File.Exists(before)) System.IO.File.Move(before, path, overwrite: true);
             System.IO.File.WriteAllText(path, _recorder.ToRecording(World, _startedAt).ToJson());
         }
         catch (System.IO.IOException e)
@@ -216,6 +217,7 @@ public partial class GameRoot : Node2D
             return null;
         }
 
+        if (!OS.IsDebugBuild()) RecordingsFolder.KeepNewest(System.IO.Path.GetDirectoryName(path)!, RecordingsFolder.Newest);
         GD.Print($"Recording saved: {path} ({_recorder.Commands.Count} commands, tick {World.State.Tick})");
         if (announce) Hud.ShowToast($"Recording saved ({_recorder.Commands.Count} commands)");
         return path;

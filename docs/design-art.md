@@ -54,7 +54,7 @@ One family, one 16 × 16 grid, never mixed with another style.
 - Only the PNGs actually used go under `godot/assets/<pack>/`, each with its `License.txt`; `docs/credits.md` lists
   pack, author, version, source URL and licence; total < 5 MB (10 MB since M1, for the music).
 - Packs are downloaded outside the repo (Stop Playing GOD!: kenney.nl refused scripted downloads, OpenGameArt worked;
-  or download by hand into e.g. `C:\dev\wdid-art-source\`).
+  or download by hand into a folder outside the repo).
 - README licence line: code MIT, art CC0 by Kenney (see credits).
 
 ## A7. Phases (one commit each, all checks green)

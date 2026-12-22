@@ -29,7 +29,8 @@
 | V1 – Train and ending | ✅ done |
 | R5a – Title screen and options | ✅ done |
 | R5b – Sound | ✅ done |
-| M1 – Music | ✅ done, to be judged by ear (playtest 6) |
+| M1 – Music | ✅ done |
+| R6 – First alpha, 0.1.0 | ✅ prepared; publishing is the owner's step |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -826,7 +827,7 @@ bytes per frame in the soak), 11 is the human gate (the playtest after this mile
 
 ## G0 — art spike (2026-12-15)
 The art update (`docs/design-art.md`, which replaces R4) starts with a spike only: no game scene, view or Core file changed.
-- **Packs** fetched from Kenney's OpenGameArt uploads into `C:\dev\wdid-art-source\` (outside the repo): Roguelike Modern
+- **Packs** fetched from Kenney's OpenGameArt uploads into a folder outside the repo: Roguelike Modern
   City, Roguelike Indoor, Roguelike Characters, RPG Urban Pack; Emotes Pack, Pixel UI pack and Kenney Fonts copied from Stop
   Playing GOD!'s source folder. The four sheets the spike draws are in `godot/assets/` with their licences (0.14 MB);
   `docs/credits.md` lists them.
@@ -1107,7 +1108,7 @@ Presentation only; the balance stays frozen.
 - **`SoundCheck`** (new, in `godot-check.sh`) measures every sound as it will be played and fails on clipping, DC offset, silence, a
   jump at a loop point, a click at an end or more than 5 % above 4 kHz; and tries the board out (three at once, the alarm
   through a full board, the fades).
-- **To listen:** `C:\dev\wdid-sounds\` has all 37 sounds as WAV and `r5-sound-tour.mp4` (71 s: title, careful play, noticed and
+- **To listen:** the owner has all 37 sounds as WAV and `r5-sound-tour.mp4` (71 s: title, careful play, noticed and
   chased, a collapse, the train, the ending and the stamp). How to make them again: README, "Sound".
 
 | Sound | Length (s) | Peak (dB) | Loudness (dB) | Main pitches (Hz) | Above 4 kHz |
@@ -1178,7 +1179,7 @@ Four songs made by the owner with ElevenMusic (`docs/credits.md`); presentation 
 | Chase | 71.429 | 14.285708 | 0.51 | -30.1 | -26.2 |
 
 (Same measure as the table above; loud moments: one tenth of the song is louder. The quietest walking step is at -29.0, the quietest running step at -25.0.)
-- **To listen:** `C:\dev\wdid-sounds\m1-music-tour.mp4` (83 s; the last 8 s with the music off). Its soundtrack was matched against the
+- **To listen:** `m1-music-tour.mp4` (83 s; the last 8 s with the music off). Its soundtrack was matched against the
   four files: each song is where it should be, the café's goes on after the chase where it stopped, and none is in the last 8 s.
 - **Verify:** `dotnet test` 657 passing; Godot smoke, menu, sound check and 6 min soak green, worst 0 managed bytes/frame.
 - **Not judged yet:** whether the mix is *nice*. If the music is too quiet or too loud, the two numbers are in `Song.cs`.
@@ -1192,7 +1193,26 @@ The owner: the volume is right, but the music "takes a long time to kick in".
   beat and clearly louder than what comes before it.
 - A 46 s video (`--set start-movie`): its soundtrack was matched against the files, every song begins and goes on where it should.
 
-**Next:** playtest 6 with sound and music, one tuning pass if needed, then R6 (release).
+## R6 — First alpha, 0.1.0 (2026-12-22)
+Core and balance are frozen: nothing in `src/` changed. Nothing is public yet.
+- **`scripts/build-release.ps1`** makes `build/WhatDidIDo-0.1.0-alpha-windows.zip` (about 79 MB, 200 MB unzipped): the exe with icon,
+  name and version, its own .NET, `README.txt`, `LICENSES`. No tests, docs, debug files or paths of this machine in it (searched).
+- **Version** small in the bottom right corner of the title (`application/config/version`).
+- **Recordings:** a released game keeps the newest 20 automatic ones; F9 marks one as kept (`RecordingsFolder`, tested in `MenuTest`).
+- **Tested, the zip itself:** unzipped to a path with a space and Greek letters, with an empty user folder in another such path and without
+  dotnet on `PATH`; it ran on the .NET it brings. Title, play, F9, pause, options, music off, all sound off, fullscreen, back to
+  title, quit; then a second start (fullscreen and the best result came back, 25 old recordings became 20, the window closed in the
+  middle of a run). The sound was measured at the process: music, effects alone, silence. Exit code 0, no error in the log.
+- **Tested, the same kind of build with the tests put in:** `SmokeTest` and `MenuTest` pass (layers, ending, final screen, records file).
+- **Not tested:** another PC, Windows 10, another graphics card, a whole run by hand in the zip, what SmartScreen really shows.
+- **For visitors:** README with GIF and pictures; `docs/release/` has the release notes and the texts for itch.io, open points marked
+  "to confirm". `docs/screenshots/` thinned out from 32 to 6 MB (1080p twins gone).
+- **Trailer:** 11 clips, 84 s, 1080p60, effects without music (`WorldShots --set trailer-movie --clip <name>`), played by the scripts.
+- **Old tests changed:** none; `MenuTest` got two checks (version, recordings).
+- **Verify:** `dotnet test` 657 passing; all 14 scripts on seed 7; Godot smoke, menu, sound check and 6 min soak green, worst 0 managed
+  bytes/frame.
+
+**Next:** the owner tests the zip and publishes; then what players report.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

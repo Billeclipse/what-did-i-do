@@ -28,6 +28,7 @@ public partial class MenuTest : Node
             await Frames(1);
             GetTree().CurrentScene = null; // this node stays while the scenes below come and go
             Check("a missing, broken or unreadable settings file never hurts", BrokenSettingsAreHarmless());
+            Check("only the newest 20 automatic recordings are kept, and every one saved with F9", OldRecordingsGo());
             GetTree().ChangeSceneToFile(App.TitleScene);
             await Frames(3);
             await Title();
@@ -55,6 +56,8 @@ public partial class MenuTest : Node
         title.ShowBest(DreamRecords.Empty with { Overall = new BestResult(342, "wary") });
         var view = title.GetViewportRect();
         Check("the painting covers the whole window", title.GetChild<TextureRect>(0).GetGlobalRect().Encloses(view));
+        var version = title.GetChildren().OfType<Label>().First(l => l.Text.StartsWith('v'));
+        Check("the version stands inside the bottom right corner", version.Text == "v0.1.0" && view.Encloses(version.GetGlobalRect()) && version.GetGlobalRect().Position > view.Size * 0.85f);
         Check("the title shows the best result", title.BestLine == "Best: 5:42 · wary");
         await Press(Key.Down);
         await Press(Key.S);
@@ -171,6 +174,25 @@ public partial class MenuTest : Node
         Check("Esc skips the ending like any key", root.World.DreamWon && early && root.SummaryView.Showing && GetTree().CurrentScene == root);
         await Press(Key.Escape);
         Check("Esc on the final screen goes to the title", GetTree().CurrentScene is TitleScreen);
+    }
+
+    /// <summary>In a folder of its own: the oldest automatic recordings go, the player's own (F9) and anything else stay.</summary>
+    private static bool OldRecordingsGo()
+    {
+        var folder = System.IO.Directory.CreateTempSubdirectory("wdid-recordings-").FullName;
+        try
+        {
+            for (var day = 1; day <= 25; day++) System.IO.File.WriteAllText($"{folder}/run-2026-01-{day:00}_12-00-00.json", "");
+            foreach (var other in new[] { "kept-2025-01-01_12-00-00.json", "notes.txt" }) System.IO.File.WriteAllText($"{folder}/{other}", "");
+            RecordingsFolder.KeepNewest(folder, RecordingsFolder.Newest);
+            RecordingsFolder.KeepNewest(folder + "/missing", RecordingsFolder.Newest); // no folder, no harm
+            var left = System.IO.Directory.GetFiles(folder).Select(System.IO.Path.GetFileName).Order(StringComparer.Ordinal).ToList();
+            return left.Count == 22 && left[0] == "kept-2025-01-01_12-00-00.json" && left[1] == "notes.txt" && left[2] == "run-2026-01-06_12-00-00.json" && left[^1] == "run-2026-01-25_12-00-00.json";
+        }
+        finally
+        {
+            System.IO.Directory.Delete(folder, recursive: true);
+        }
     }
 
     private static bool BrokenSettingsAreHarmless()

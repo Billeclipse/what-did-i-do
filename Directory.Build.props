@@ -6,4 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+  <!-- What players get: no debug files, because they (and the path to them inside each dll) name the folders of the machine that built it. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
 </Project>

@@ -717,7 +717,7 @@ Format: date — decision. *Reason.* Alternatives considered.
   Projections within 12 tiles (t = 13.6 s, waiter, in the café), then renders that state read-only into off-screen
   viewports. Not part of `godot-check.sh`; no game scene, view or Core file changed.
 - **Packs come from Kenney's OpenGameArt uploads** (the Stop Playing GOD! route; kenney.nl answered 200 to a page fetch
-  here but refused scripted downloads there). Unzipped outside the repo in `C:\dev\wdid-art-source\`.
+  here but refused scripted downloads there). Unzipped outside the repo.
 
 ## G0 decisions confirmed by the owner (2026-12-15)
 - **Option A, "dream at dusk", with these fixes, spread over G1–G3:** cone light is combined with max/lighten, never
@@ -1002,3 +1002,21 @@ Format: date — decision. *Reason.* Alternatives considered.
   *With the opening it took too long until there was music.* Files, loop points and levels are unchanged.
 - **A new song has no fade at all**, like the chase before. *Any fade takes its first beat away; the engine's own ramp of one mix
   block is enough against a click.* The old song still goes in 2 s, and after a chase the calm one is back in 1.4 s (was 2.5).
+
+## 2026-12-22 — R6: first alpha, 0.1.0
+- **No web version.** *Godot 4.7 cannot export C# projects to the web (its own documentation says so).* The web spike planned in
+  `docs/GDD-roles.md` is dropped; Windows is the only platform of the alpha.
+- **The game brings its own .NET** (about 70 MB of files beside the exe). *Players must not install anything.* Not trimmed: *settings,
+  records and recordings go through reflection-based JSON, which trimming can break without a warning.*
+- **The `.pck` stays beside the exe** instead of inside it. *An exe with data glued to its end is what virus scanners like least.*
+- **Tests are left out twice:** their scenes by the export preset, their code by the project file in the `ExportRelease`
+  configuration. That configuration also makes no debug files: *they, and the path to them inside each dll, name the folders of the
+  machine that built it.*
+- **The licences of Godot and its parts are asked from the engine itself** (`scripts/godot-licenses.gd`), .NET's are copied from the
+  very runtime that was packed. *They cannot go out of date.*
+- **F9 renames a recording to `kept-…`.** *Only so can the released game delete old automatic ones and never one the player asked for.*
+  Newest 20 by name, which holds the time. Editor and debug builds delete nothing: *there, recordings are playtests.*
+- **The icon** (`wdid-icon.png`, `.ico`) is cut from the title logo and falls under the same exception as the logo; the owner approved it.
+- **The exe is not signed.** *A certificate costs money every year.* README, release notes and shop page say what Windows will show.
+- **`docs/screenshots/` keeps the 720p picture of each pair**, with 256 colours: 32 MB → 6 MB. *The history still has the others.*
+  README pictures and the GIF are in `docs/media/`.

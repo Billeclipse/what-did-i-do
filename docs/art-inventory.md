@@ -1,7 +1,7 @@
 # Art inventory — G0 (design-art A3 checked against the real files)
 
 Checked on 2026-12-15 against the downloaded packs (see `docs/credits.md`). The packs stay outside the repo in
-`C:\dev\wdid-art-source\` (zips in `zips\`); only the sheets the art spike draws are under `godot/assets/`.
+a folder outside the repo; only the sheets the art spike draws are under `godot/assets/`.
 
 **How to read the indices.** Every pack is a sheet of 16 × 16 tiles; an index *n* is column `n % columns`, row
 `n / columns`, counted from 0.

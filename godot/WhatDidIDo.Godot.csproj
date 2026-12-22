@@ -5,6 +5,13 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Wdid.Presentation</RootNamespace>
   </PropertyGroup>
+  <!-- The released game: no tests and no documentation files. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <Compile Remove="Tests/**" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\Wdid.Core\Wdid.Core.csproj" />
     <ProjectReference Include="..\src\Wdid.Judgment\Wdid.Judgment.csproj" />

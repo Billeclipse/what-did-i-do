@@ -20,13 +20,16 @@ namespace Wdid.Presentation.Tests;
 /// ending in real time, for <c>--write-movie</c>. <c>--set r5</c>: title, options and pause menu (saved as JPEG, the title is a painting).
 /// <c>--set r5-movie</c>: about 75 s with sound for <c>--write-movie</c>: title, careful play, noticed and chased, a collapse, the train, the stamp.
 /// <c>--set m1-movie</c>: the music in about 85 s: title, careful play, a chase and calm again, all three layers, the final screen, and a chase with the music off.
-/// <c>--set start-movie</c>: where the songs begin, in 45 s: title, start, chase, calm, layer 2. Run it once per window size:
+/// <c>--set start-movie</c>: where the songs begin, in 45 s: title, start, chase, calm, layer 2.
+/// <c>--set trailer-movie --clip &lt;name&gt;</c>: one clip for the trailer, 5-10 s, effects without music; the names are in
+/// <see cref="TrailerClip"/>, and what lies outside the two printed frames is lead-in to cut off. Run it once per window size:
 /// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1|v1|r5] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
 {
     private GameRoot _root = null!;
     private string _out = "";
+    private ScriptRunner _live = null!; // what Live plays
 
     public override async void _Ready()
     {
@@ -58,6 +61,7 @@ public sealed partial class WorldShots : Node
             else if (set == "r5-movie") await SoundMovie();
             else if (set == "m1-movie") await MusicMovie();
             else if (set == "start-movie") await StartMovie();
+            else if (set == "trailer-movie") await TrailerClip(args[Array.IndexOf(args, "--clip") + 1]);
             else await People();
             GD.Print("WORLD SHOTS DONE");
             App.Of(this).Quit(0);
@@ -374,6 +378,46 @@ public sealed partial class WorldShots : Node
         await Live("human.json", 13, 21); // the game's own sounds alone
     }
 
+    private async Task TrailerClip(string clip)
+    {
+        var app = App.Of(this);
+        app.Change(app.Settings with { MusicMuted = true });
+        app.Sound.Finish();
+        var (script, from, to) = clip switch
+        {
+            "02-cafe" => ("careful-layers.json", 2.0, 10.0),
+            "03-noticed" => ("human.json", 8.0, 15.5),
+            "04-disguise" => ("careful-role.json", 5.0, 13.0),
+            "05-chase" => ("human.json", 15.0, 21.5),
+            "06-hiding" => ("human.json", 20.2, 28.0),
+            "07-train" => ("chaotic-role.json", 90.0, 96.0),
+            "08-layer-2" => ("careful-layers.json", 55.0, 63.0),
+            "09-layer-3" => ("careful-role-layers.json", 105.0, 113.0),
+            "10-waking-up" or "11-final-stamp" => ("careful-layers.json", 185.0, 400.0),
+            _ => ("", 0.0, 0.0),
+        };
+        if (script.Length == 0) // the title
+        {
+            GD.Print($"CLIP FROM {Engine.GetProcessFrames() + 20}");
+            await TitleClip();
+        }
+        else
+        {
+            await Live(script, from - 2, from); // the beds fade in and the camera arrives
+            if (clip != "11-final-stamp") GD.Print($"CLIP FROM {Engine.GetProcessFrames()}");
+            await Live(null, from, to);
+            if (_root.Ending.Playing && clip == "10-waking-up") await EndingClip();
+            else if (_root.Ending.Playing)
+            {
+                _root.Ending.Advance(30);
+                GD.Print($"CLIP FROM {Engine.GetProcessFrames() + 1}");
+                await Seconds(7);
+            }
+        }
+
+        GD.Print($"CLIP TO {Engine.GetProcessFrames()}");
+    }
+
     private async Task StartMovie()
     {
         await TitleClip();
@@ -382,17 +426,12 @@ public sealed partial class WorldShots : Node
         await Live("careful-layers.json", 53, 61); // down to layer 2
     }
 
-    /// <summary>Winds a script forward in silence, then plays it in real time with its sound until it ends, the dream is won or the time is up.</summary>
-    private async Task Live(string script, double from, double to)
+    /// <summary>Winds a script forward in silence (or goes on with the one that plays, for null), then plays it in real time with its sound until it ends, the dream is won or the time is up.</summary>
+    private async Task Live(string? script, double from, double to)
     {
         var sound = App.Of(this).Sound;
-        var runner = Start(Script(script));
-        _root.Records = new Wdid.Core.Summary.DreamRecords { Overall = new Wdid.Core.Summary.BestResult(342, "wary") }; // so that the end can be a new best
-        sound.Silent = true;
-        Play(runner, () => _root.World.TimeSeconds >= from);
-        for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        GetViewport().GetCamera2D().ResetSmoothing();
-        sound.Silent = false;
+        if (script is not null) await WindTo(script, from);
+        var runner = _live;
         var tick = (float)_root.World.TickSeconds;
         for (var waiting = 0f; !runner.Done && !_root.World.DreamWon && _root.World.TimeSeconds < to;)
         {
@@ -408,6 +447,18 @@ public sealed partial class WorldShots : Node
 
         _root.ScriptedAlpha = 1f;
         GD.Print($"{script}: {from:0.0}-{_root.World.TimeSeconds:0.0} s, sounds so far: {sound.Played.Sum()}");
+    }
+
+    private async Task WindTo(string script, double from)
+    {
+        var sound = App.Of(this).Sound;
+        _live = Start(Script(script));
+        _root.Records = new Wdid.Core.Summary.DreamRecords { Overall = new Wdid.Core.Summary.BestResult(342, "wary") }; // so that the end can be a new best
+        sound.Silent = true;
+        Play(_live, () => _root.World.TimeSeconds >= from);
+        for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        GetViewport().GetCamera2D().ResetSmoothing();
+        sound.Silent = false;
     }
 
     private async Task Seconds(float seconds)

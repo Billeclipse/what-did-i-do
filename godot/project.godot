@@ -12,8 +12,11 @@ config_version=5
 
 config/name="What Did I Do?"
 config/description="Prototype: a dream that attacks you when you behave strangely."
+config/version="0.1.0"
 run/main_scene="res://Scenes/Title.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+config/icon="res://assets/key-art/wdid-icon.png"
+config/windows_native_icon="res://assets/key-art/wdid-icon.ico"
 
 [autoload]
 
@@ -29,6 +32,10 @@ window/stretch/aspect="expand"
 [dotnet]
 
 project/assembly_name="WhatDidIDo.Godot"
+
+[editor]
+
+movie_writer/video_quality=0.95
 
 [rendering]
 

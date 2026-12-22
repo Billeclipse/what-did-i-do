@@ -3,7 +3,7 @@
 Every pack in this table is **CC0 1.0** (public domain dedication): no attribution is required, but it is given here gladly.
 Only the files the project draws are in the repo, under `godot/assets/<pack>/`, each folder with the pack's own licence
 file (design-art A6). Nothing paid; the only files that are not CC0 are the key art and the music below. Total under
-`godot/assets/` at M1: 6.7 MB (budget 10 MB).
+`godot/assets/` at R6: 7.4 MB (budget 10 MB).
 
 | Pack | Author | Version / date | Where it was downloaded | Licence | In the repo |
 | --- | --- | --- | --- | --- | --- |
@@ -19,15 +19,19 @@ Pixel UI pack, Kenney Fonts and the Emotes Pack are the same zips Stop Playing G
 
 The packs were fetched from Kenney's own OpenGameArt uploads (scripted downloads from kenney.nl were refused for Stop
 Playing GOD!, so OpenGameArt was used directly); the licence files inside the zips are the ones copied. The unzipped
-packs live outside the repo in `C:\dev\wdid-art-source\`. Which sprite each game thing uses: `docs/art-inventory.md`.
+packs live outside the repo in a folder of the owner. Which sprite each game thing uses: `docs/art-inventory.md`.
+
+The game itself runs on the **Godot Engine** (MIT) and **.NET** (MIT); their notices and those of their parts are in the
+`LICENSES` folder of the released zip (`scripts/build-release.ps1`).
 
 ## Key art — not CC0, not under the MIT licence
 | File | What | Made by |
 | --- | --- | --- |
 | `godot/assets/key-art/title-background.jpg` | the painting behind the title screen | the project owner, **AI-generated** with the tools in Picsart, December 2026 |
 | `godot/assets/key-art/title-logo.png` | the "What Did I Do?" lettering | the same |
+| `godot/assets/key-art/wdid-icon.png`, `wdid-icon.ico` | the icon of the window, the exe and the taskbar | the same: cut from the title logo |
 
-These two files are the first exception to the CC0-only rule (`docs/decisions.md`, R5a). They are **not** covered by the
+These files are the first exception to the CC0-only rule (`docs/decisions.md`, R5a; the icon: R6). They are **not** covered by the
 repository's MIT licence and not offered under CC0: do not reuse them outside this game without asking the owner.
 
 ## Music — not CC0, not under the MIT licence

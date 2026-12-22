@@ -10,7 +10,7 @@
 - No paid assets, external services, runtime network calls or telemetry. Art: CC0 only, under `godot/assets/<pack>/`
   with each pack's licence file and a row in `docs/credits.md` (< 10 MB total); anything else is drawn in code. Audio is
   procedural (built in code). The only two exceptions, approved by the owner, both AI-generated, not CC0, not MIT: the two
-  title pictures in `godot/assets/key-art/` and the four songs in `godot/assets/music/` ("Made with ElevenMusic"); add
+  title pictures and the icon cut from the logo in `godot/assets/key-art/` and the four songs in `godot/assets/music/` ("Made with ElevenMusic"); add
   nothing else there.
 
 ## Architecture

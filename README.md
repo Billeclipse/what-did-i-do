@@ -1,21 +1,27 @@
-# What Did I Do?
+<p align="center"><img src="godot/assets/key-art/title-logo.png" alt="What Did I Do?" width="640"></p>
 
 *You're in someone else's dream, on a small errand: order a coffee, find a briefcase, catch a train. The dream doesn't
 care what you do. It cares whether what you do is **strange for who you are and what you're doing here**. Run through a
 quiet café and the Projections start watching; take something in plain sight and one of them won't let it go. Push your
 luck and the whole town turns on you.*
 
-A top-down stealth-of-manners game in Godot 4 / C#. Every glance, every alarm and every chase comes from a deterministic
-simulation you can replay tick by tick.
+![Walking into the staff-only kitchen, being noticed, chased down the alley and hiding in a phone booth](docs/media/gameplay.gif)
 
-<!-- GIF placeholder: a 10–15 s loop (walk into the café, get noticed, hide, calm down, catch the train).
-     Added in milestone R6; see docs/GDD-roles.md §4.10. -->
-> 🎞️ *Gameplay GIF coming soon.*
+A top-down stealth-of-manners game in Godot 4 / C#. Every glance, every alarm and every chase comes from a deterministic
+simulation you can replay tick by tick. **First alpha: 0.1.0, for Windows.**
+
+| | |
+| --- | --- |
+| ![Title screen](docs/media/title.jpg) | ![The café notices somebody in the staff-only kitchen](docs/media/noticed.jpg) |
+| ![The dream has turned hostile: a chase down the alley](docs/media/chase.jpg) | ![Layer 3, dressed as a waiter in the wrong place](docs/media/layer-3.jpg) |
 
 ## Play
-- **Download:** a Windows build on itch.io and GitHub Releases is planned (see the roadmap below). Until then, build it
-  from source.
+- **Download:** `WhatDidIDo-0.1.0-alpha-windows.zip` from [Releases](https://github.com/Billeclipse/what-did-i-do/releases).
+  Unzip the whole folder and open `WhatDidIDo.exe`: nothing to install, no .NET or Godot needed, no network. The exe is
+  not signed, so Windows may warn about an unknown publisher ("More info", then "Run anyway").
 - **From source:** see [Build from source](#build-from-source); then open `godot/project.godot` in Godot and press Play.
+- **Feedback:** [open an issue](https://github.com/Billeclipse/what-did-i-do/issues). A recording of the run helps most (F9 keeps one;
+  where they are: [Recording real play](#recording-real-play)).
 
 ### Controls
 | Key | Action |
@@ -30,7 +36,7 @@ simulation you can replay tick by tick.
 | **Enter** | after a layer: go one layer deeper |
 | **N** | after a layer: show or hide the numbers |
 | **R** | after a layer: start over |
-| **F9** | save a recording of the run |
+| **F9** | keep a recording of the run |
 | **Esc** | pause (also when the window loses focus): continue, options, restart, back to title |
 | **Tab** (hold) | show the whole map |
 
@@ -79,27 +85,28 @@ Then open `godot/project.godot` in the Godot .NET editor, let the first import f
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json
 ```
 
-## Status & roadmap
-A playable prototype: one level (the Café Dream), three dream layers, a verdict per layer. Milestones M1–M7, S1 (suspicion
-tuned on recorded real play), S2 (noticing you can read on screen), S3a (three dream layers) and S3b (the dream's verdict,
-carried down) are done; see `docs/progress.md`. In progress: the **Roles** update (`docs/GDD-roles.md`). Its core (R1)
-and its costs (R2) are in: wear a waiter's or a conductor's uniform and what's strange changes with you, but guests expect
-service and the real staff look twice. Roles are drawn on screen (R3: uniforms, badge, duty bell, the "knows" eye). Next: the
-**art update** (`docs/design-art.md`): free CC0 pixel art from Kenney instead of the code-drawn noir look; the art spike (G0),
-the world (G1: floors, walls, doors, furniture, the train; `docs/screenshots/g1/`) and the people (G2: walkers with a
-look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish in `docs/screenshots/g2b/`) and the signals and dusk mood
-(G3: cones as light on a dimmed map tinted per layer, outlined people, a marker on the player, emote balloons;
-`docs/screenshots/g3/`) and the UI skin (G4: Pixel UI frames, KenPixel titles, signs, decluttered marks;
-`docs/screenshots/g4/`) are done, and so is **P1, pressure** (limited sprint, no progress
-while the dream is hostile, collapses that cost something) and **P2, distinct layers and hints** (every layer has a rule
-of its own, and a loss earns one hint; `docs/screenshots/p2/`, which spoils them) and **V1, train and ending** (the train comes and goes, waking up, a final screen
-with best results; `docs/screenshots/v1/`) and **R5a, title screen and options** (`docs/screenshots/r5/`) and
-**R5b, sound** (generated in code) and **M1, music** (a song per layer and one for the chase). Next: a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+### Build the release
+`scripts/build-release.ps1` (Windows; also needs Godot's export templates) makes the zip that players get, with its own .NET,
+a README and all licences, in `build/`, and prints its size and SHA-256:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1
+```
+
+## Status
+An alpha: one level (the Café Dream) in three dream layers, each with a rule of its own, two disguises, a verdict on how you
+played, best results, sound and music. Keyboard only, in English, for Windows. There is no web version: Godot 4.7 cannot
+export C# projects to the web. Next: what players of the alpha report. What was built when: `docs/progress.md`; the
+design: `docs/plan.md`, `docs/GDD-roles.md` and `docs/design-art.md`; decisions and their reasons: `docs/decisions.md`.
+
+## Made with AI tools
+Honestly: the title painting, the logo and the icon were generated with AI tools in Picsart, the music with ElevenMusic,
+and the code, with the sound effects it generates, was written with an AI coding assistant (Claude Code), directed and playtested by the
+project owner. The sprites, the UI frames and the pixel font are not: they are Kenney's CC0 packs.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
-people are drawn with the packs since G1–G2, the "?"/"!" balloons since G3, the UI frames and KenPixel titles since G4;
-the other signals and the uniforms are still drawn in code. The title painting and logo (`godot/assets/key-art/`) are
+people, the "?"/"!" balloons, the UI frames and the KenPixel titles;
+the other signals and the uniforms are still drawn in code. The title painting, logo and icon (`godot/assets/key-art/`) are
 AI-generated key art by the project owner: **not** CC0 and **not** under the MIT License. Every sound effect is
 generated in code. **Music made with [ElevenMusic](https://elevenmusic.io)** (`godot/assets/music/`): AI-generated, also **not** CC0 and
 **not** under the MIT License.
@@ -257,7 +264,10 @@ gates, platform, train).
 
 ## Recording real play
 Every run in the game is recorded — seed, data version and every command with its tick — and saved to
-`user://recordings/run-<date>_<time>.json` when the mission ends, on restart or quit, and whenever you press **F9**.
+`user://recordings/run-<date>_<time>.json` when the mission ends and on restart or quit. **F9** saves it at once and renames it to
+`kept-…json`: the released game deletes automatic recordings beyond the newest 20, never a kept one. In the editor and in
+debug builds all of them stay. Both use the same folder, so a released game played on a developer's machine tidies up there, too:
+copy playtests worth keeping to `playtests/`.
 On Windows `user://` is under `%APPDATA%\Godot\app_userdata\` (the game prints the exact path in its output every time it
 saves). Replay one exactly, with the suspicion account:
 ```bash
@@ -287,11 +297,11 @@ longer replay exactly; the report says so and measures against today's code with
 Every sound except the music is made in code when the game starts (`godot/Scripts/Sound/`: `SoundRecipes` and `BedRecipes` are the ones to tune).
 Measure them all, and write them as WAV files to a folder outside the repo:
 ```bash
-godot --headless --path godot res://Tests/SoundCheck.tscn -- --export C:/dev/wdid-sounds
+godot --headless --path godot res://Tests/SoundCheck.tscn -- --export path/to/folder
 ```
 A 71 s tour with picture and sound (title, careful play, noticed, a chase, a collapse, the train, the stamp):
 ```bash
-godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie C:/dev/wdid-sounds/tour.avi res://Tests/WorldShots.tscn -- --set r5-movie
+godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie path/to/tour.avi res://Tests/WorldShots.tscn -- --set r5-movie
 ```
 Add `--audio-driver Dummy` to any tool that should stay quiet.
 
@@ -299,8 +309,13 @@ Add `--audio-driver Dummy` to any tool that should stay quiet.
 fades between them and brings the chase in on the beat. The options turn off the music alone or all sound. `SoundCheck`
 measures the loop points and the level against the effects. An 83 s tour of all the music, the last seconds without it:
 ```bash
-godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie C:/dev/wdid-sounds/m1.avi res://Tests/WorldShots.tscn -- --set m1-movie
+godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie path/to/m1.avi res://Tests/WorldShots.tscn -- --set m1-movie
 ```
+`--set trailer-movie --clip <name>` records one short clip with effects and without music (names: `WorldShots.TrailerClip`; the
+frames to cut at are printed). A recording has the size of the project's window, whatever `--resolution` says; for 1080p put
+`window/size/window_width_override=1920` and `window/size/window_height_override=1080` under `[display]` in a temporary
+`godot/override.cfg`.
+
 `--set start-movie` is a 46 s one of where the songs begin (title, start, chase, calm, layer 2).
 
 ## Visual check

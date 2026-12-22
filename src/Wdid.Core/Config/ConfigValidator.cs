@@ -1,5 +1,6 @@
 using System.Globalization;
 using Wdid.Core.Geometry;
+using Wdid.Core.Hints;
 using Wdid.Core.Layers;
 using Wdid.Core.Map;
 using Wdid.Core.Missions;
@@ -19,6 +20,7 @@ public static class ConfigValidator
         objectives ??= ObjectiveRegistry.CreateDefault();
         var errors = ValidateData(config, objectives);
         ValidateVerdicts(config, errors);
+        ValidateHints(config, errors);
         if (errors.Count == 0) ValidateLayers(config, objectives, errors); // layers are checked against sound base data
         return errors;
     }
@@ -35,10 +37,24 @@ public static class ConfigValidator
         var reachable = Reachability(config.Level, out var width, out var height);
         var validation = new ObjectiveValidation(config, reachable, width, height);
         ValidateReachability(config, validation, errors);
+        ValidateHunters(config, errors);
         ValidateMission(config, objectives, validation, errors);
         if (errors.Count == 0) ValidateCheckpointDistances(config, objectives, validation, errors);
         ValidateRoles(config, errors);
         return errors;
+    }
+
+    /// <summary>Every cause the chooser can name has its lines, and a hint stays at least as long as a silent blackout.</summary>
+    private static void ValidateHints(GameConfig config, List<string> errors)
+    {
+        if (config.Hints is not { } h) return;
+        if (!(h.Seconds >= config.Balance.Pressure.BlackoutSeconds)) errors.Add("hints: seconds must be at least pressure.blackoutSeconds.");
+        foreach (var cause in HintCauses.All.Where(c => !h.Causes.ContainsKey(c))) errors.Add($"hints: no lines for cause '{cause}'.");
+        foreach (var (cause, lines) in h.Causes)
+        {
+            if (!HintCauses.All.Contains(cause)) errors.Add($"hints: unknown cause '{cause}' (known: {string.Join(", ", HintCauses.All)}).");
+            if (lines.Count == 0 || lines.Any(string.IsNullOrWhiteSpace)) errors.Add($"hints: cause '{cause}' needs lines, none of them empty.");
+        }
     }
 
     /// <summary>The verdict rules and the scale: usable rules, tiers that rise and end open.</summary>
@@ -172,7 +188,7 @@ public static class ConfigValidator
             if (i == 0)
             {
                 if (!LayerComposer.IsNeutral(l))
-                    errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra or reserve watchers, no role values) — tests, scripts and playtest recordings are measured against it.");
+                    errors.Add($"{where}: the first layer must be the base balance (every scale 1, no extra, reserve or changed people, no bend-proof props, no role values) — tests, scripts and playtest recordings are measured against it.");
                 continue;
             }
 
@@ -191,6 +207,16 @@ public static class ConfigValidator
                     errors.Add($"{where}: extra watcher '{watcher.Id}' stands on {what} ({watcher.X},{watcher.Y}).");
             }
 
+            foreach (var changed in l.ChangedNpcs)
+            {
+                if (level.Npcs.FirstOrDefault(n => n.Id == changed.Id) is not { } original) errors.Add($"{where}: changedNpcs: the level has no NPC '{changed.Id}'.");
+                else if (original.Contact != changed.Contact || original.ChecksTickets != changed.ChecksTickets || original.Staff != changed.Staff)
+                    errors.Add($"{where}: changedNpcs: '{changed.Id}' must keep its job (contact, checksTickets, staff) — the mission must not depend on a layer.");
+            }
+
+            foreach (var id in l.BendProof.Where(id => !level.Props.Any(p => p.Id == id && p.Bendable))) errors.Add($"{where}: bendProof: no bendable prop '{id}'.");
+            foreach (var p in level.Props.Where(p => l.BendProof.Contains(p.Id) && p.Locked && p.UnlockItem is null))
+                errors.Add($"{where}: bendProof: '{p.Id}' has no key, so nothing could open it.");
             if (errors.Count > 0) continue;
 
             // The layer as it is played with every watcher it can ever have (a bad verdict adds the reserve): if that
@@ -233,6 +259,7 @@ public static class ConfigValidator
         if (su.ShockSuspicion > 0 && (su.ShockMinWeight <= 0 || su.ShockMinStrength <= 0))
             errors.Add("balance: suspicion.shockMinWeight and shockMinStrength must be > 0 when shockSuspicion is set — otherwise every glimpsed act would shock.");
         if (su.AlertRadius < 0) errors.Add($"balance: suspicion.alertRadius ({su.AlertRadius}) must be ≥ 0 (0 = off).");
+        if (b.Suspicion.BendShockHearingRadius < 0 || b.Hiding.MarkRange < 0) errors.Add("balance: suspicion.bendShockHearingRadius and hiding.markRange must not be negative.");
         if (su.AlertShare is < 0 or > 1) errors.Add($"balance: suspicion.alertShare ({su.AlertShare}) must be 0 to 1.");
         if (su.AlertRadius > 0 && su.ShockSuspicion <= 0)
             errors.Add("balance: suspicion.alertRadius needs shockSuspicion > 0 — only a shocked witness raises the alarm.");
@@ -395,6 +422,19 @@ public static class ConfigValidator
         }
 
         return reachable;
+    }
+
+    /// <summary>A hunter searches real spots from a tile it can look in from.</summary>
+    private static void ValidateHunters(GameConfig config, List<string> errors)
+    {
+        foreach (var npc in config.Level.Npcs)
+        foreach (var step in npc.Routine.Where(s => s.Inspect is not null))
+        {
+            if (config.Level.HidingSpots.FirstOrDefault(s => s.Id == step.Inspect) is not { } spot)
+                errors.Add($"level: NPC '{npc.Id}' inspects unknown hiding spot '{step.Inspect}'.");
+            else if (new GridPos(spot.X, spot.Y) is var at && (at == new GridPos(step.X, step.Y) || Vec2.Distance(at.Center, new GridPos(step.X, step.Y).Center) > config.Balance.Collision.InspectRange))
+                errors.Add($"level: NPC '{npc.Id}' inspects '{step.Inspect}' from ({step.X},{step.Y}), which must be a tile beside it.");
+        }
     }
 
     private static void ValidateReachability(GameConfig config, ObjectiveValidation v, List<string> errors)

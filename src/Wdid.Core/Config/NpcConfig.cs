@@ -21,4 +21,8 @@ public sealed record NpcConfig
     /// <summary>Ticket inspector: Interact to have your ticket checked; walking through a gate without that is "dodge_fare".</summary>
     public bool ChecksTickets { get; init; }
     public required IReadOnlyList<RoutineStepConfig> Routine { get; init; }
+
+    /// <summary>Searches hiding spots on its daily rounds (views show it with a lantern).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Hunts => Routine.Any(s => s.Inspect is not null);
 }

@@ -51,6 +51,12 @@ public static class Palette
     /// <summary>A shocked witness and the alarm it raises (the one colour no mood uses).</summary>
     public static readonly Color Alarm = new(1f, 1f, 1f);
 
+    /// <summary>A place to hide while the dream hunts (the HUD's "hidden" blue).</summary>
+    public static readonly Color Refuge = new(0.45f, 0.9f, 1f);
+
+    /// <summary>The lantern of a Projection that searches hiding places.</summary>
+    public static readonly Color Lantern = new(1f, 0.86f, 0.45f);
+
     /// <summary>Colour of "someone is watching": the watcher's mood, or a calm pale blue while they are all friendly.</summary>
     public static Color Watch(NpcMood worst) => worst == NpcMood.Friendly ? new Color(0.75f, 0.85f, 1f) : Mood(worst);
 

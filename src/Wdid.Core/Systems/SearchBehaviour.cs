@@ -105,9 +105,14 @@ public static class SearchBehaviour
         npc.InspectRemaining -= ctx.Dt;
         if (npc.InspectRemaining > 0) return;
         npc.InspectingSpotId = null;
+        Find(ctx, npc, spotId);
+    }
 
+    /// <summary>Looks into the spot: a player hiding there is pulled out and the finder turns hostile. Returns whether it did.</summary>
+    public static bool Find(WorldContext ctx, NpcState npc, string spotId)
+    {
         var player = ctx.State.Player;
-        if (!player.Hidden || player.HidingSpotId != spotId) return;
+        if (!player.Hidden || player.HidingSpotId != spotId) return false;
 
         HidingSystem.ForceOut(ctx, spotId);
         npc.Suspicion = MathF.Max(npc.Suspicion, ctx.Balance.States.HostileEnter);
@@ -116,5 +121,6 @@ public static class SearchBehaviour
         npc.UnseenSeconds = 0;
         NpcBehaviourSystem.ChangeMood(ctx, npc, NpcMood.Hostile);
         ctx.Events.Publish(new PlayerSpotted(ctx.Tick, npc.Id));
+        return true;
     }
 }

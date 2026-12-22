@@ -36,13 +36,16 @@ public sealed record SuspicionConfig
 
     /// <summary>
     /// Witness shock: one heavy act (weight ≥ <see cref="ShockMinWeight"/>) that an NPC clearly <em>sees</em> (perception
-    /// strength ≥ <see cref="ShockMinStrength"/>; hearing never shocks) lifts that witness to at least this suspicion at once,
+    /// strength ≥ <see cref="ShockMinStrength"/>; hearing only shocks for a Bend within <see cref="BendShockHearingRadius"/>) lifts that witness to at least this suspicion at once,
     /// so a single blatant act matters even to someone who saw nothing before. 0 = off. The shock and alarm keys are optional
     /// (off when missing) so that data recorded before they existed still loads as the reference of a loose replay.
     /// </summary>
     public float ShockSuspicion { get; init; }
     public float ShockMinWeight { get; init; }
     public float ShockMinStrength { get; init; }
+
+    /// <summary>A Bend within this many tiles shocks whoever hears it, as if they had seen it. 0 = off (data from before P2).</summary>
+    public float BendShockHearingRadius { get; init; }
 
     /// <summary>Alarm: a shocked witness alerts every NPC within this many tiles that has a clear line to it. 0 = off.</summary>
     public float AlertRadius { get; init; }

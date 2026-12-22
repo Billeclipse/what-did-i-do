@@ -61,7 +61,12 @@ public static class LayerComposer
             ComposedFrom = loaded,
             Balance = balance,
             Mission = loaded.Mission with { Steps = loaded.Mission.Steps.Select(s => Scale(s, loaded.Norms, layer.NormWeightScale)).ToList() },
-            Level = loaded.Level with { Npcs = loaded.Level.Npcs.Concat(Watchers(layer, verdict?.Watchers ?? 0)).ToList() },
+            Level = loaded.Level with
+            {
+                Npcs = loaded.Level.Npcs.Select(n => layer.ChangedNpcs.FirstOrDefault(c => c.Id == n.Id) ?? n)
+                    .Concat(Watchers(layer, verdict?.Watchers ?? 0)).ToList(),
+                Props = loaded.Level.Props.Select(p => layer.BendProof.Contains(p.Id) ? p with { ResistsBend = true, BendUnlocks = false } : p).ToList(),
+            },
             Roles = ComposeRoles(loaded.Roles, layer.Roles),
         };
     }
@@ -97,7 +102,7 @@ public static class LayerComposer
     public static bool IsNeutral(LayerConfig l) =>
         l.NormWeightScale == 1f && l.SuspicionGainScale == 1f && l.SuspicionDecayScale == 1f && l.ShockRadiusScale == 1f &&
         l.AlarmRadiusScale == 1f && l.VisionRangeScale == 1f && l.VisionAngleScale == 1f && l.TensionScale == 1f && l.ChaseSpeed is null &&
-        l.ExtraWatchers.Count == 0 && l.ReserveWatchers.Count == 0 && l.Roles is null;
+        l.ExtraWatchers.Count == 0 && l.ReserveWatchers.Count == 0 && l.ChangedNpcs.Count == 0 && l.BendProof.Count == 0 && l.Roles is null;
 
     /// <summary>
     /// The shock threshold for a shock radius scaled by <paramref name="scale"/>: perception strength falls linearly from

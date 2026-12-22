@@ -29,6 +29,8 @@ public partial class SmokeTest : Node
     private bool _sawBreathSpent;
     private bool _sawHostileLine;
     private bool _sawBlackout;
+    private bool _sawHint;
+    private bool _sawMarkedSpot;
     private bool _sawPulse;
     private bool _done;
     private int _descendedFrames = -1;
@@ -75,10 +77,13 @@ public partial class SmokeTest : Node
             if (++_descendedFrames < FramesInLayerTwo) return;
             _sawHostileLine |= _root.Hud.StatusText.Contains("lets nothing finish");
             _sawBlackout |= _root.Distortion.Dark >= 1f;
+            _sawHint |= _root.Distortion.Dark >= 1f && _root.Distortion.BlackoutLine.Text == _events.OfType<DreamHint>().LastOrDefault()?.Text;
+            _sawMarkedSpot |= _root.Awareness.SpotsMarked > 0;
             if (_descendedFrames < FramesInLayerTwo + 3)
             {
                 // Third part: push the state into a chase, then a collapse (after the replay check, which this would spoil).
                 ReplayMismatches();
+                if (_descendedFrames == FramesInLayerTwo) world.State.Player.Position = new Wdid.Core.Geometry.GridPos(22, 15).Center; // near the phone booth
                 world.State.Npcs[0].Suspicion = 1f;
                 world.State.Npcs[0].Mood = NpcMood.Searching;
                 world.State.Dream.IsHostile = true;
@@ -150,6 +155,8 @@ public partial class SmokeTest : Node
             ("the breath bar drained while running", _sawBreathSpent),
             ("a hostile dream says that nothing can be finished", _sawHostileLine),
             ("a collapse blacked the screen out", _sawBlackout),
+            ("the blackout carried the dream's hint", _sawHint),
+            ("a hiding place nearby stood out while hostile", _sawMarkedSpot),
             ("HUD shows the mission", _root.Hud.MissionText.Contains("The Briefcase")),
             ("the scene's recording replays to the identical state", ReplayMismatches().Count == 0),
         };

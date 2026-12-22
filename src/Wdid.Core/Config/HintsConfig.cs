@@ -1,0 +1,14 @@
+namespace Wdid.Core.Config;
+
+/// <summary>
+/// What the dream says after a loss (<c>hints.json</c>, milestone P2). The game never explains a rule up front: the player
+/// tries, loses, and gets one line about what caused it. Which line is decided by <c>HintChooser</c>.
+/// </summary>
+public sealed record HintsConfig
+{
+    /// <summary>How long the blackout lasts when it carries a hint; from <c>pressure.blackoutSeconds</c> on, any key ends it.</summary>
+    public required float Seconds { get; init; }
+
+    /// <summary>Lines per cause (ids: <c>HintCauses</c>), in the order they are given: a riddle, a clearer one, the plain rule.</summary>
+    public required IReadOnlyDictionary<string, IReadOnlyList<string>> Causes { get; init; }
+}

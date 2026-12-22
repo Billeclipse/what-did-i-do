@@ -880,3 +880,26 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **Old recordings used as balance tests run without the pressure rules.** *They measure suspicion; with limited breath the
   same keys walk somewhere else.*
 - **The hostile line is "The dream lets nothing finish while it hunts you."**; no hints were added (P2).
+
+## P2 — Distinct layers and hints (2026-12-22)
+- **A Bend shocks by ear within 3 tiles, not the suggested 4.** *Playtest 2's careful player bent 3.7 tiles from the chef
+  and must stay at 0 hostile; playtest 3's natural player bent 1.9 tiles away and must not.* At 4 the careful run turns
+  hostile at 24.4 s.
+- **Layer rules are data composed into the config** (`bendProof`, `changedNpcs`, `inspect` on a routine step); no system
+  asks for the layer. A changed NPC is a full entry that must keep its job, so the mission never depends on a layer.
+- **Layer 3's cabinet is Bend-proof too.** *Going deeper should not give an ability back.*
+- **The chef watches the café for 20 s of each round in layers 2 and 3.** *This is what makes the uniform the natural way
+  in: a waiter walks up behind him, anyone else waits at the back door until he turns to the stove. Before, careful play
+  with the uniform was slower than without in layer 3 (101 s against 45 s).*
+- **Hunters are three people the player already knows** (station guard, the man checking his watch, the waiter by the
+  kitchen door), marked by a lantern. They find whoever hides in the spot they search, suspicious or not. **The three
+  bushes in the park are on nobody's round**, *so there is a hiding place no hunter checks; an ordinary searcher still may.*
+- **Hints have no state of their own:** the action log is the memory (record type `hint`), and only the line on screen is
+  kept in the state, left out of saves when empty. *Old recordings keep their state hash.*
+- **A collapse that also throws the player out is one loss**, so one hint; it stays up into the new layer.
+- **"Learnt" per cause:** hid while hunted (never hid, out of breath); opened the lock with the key, or a Bend nobody noticed;
+  changed clothes at all; served a request; changed clothes unnoticed.
+- **"Any key" is any key that sends a command**, *so the dismissal is in the recording and replays exactly.*
+- **A refused change of clothes is its own event** (`UniformRefused`): a toast and a pulse on the uniforms in view. E beside
+  a uniform without hiding now answers too, but only when E would otherwise have done nothing.
+- **Help line: "WASD move · Shift run · E interact · Q bend · H hide".** *Q stays: nothing else on screen in every layer names it.*

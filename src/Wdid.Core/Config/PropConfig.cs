@@ -31,4 +31,7 @@ public sealed record PropConfig
 
     /// <summary>Bending the prop (the dream ability) forces it open.</summary>
     public bool BendUnlocks { get; init; }
+
+    /// <summary>Bending it does nothing but make noise (set per layer by <c>layers.json</c> "bendProof").</summary>
+    public bool ResistsBend { get; init; }
 }

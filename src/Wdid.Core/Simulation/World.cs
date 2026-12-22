@@ -141,7 +141,8 @@ public sealed class World
         if (State.Dream.BlackoutRemaining > 0)
         {
             _systems[0].Update(Context); // only the input stage: keys pressed or let go in the dark still count
-            State.Dream.BlackoutRemaining = MathF.Max(0, State.Dream.BlackoutRemaining - TickSeconds);
+            State.Dream.BlackoutRemaining = HintDismissed() ? 0 : MathF.Max(0, State.Dream.BlackoutRemaining - TickSeconds);
+            if (State.Dream.BlackoutRemaining <= 0) State.Dream.Hint = null;
         }
         else
         {
@@ -150,6 +151,14 @@ public sealed class World
 
         State.Tick++;
         State.RngState = _random.State;
+    }
+
+    /// <summary>A key pressed (not let go) ends a blackout that only goes on for its hint, once it has lasted as long as a silent one.</summary>
+    private bool HintDismissed()
+    {
+        if (State.Dream.Hint is null || LoadedConfig.Hints is not { } hints) return false;
+        if (hints.Seconds - State.Dream.BlackoutRemaining < Config.Balance.Pressure.BlackoutSeconds) return false;
+        return Context.Commands.Any(c => c is not (MoveCommand { Direction.IsZero: true } or RunCommand { Running: false }));
     }
 
     /// <summary>

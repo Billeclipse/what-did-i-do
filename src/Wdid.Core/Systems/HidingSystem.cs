@@ -41,7 +41,8 @@ public sealed class HidingSystem : IWorldSystem
             .FirstOrDefault();
         if (spot is null)
         {
-            ctx.Events.Publish(new HideRefused(ctx.Tick, "There is nowhere to hide here."));
+            var near = ctx.Config.Level.HidingSpots.Any(s => Vec2.Distance(new GridPos(s.X, s.Y).Center, player.Position) <= ctx.Balance.Hiding.MarkRange);
+            ctx.Events.Publish(new HideRefused(ctx.Tick, near ? "Too far from a hiding place — get right next to it." : "There is nowhere to hide here."));
             return;
         }
 

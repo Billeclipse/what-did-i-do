@@ -17,10 +17,22 @@ public partial class LevelObjectsView : Node2D
     private static readonly Color CupboardInside = new(0.2f, 0.14f, 0.1f);
     private static readonly Color CupboardDoor = new(0.8f, 0.62f, 0.45f);
 
+    private const float ShudderSeconds = 0.8f;
+    private static readonly Color ShudderColor = new(0.85f, 0.55f, 1f);
+
     private World? _world;
     private SpriteCatalog? _art;
     private Rect2? _trainRect;
     private int[] _propStateIndex = Array.Empty<int>();
+    private string? _shuddering;
+    private long _shudderTick = -1;
+
+    /// <summary>A prop that resisted a Bend shakes for a moment inside a violet ring.</summary>
+    public void Shudder(string propId)
+    {
+        _shuddering = propId;
+        _shudderTick = _world!.State.Tick;
+    }
 
     public void Bind(World world, SpriteCatalog art)
     {
@@ -54,7 +66,14 @@ public partial class LevelObjectsView : Node2D
         for (var i = 0; i < level.Props.Count; i++)
         {
             var prop = level.Props[i];
-            DrawProp(_art, prop.Kind, _world.State.Props[_propStateIndex[i]], Cell(prop.X, prop.Y));
+            var cell = Cell(prop.X, prop.Y);
+            if (prop.Id == _shuddering && AwarenessView.Phase(_world, _shudderTick, 1f, ShudderSeconds) is var p and < 1f)
+            {
+                DrawArc(cell.GetCenter(), 18f + (22f * p), 0, Mathf.Tau, 32, new Color(ShudderColor, 1f - p), 4f);
+                cell.Position += new Vector2(MathF.Sin(p * 60f) * 4f * (1f - p), 0);
+            }
+
+            DrawProp(_art, prop.Kind, _world.State.Props[_propStateIndex[i]], cell);
         }
 
         foreach (var item in _world.State.Items)

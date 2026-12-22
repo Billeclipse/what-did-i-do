@@ -126,7 +126,11 @@ public sealed class MovementSystem : IWorldSystem
         var cfg = ctx.Balance.Pressure;
         if (cfg.SprintSeconds <= 0) return;
         p.SprintSpent = Math.Clamp(p.SprintSpent + (exerting ? ctx.Dt / cfg.SprintSeconds : -ctx.Dt / cfg.SprintRecoverSeconds), 0f, 1f);
-        if (p.SprintSpent >= 1f) p.Winded = true;
+        if (p.SprintSpent >= 1f)
+        {
+            if (!p.Winded) ctx.RecordWorld(ActionTypes.OutOfBreath, ActorIds.Player);
+            p.Winded = true;
+        }
         else if (p.SprintSpent <= 0f) p.Winded = false;
     }
 

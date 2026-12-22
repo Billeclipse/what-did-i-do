@@ -1,4 +1,5 @@
 using Godot;
+using Wdid.Core.Commands;
 using Wdid.Core.Scripting;
 
 namespace Wdid.Presentation.Tests;
@@ -10,9 +11,10 @@ namespace Wdid.Presentation.Tests;
 /// open. <c>--set g2</c> (the people, default): café crowd, kitchen with the chef, station with the ticket inspector, the
 /// player in each uniform, Tab overview. <c>--set g3</c> (signals and mood): the same moment and spot in layers 1, 2
 /// and 3, the café crowd round the player, a shock with its alarm lines, a hostile chase. <c>--set g4</c> (UI skin): HUD in play,
-/// toasts, a mini-game, the verdict, the hostile chase in the kitchen door (G3's moment), layer 2 watched. Run it once per
+/// toasts, a mini-game, the verdict, the hostile chase in the kitchen door (G3's moment), layer 2 watched. <c>--set p2</c>
+/// (hints): one hint per step, marked hiding places, a refused change, the cabinet resisting, the hunters. Run it once per
 /// window size:
-/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4] [--out &lt;dir&gt;]</c>.
+/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
 {
@@ -40,6 +42,7 @@ public sealed partial class WorldShots : Node
             if (set == "g1") await World();
             else if (set == "g3") await Signals();
             else if (set == "g4") await Interface();
+            else if (set == "p2") await Hints();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             GetTree().Quit(0);
@@ -124,6 +127,53 @@ public sealed partial class WorldShots : Node
         Play(deeper, () => _root.Notice.Watchers > 0 && Wdid.Core.Simulation.NoticeReadout.Severity(_root.Notice.WorstWatcherMood) >= Wdid.Core.Simulation.NoticeReadout.Severity(Wdid.Core.State.NpcMood.Uneasy));
         if (_root.Notice.Watchers == 0) throw new InvalidOperationException("layer 2 never shows an uneasy watcher");
         await Shot("layer2-watched", At("player"));
+    }
+
+    private async Task Hints()
+    {
+        // Three losses without ever hiding: the riddle, the clearer line, the plain one.
+        Start("res://Tests/smoke_script.json");
+        for (var step = 1; step <= 3; step++)
+        {
+            while (_root.World.State.Dream.BlackoutRemaining > 0) _root.Step();
+            foreach (var npc in _root.World.State.Npcs) npc.Suspicion = 1f;
+            _root.World.State.Dream.AttackPressure = 100;
+            _root.Step();
+            if (_root.World.State.Dream.Hint is null) throw new InvalidOperationException($"loss {step} gave no hint");
+            await Shot($"hint-{step}", At("player"));
+        }
+
+        // A real chase, moved to the street by the phone booth (no script flees that way).
+        var chaos = Start(Script("chaotic.json"));
+        Play(chaos, Chased);
+        if (!Chased()) throw new InvalidOperationException("chaotic.json never shows a hostile chase");
+        _root.World.State.Player.Position = new Wdid.Core.Geometry.GridPos(21, 16).Center;
+        _root.Step();
+        await Shot("marked-spots", At("player"));
+
+        Start("res://Tests/smoke_script.json");
+        await Act("uniform-refused", 3, 2, new InteractCommand(), 6);
+        Start("res://Tests/smoke_script.json", 2);
+        await Act("cabinet-resists", 17, 2, new BendCommand(), 3);
+
+        Start("res://Tests/smoke_script.json", 3);
+        foreach (var id in new[] { "station_guard", "kitchen_door_watcher" })
+        {
+            var hunter = _root.World.State.Npcs.Find(n => n.Id == id)!;
+            while (_root.World.TimeSeconds < 120 && !(hunter.Waiting && _root.World.Context.Lookup.Npcs[id].Routine[hunter.RoutineIndex].Inspect is not null)) _root.Step();
+            await Shot("hunter-" + id.Replace('_', '-'), At(id));
+        }
+    }
+
+    /// <summary>Stands the player on a tile, presses one key and shows what it looks like a few ticks later.</summary>
+    private async Task Act(string name, int x, int y, ICommand command, int ticksLater)
+    {
+        _root.Step();
+        _root.World.State.Player.Position = new Wdid.Core.Geometry.GridPos(x, y).Center;
+        for (var i = 0; i < 20; i++) _root.Step(); // let the town notice the arrival first
+        _root.World.Enqueue(command);
+        for (var i = 0; i < ticksLater; i++) _root.Step();
+        await Shot(name, At("player"));
     }
 
     /// <summary>A hostile Projection that sees the player within six tiles, the player in the open.</summary>

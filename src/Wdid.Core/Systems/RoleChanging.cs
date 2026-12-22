@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Geometry;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
 
@@ -44,7 +45,7 @@ public static class RoleChanging
         if (ctx.Config.Roles is not { } roles || player.IsChanging) return;
         if (!player.Hidden || player.HidingSpotId is not { } spotId)
         {
-            Hint(ctx, "Hide where a uniform lies to change into it.");
+            Refuse(ctx, "Hide where a uniform lies to change into it.");
             return;
         }
 
@@ -53,7 +54,7 @@ public static class RoleChanging
         {
             if (uniform is null)
             {
-                Hint(ctx, "There is nowhere to leave the uniform here — find a uniform spot.");
+                Refuse(ctx, "There is nowhere to leave the uniform here — find a uniform spot.");
                 return;
             }
 
@@ -61,7 +62,7 @@ public static class RoleChanging
         }
         else if (uniform is null)
         {
-            Hint(ctx, "There is no uniform here.");
+            Refuse(ctx, "There is no uniform here — this is only a place to hide.");
             return;
         }
         else player.ChangingTo = uniform.Id;
@@ -93,6 +94,17 @@ public static class RoleChanging
         var name = ctx.RoleOf(target ?? previous)?.Name.ToLowerInvariant() ?? "someone else";
         Hint(ctx, target is null ? $"You took off the {name}'s uniform." : $"You are a {name} now.");
     }
+
+    /// <summary>E next to a uniform without hiding: nothing else was in reach, so say what is missing.</summary>
+    public static void RefuseOutside(WorldContext ctx)
+    {
+        if (ctx.Config.Roles is not { } roles) return;
+        var here = ctx.Config.Level.HidingSpots.FirstOrDefault(s =>
+            Vec2.Distance(new GridPos(s.X, s.Y).Center, ctx.State.Player.Position) <= ctx.Balance.Hiding.HideRange && roles.Roles.Any(r => r.UniformSpots.Contains(s.Id)));
+        if (here is not null) Refuse(ctx, "Not out here in the open — hide first (H), then change (E).");
+    }
+
+    private static void Refuse(WorldContext ctx, string text) => ctx.Events.Publish(new UniformRefused(ctx.Tick, text));
 
     private static void Hint(WorldContext ctx, string text) => ctx.Events.Publish(new HintShown(ctx.Tick, text));
 }

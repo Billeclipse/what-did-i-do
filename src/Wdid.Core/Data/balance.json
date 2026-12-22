@@ -19,7 +19,8 @@
     "repeatBonusPerNotice": 0.35, "repeatBonusMax": 2.0, "warinessDecayPerSecond": 0.08,
     // Witness shock: a heavy act (weight ≥ shockMinWeight) seen clearly (strength ≥ shockMinStrength) lifts its witness to at
     // least shockSuspicion; the witness then alerts NPCs within alertRadius with a clear line to it (alertShare of its suspicion).
-    "shockSuspicion": 0.5, "shockMinWeight": 0.6, "shockMinStrength": 0.6, "alertRadius": 6.0, "alertShare": 0.5,
+    // A Bend within bendShockHearingRadius tiles does so by ear alone (3, not 4: the careful player of playtest 2 bent 3.7 away).
+    "shockSuspicion": 0.5, "shockMinWeight": 0.6, "shockMinStrength": 0.6, "bendShockHearingRadius": 3.0, "alertRadius": 6.0, "alertShare": 0.5,
     "gossipRadius": 5.0, "gossipRatePerSecond": 0.08, "gossipCeiling": 0.8, "gossipMinSuspicion": 0.3, "suspiciousGossipBoost": 2.0
   },
   "states": {
@@ -40,7 +41,7 @@
     "sprintSeconds": 4.0, "sprintRecoverSeconds": 6.0,
     "hostileBlocksMission": true, "blackoutSeconds": 1.5, "collapseReturnsNpcs": true
   },
-  "hiding": { "hideRange": 1.3 },
+  "hiding": { "hideRange": 1.3, "markRange": 8 },
   "calming": {
     "suspicionReliefPerSuccess": 0.3, "pressureReliefPerSuccess": 15, "successesToStopChase": 1,
     "startDelaySeconds": 0.6, "restSeconds": 1.0

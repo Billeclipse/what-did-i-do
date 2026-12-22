@@ -140,7 +140,7 @@ public partial class Hud : CanvasLayer
         }
 
         var help = UiSkin.Label(12);
-        help.Text = "WASD move · Shift run · Space jump · E interact / serve / change (hidden at a uniform) · Q bend · H hide · Tab map";
+        help.Text = "WASD move · Shift run · E interact · Q bend · H hide";
         help.Modulate = new Color(1, 1, 1, 0.6f);
         AddChild(help);
         Pin(help, 1, 1, -Margin, -8);
@@ -206,6 +206,8 @@ public partial class Hud : CanvasLayer
             TrainDeparted => "The train left without you. Another one will come.",
             TrainArrived => "A train pulls in.",
             HintShown h => h.Text,
+            UniformRefused u => u.Reason,
+            BendResisted => "It shudders, groans… and holds. It will not bend.",
             RoleChanged { Witnesses.Count: 1 } => "Someone saw you change — they know (the eye).",
             RoleChanged { Witnesses.Count: > 1 } => "People saw you change — they know (the eyes).",
             DutyClosed { Served: false } d => "You left " + _world!.Context.Lookup.NameOf(d.NpcId) + " waiting.",

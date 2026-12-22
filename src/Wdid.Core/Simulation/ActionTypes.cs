@@ -39,6 +39,12 @@ public static class ActionTypes
     public const string AnomalyNoticed = "anomaly_noticed";
     public const string HostileEpisode = "hostile_episode";
     public const string DreamCollapse = "dream_collapse";
+
+    /// <summary>The player ran until they could not run any more.</summary>
+    public const string OutOfBreath = "out_of_breath";
+
+    /// <summary>The dream gave a hint after a loss (property "cause"); the log is the memory of which were given.</summary>
+    public const string Hint = "hint";
     public const string MiniGameWon = "minigame_won";
     public const string MiniGameLost = "minigame_lost";
     public const string MissionStep = "mission_step";

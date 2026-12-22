@@ -20,6 +20,9 @@ public sealed record GameConfig
     /// <summary>The roles a player can wear, or null for data without <c>roles.json</c> (no uniforms anywhere).</summary>
     public RolesConfig? Roles { get; init; }
 
+    /// <summary>What the dream says after a loss, or null for data without <c>hints.json</c> (it stays silent).</summary>
+    public HintsConfig? Hints { get; init; }
+
     /// <summary>
     /// Set on the config a layer is played with (see <c>LayerComposer</c>): the loaded data it was derived from, so a
     /// composed config can be handed to anything that expects loaded data without its modifiers being applied twice.

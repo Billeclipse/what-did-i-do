@@ -64,10 +64,12 @@ public sealed class RoleChangeTests
     }
 
     [Fact]
-    public void WithoutAUniform_OrNotHidden_NothingHappensButAHint()
+    public void WithoutAUniform_OrNotHidden_NothingHappensButAClearAnswer()
     {
         var (world, events) = RoleWorlds.Create(RoleWorlds.Config());
         world.Enqueue(new ChangeRoleCommand()); // standing, not hidden
+        world.Tick();
+        world.Enqueue(new InteractCommand()); // E beside the uniform (the start is at the locker), still not hidden
         world.Tick();
 
         world.State.Player.Position = new Geometry.GridPos(7, 2).Center; // the bush: no uniform there
@@ -78,8 +80,10 @@ public sealed class RoleChangeTests
         world.Run(RoleWorlds.ChangeTicks(world.Config) + 1);
 
         world.State.Player.RoleId.Should().BeNull();
-        events.OfType<HintShown>().Select(h => h.Text).Should().Equal(
-            "Hide where a uniform lies to change into it.", "There is no uniform here.");
+        events.OfType<UniformRefused>().Select(h => h.Reason).Should().Equal(
+            "Hide where a uniform lies to change into it.",
+            "Not out here in the open — hide first (H), then change (E).",
+            "There is no uniform here — this is only a place to hide.");
     }
 
     [Fact]
@@ -92,6 +96,7 @@ public sealed class RoleChangeTests
         world.State.Player.IsChanging.Should().BeFalse();
         world.State.Player.RoleId.Should().BeNull();
         events.OfType<HintShown>().Should().BeEmpty();
+        events.OfType<UniformRefused>().Should().BeEmpty();
     }
 
     [Fact]

@@ -5,4 +5,7 @@ public sealed record HidingConfig
 {
     /// <summary>Max distance to a hiding spot to use it.</summary>
     public required float HideRange { get; init; }
+
+    /// <summary>While the dream is hostile, hiding spots within this many tiles stand out. 0 = off (data from before P2).</summary>
+    public float MarkRange { get; init; }
 }

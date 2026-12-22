@@ -28,7 +28,7 @@ public partial class PeopleView : Node2D
     private const float CrowdOutlineAlpha = 0.5f;
 
     // Clothes 0-7 for the public (muted, none white or navy, so uniforms stay unique), then work and contact colours.
-    private const int WaiterShirt = 8, ConductorJacket = 9, ContactCoat = 10;
+    private const int WaiterShirt = 8, ConductorJacket = 9, ContactCoat = 10, HunterCoat = 11;
 
     private static readonly Vector3[] HairColours =
     {
@@ -40,7 +40,7 @@ public partial class PeopleView : Node2D
     {
         Rgb(0.38f, 0.47f, 0.58f), Rgb(0.47f, 0.52f, 0.36f), Rgb(0.6f, 0.4f, 0.36f), Rgb(0.4f, 0.57f, 0.54f),
         Rgb(0.66f, 0.57f, 0.42f), Rgb(0.5f, 0.45f, 0.56f), Rgb(0.68f, 0.55f, 0.34f), Rgb(0.4f, 0.4f, 0.43f),
-        Rgb(0.16f, 0.16f, 0.18f), Rgb(0.16f, 0.2f, 0.42f), Rgb(0.55f, 0.55f, 0.52f), Rgb(0.5f, 0.5f, 0.5f),
+        Rgb(0.16f, 0.16f, 0.18f), Rgb(0.16f, 0.2f, 0.42f), Rgb(0.55f, 0.55f, 0.52f), Rgb(0.34f, 0.1f, 0.14f),
         Rgb(0.5f, 0.5f, 0.5f), Rgb(0.5f, 0.5f, 0.5f), Rgb(0.5f, 0.5f, 0.5f), Rgb(0.5f, 0.5f, 0.5f),
     };
 
@@ -57,6 +57,7 @@ public partial class PeopleView : Node2D
     private float[] _walked = Array.Empty<float>();
     private Vector2[] _last = Array.Empty<Vector2>();
     private Color[] _looks = Array.Empty<Color>();
+    private bool[] _hunts = Array.Empty<bool>();
     private float[] _sortKeys = Array.Empty<float>();
     private int[] _order = Array.Empty<int>();
     private object? _looksFor;
@@ -145,8 +146,9 @@ public partial class PeopleView : Node2D
         var npcs = _world.State.Npcs;
         for (var i = 0; i < npcs.Count; i++)
         {
-            if (_roles!.StaffRoleOf(i) is not { } staff) continue;
-            _uniforms.DrawWorn(canvas, staff.Id, _actors!.PixelPosition(npcs[i].Id, npcs[i].Position), Facing(npcs[i].Facing));
+            if (_roles!.StaffRoleOf(i) is { } staff)
+                _uniforms.DrawWorn(canvas, staff.Id, _actors!.PixelPosition(npcs[i].Id, npcs[i].Position), Facing(npcs[i].Facing));
+            if (i < _hunts.Length && _hunts[i]) DrawLantern(canvas, _actors!.PixelPosition(npcs[i].Id, npcs[i].Position), npcs[i].Facing);
         }
 
         var p = _world.State.Player;
@@ -160,6 +162,17 @@ public partial class PeopleView : Node2D
             canvas.DrawRect(new Rect2(pos + new Vector2(side, 3), new Vector2(8, 7)), new Color(Case, alpha));
             canvas.DrawRect(new Rect2(pos + new Vector2(side, 3), new Vector2(8, 7)), new Color(0, 0, 0, 0.7f * alpha), false, 1f);
         }
+    }
+
+    /// <summary>A hunter's lantern, held at the side in its own pool of light: whoever carries one looks into hiding places.</summary>
+    private static void DrawLantern(Node2D canvas, Vector2 pos, Vec2 facing)
+    {
+        var at = pos + new Vector2(facing.X < 0 ? -14f : 14f, 5f); // at the side, so it never covers the face
+        canvas.DrawCircle(at, 30f, new Color(Palette.Lantern, 0.12f));
+        canvas.DrawCircle(at, 18f, new Color(Palette.Lantern, 0.2f));
+        canvas.DrawArc(at - new Vector2(0, 5f), 4f, Mathf.Pi, Mathf.Tau, 8, Colors.Black, 2f);
+        canvas.DrawRect(new Rect2(at - new Vector2(6f, 6f), new Vector2(12f, 13f)), Colors.Black);
+        canvas.DrawRect(new Rect2(at - new Vector2(4f, 4f), new Vector2(8f, 9f)), Palette.Lantern);
     }
 
     /// <summary>The player's chevron above the head (pointing down at them), outlined so it reads on any floor or light.</summary>
@@ -204,6 +217,8 @@ public partial class PeopleView : Node2D
         _looks = new Color[count];
         _sortKeys = new float[count];
         _order = new int[count];
+        _hunts = new bool[count];
+        for (var i = 0; i < count; i++) _hunts[i] = _world.Context.Lookup.Npcs[_world.State.Npcs[i].Id].Hunts;
         for (var i = 0; i < count; i++) _looks[i] = LookOf(_world.State.Npcs[i], _roles!.StaffRoleOf(i)?.Id);
     }
 
@@ -217,6 +232,7 @@ public partial class PeopleView : Node2D
         if (_world!.Context.Lookup.Npcs[npc.Id].Contact) clothes = ContactCoat;
         else if (staffRole == UniformPainter.Waiter) clothes = WaiterShirt;
         else if (staffRole == UniformPainter.Conductor) clothes = ConductorJacket;
+        else if (_world.Context.Lookup.Npcs[npc.Id].Hunts) clothes = HunterCoat;
         return Code(body, hair, clothes, Mode, 1f);
     }
 

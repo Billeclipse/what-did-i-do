@@ -9,7 +9,7 @@ namespace Wdid.Presentation;
 /// world state): a suspicion arc above every Projection's head (with a notch where it turns hostile; smaller where heads
 /// crowd), an Emotes Pack "?" or "!" balloon for a moment when one turns Suspicious or Hostile (the few most relevant only),
 /// the spot a searcher is heading for (its last known player position), a ring around the player
-/// while anyone watches, and a short expanding pulse — on the player and on each witness — when a strange act is noticed,
+/// while anyone watches, the hiding places within reach while the dream is hostile, and a short expanding pulse — on the player and on each witness — when a strange act is noticed,
 /// coloured by how many saw it. A shocked witness gets a second, wider ring, and a line runs from it to everyone it alarms.
 /// Allocates nothing per frame.
 /// </summary>
@@ -59,6 +59,9 @@ public partial class AwarenessView : Node2D
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
     public long DrawCount { get; private set; }
 
+    /// <summary>Hiding places marked in the last frame (read by tests).</summary>
+    public int SpotsMarked { get; private set; }
+
     public void Bind(World world, ActorsView actors, NoticeReadout notice)
     {
         _world = world;
@@ -93,6 +96,7 @@ public partial class AwarenessView : Node2D
         var lookup = _world.Context.Lookup.Npcs;
         var npcs = state.Npcs;
         Track(npcs, actors);
+        MarkHidingSpots();
         for (var i = 0; i < npcs.Count; i++)
         {
             var npc = npcs[i];
@@ -125,6 +129,35 @@ public partial class AwarenessView : Node2D
         if (pulse >= 1f) return;
         DrawPulse(player, 12f, 64f, pulse, pulseColor);
         if (notice.PulseShocked) DrawPulse(player, 12f, 96f, pulse, Palette.Alarm);
+    }
+
+    /// <summary>
+    /// Hunted and in the open: hiding places within <c>hiding.markRange</c> tiles get a pulsing ring and an arrow, so H is
+    /// pressed next to one instead of anywhere.
+    /// </summary>
+    private void MarkHidingSpots()
+    {
+        SpotsMarked = 0;
+        var player = _world!.State.Player;
+        if (!_world.State.Dream.IsHostile || player.Hidden) return;
+        var range = _world.Config.Balance.Hiding.MarkRange;
+        var spots = _world.Config.Level.HidingSpots;
+        var beat = 0.5f + (0.5f * MathF.Sin((_world.State.Tick + _actors!.Alpha) * _world.TickSeconds * 6f));
+        for (var i = 0; i < spots.Count; i++)
+        {
+            var centre = new Wdid.Core.Geometry.GridPos(spots[i].X, spots[i].Y).Center;
+            if (Wdid.Core.Geometry.Vec2.Distance(centre, player.Position) > range) continue;
+            SpotsMarked++;
+            var at = Palette.ToPixels(centre);
+            DrawCircle(at, 20f, new Color(Palette.Refuge, 0.14f + (0.12f * beat)));
+            DrawArc(at, 20f + (4f * beat), 0, Mathf.Tau, 32, Outline, 6f);
+            DrawArc(at, 20f + (4f * beat), 0, Mathf.Tau, 32, Palette.Refuge, 3f);
+            var tip = at - new Vector2(0, 28f + (6f * beat));
+            DrawLine(tip, tip + new Vector2(-8f, -9f), Outline, 7f);
+            DrawLine(tip, tip + new Vector2(8f, -9f), Outline, 7f);
+            DrawLine(tip, tip + new Vector2(-8f, -9f), Palette.Refuge, 4f);
+            DrawLine(tip, tip + new Vector2(8f, -9f), Palette.Refuge, 4f);
+        }
     }
 
     private void DrawSuspicion(NpcState npc, Vector2 pos, float radius)

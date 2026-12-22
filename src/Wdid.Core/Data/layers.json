@@ -15,6 +15,9 @@
   //                        In the first layer that means the layer starts over
   //   extraWatchers        Projections that only exist in this layer (full NPC entries, as in the level file)
   //   reserveWatchers      watchers held back for a bad verdict on the layer above (see verdictCarry)
+  //   changedNpcs          level NPCs that live differently down here (full NPC entries, replacing the level's by id). A routine
+  //                        step with "inspect": <hiding spot> makes the NPC a hunter: it searches that spot on its rounds
+  //   bendProof            props (ids) that Bend cannot change in this layer: they shudder, loudly, and hold
   //   roles                what wearing a role (roles.json) is like down here: dutySeconds, dutyCooldownSeconds,
   //                        realStaffGainMultiplier and uniformSpots (role id → hiding spots) replace roles.json's values;
   //                        realStaff (role id → watcher ids) adds this layer's watchers who really have that job
@@ -58,6 +61,35 @@
         "uniformSpots": { "waiter": ["phone_booth"], "conductor": ["platform_crowd"] },
         "realStaff": { "waiter": ["kitchen_door_watcher"] }
       },
+      // This layer's rule: the cabinet does not bend, only the chef's key opens it. The chef keeps an eye on the café, so his
+      // pocket is easiest reached from inside; the guard and the commuter look away from the train more, so nobody waits long
+      // to hand over.
+      "bendProof": ["kitchen_cabinet"],
+      "changedNpcs": [
+        {
+          "id": "chef", "name": "Chef", "x": 16, "y": 3, "alertness": 0.75, "walkSpeed": 1.5, "staff": true,
+          "routine": [
+            { "x": 16, "y": 3, "wait": 6, "activity": "cook", "faceX": 0, "faceY": -1 },
+            { "x": 14, "y": 2, "wait": 8, "activity": "cook", "faceX": -1, "faceY": 0 },
+            { "x": 15, "y": 4, "wait": 20, "activity": "watch", "faceX": 0, "faceY": 1 }
+          ]
+        },
+        {
+          "id": "station_guard", "name": "Station guard", "x": 35, "y": 8, "alertness": 0.9, "walkSpeed": 1.5,
+          "routine": [
+            { "x": 33, "y": 8, "wait": 12, "activity": "watch", "faceX": 0, "faceY": 1 },
+            { "x": 38, "y": 8, "wait": 12, "activity": "watch", "faceX": 0, "faceY": -1 }
+          ]
+        },
+        {
+          "id": "commuter_1", "name": "Commuter", "x": 33, "y": 12, "alertness": 0.5, "walkSpeed": 1.9,
+          "routine": [
+            { "x": 33, "y": 12, "wait": 1, "activity": "walk" },
+            { "x": 36, "y": 4, "wait": 15, "activity": "wait_train", "faceX": 1, "faceY": 0 },
+            { "x": 34, "y": 15, "wait": 3, "activity": "walk" }
+          ]
+        }
+      ],
       "extraWatchers": [
         {
           "id": "queue_watcher", "name": "Woman watching the queue", "x": 17, "y": 8, "alertness": 0.7, "walkSpeed": 1.4,
@@ -92,6 +124,35 @@
         "uniformSpots": { "waiter": ["bush_center"], "conductor": ["phone_booth"] },
         "realStaff": { "waiter": ["kitchen_door_watcher"], "conductor": ["conductor"] }
       },
+      // This layer's rule: some of them hunt. They walk rounds between zones and look into the hiding places on their way (the
+      // restroom, the phone booth, behind the kiosk, the platform crowd); the bushes in the park are left alone.
+      "bendProof": ["kitchen_cabinet"],
+      "changedNpcs": [
+        {
+          "id": "chef", "name": "Chef", "x": 16, "y": 3, "alertness": 0.75, "walkSpeed": 1.5, "staff": true,
+          "routine": [
+            { "x": 16, "y": 3, "wait": 6, "activity": "cook", "faceX": 0, "faceY": -1 },
+            { "x": 14, "y": 2, "wait": 8, "activity": "cook", "faceX": -1, "faceY": 0 },
+            { "x": 15, "y": 4, "wait": 20, "activity": "watch", "faceX": 0, "faceY": 1 }
+          ]
+        },
+        {
+          "id": "station_guard", "name": "Station guard", "x": 35, "y": 8, "alertness": 0.9, "walkSpeed": 1.5,
+          "routine": [
+            { "x": 38, "y": 8, "wait": 8, "activity": "watch", "faceX": 0, "faceY": 1 },
+            { "x": 24, "y": 15, "wait": 2, "activity": "search", "faceX": 0, "faceY": -1, "inspect": "phone_booth" },
+            { "x": 31, "y": 7, "wait": 2, "activity": "search", "faceX": 0, "faceY": 1, "inspect": "kiosk_back" }
+          ]
+        },
+        {
+          "id": "commuter_1", "name": "Commuter", "x": 33, "y": 12, "alertness": 0.5, "walkSpeed": 1.9,
+          "routine": [
+            { "x": 33, "y": 12, "wait": 1, "activity": "walk" },
+            { "x": 36, "y": 4, "wait": 15, "activity": "wait_train", "faceX": 1, "faceY": 0 },
+            { "x": 34, "y": 15, "wait": 3, "activity": "walk" }
+          ]
+        }
+      ],
       "extraWatchers": [
         {
           "id": "queue_watcher", "name": "Woman watching the queue", "x": 17, "y": 8, "alertness": 0.75, "walkSpeed": 1.4,
@@ -100,8 +161,9 @@
         {
           "id": "platform_watcher", "name": "Man checking his watch", "x": 29, "y": 4, "alertness": 0.7, "walkSpeed": 1.4,
           "routine": [
-            { "x": 29, "y": 4, "wait": 5, "activity": "watch", "faceX": 1, "faceY": -1 },
-            { "x": 29, "y": 4, "wait": 7, "activity": "check watch", "faceX": 0, "faceY": 1 }
+            { "x": 29, "y": 4, "wait": 4, "activity": "check watch", "faceX": 0, "faceY": 1 },
+            { "x": 43, "y": 3, "wait": 2, "activity": "search", "faceX": 0, "faceY": 1, "inspect": "platform_crowd" },
+            { "x": 37, "y": 10, "wait": 4, "activity": "watch", "faceX": 0, "faceY": 1 }
           ]
         },
         {
@@ -110,7 +172,11 @@
         },
         {
           "id": "kitchen_door_watcher", "name": "Waiter by the kitchen door", "x": 15, "y": 8, "alertness": 0.7, "walkSpeed": 1.4,
-          "routine": [ { "x": 15, "y": 8, "wait": 1000, "activity": "watch", "faceX": 0, "faceY": -1 } ]
+          "routine": [
+            { "x": 15, "y": 8, "wait": 10, "activity": "watch", "faceX": 0, "faceY": -1 },
+            { "x": 2, "y": 3, "wait": 2, "activity": "search", "faceX": 0, "faceY": -1, "inspect": "restroom" },
+            { "x": 9, "y": 15, "wait": 3, "activity": "watch", "faceX": 1, "faceY": 0 }
+          ]
         }
       ],
       "reserveWatchers": [

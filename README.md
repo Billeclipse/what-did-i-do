@@ -41,7 +41,8 @@ green → yellow (uneasy) → orange (suspicious, follow you) → red (hostile, 
 sight, hide (**H**) and win calm-down mini-games to make the town friendly again. Failing a mini-game costs only time.
 While the dream is hostile no mission step can be finished. Get caught and the dream collapses: the screen goes black and
 everyone is back where the step began. A second collapse in the same layer throws you out, one layer up; in layer 1 the
-layer starts over. Pursuers get faster with every layer: always faster than you walk, never faster than you run.
+layer starts over. The game explains little up front: every layer has something of its own to find out, and after a loss
+the dream says one line about what caused it. While you are hunted, hiding places close by light up. Pursuers get faster with every layer: always faster than you walk, never faster than you run.
 
 Reading the room without the toasts: a ring around you means someone sees you (pale blue while they are all friendly,
 otherwise the colour of the worst watcher; thicker with more eyes). The screen edge glows only once a watcher is uneasy or
@@ -86,7 +87,8 @@ look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish 
 (G3: cones as light on a dimmed map tinted per layer, outlined people, a marker on the player, emote balloons;
 `docs/screenshots/g3/`) and the UI skin (G4: Pixel UI frames, KenPixel titles, signs, decluttered marks;
 `docs/screenshots/g4/`) are done, and so is **P1, pressure** (limited sprint, no progress
-while the dream is hostile, collapses that cost something). Next: hints (P2). Then procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+while the dream is hostile, collapses that cost something) and **P2, distinct layers and hints** (every layer has a rule
+of its own, and a loss earns one hint; `docs/screenshots/p2/`, which spoils them). Next: procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
@@ -159,6 +161,10 @@ tension, chase speed (4.6 / 5.0 / 5.4 tiles/s), extra watchers placed from data,
   where the mission starts again (`collapsesToKick` per layer); in the first layer, the layer starts over.
 - `pressure` in `balance.json` holds the sprint and recovery time, the blackout, and whether a hostile dream blocks the
   mission and a collapse returns the Projections. Data without that block plays by the old rules.
+- Every layer has one rule of its own, never announced in the game. Layer 1: a Bend within `bendShockHearingRadius` (3)
+  tiles shocks whoever hears it. Layer 2: the kitchen cabinet does not bend (`bendProof`), so the chef's key is needed,
+  and the chef watches the café most of the time: easy to pick from behind for a waiter. Layer 3: Projections with a
+  lantern hunt; their rounds lead between zones and into hiding places (`"inspect"` on a routine step in `changedNpcs`).
 - One run is one state, one action log and one recording however deep it goes; the descent is a recorded command.
 ```bash
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/careful-layers.json --quiet --every 30
@@ -166,6 +172,14 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/human.jso
 ```
 SimRunner ends with one line per stay in a layer (time, first hostile, episodes, collapses, anomalies) and its verdict. A
 script that is thrown out of a layer stops there (`THROWN OUT`); that is an outcome, not a failed wait.
+
+## Hints
+`src/Wdid.Core/Data/hints.json` (optional; without it the dream stays silent) holds three lines per cause of a loss: a
+riddle, a clearer line, the plain rule. `HintChooser` reads the cause from the action log: the act that turned the town
+hostile (a Bend, a change of clothes or an ignored bell that was noticed), then a player who never hid while hunted, who
+ran out of breath in the open, who never tried a uniform. One hint per loss, no line twice, and a cause goes quiet once
+the player has done the thing. The blackout lasts `seconds` (3.5) for a hint; after 1.5 s any game key ends it. SimRunner
+prints the hints a run got.
 
 ## The verdict
 After every layer the dream judges that stay from its part of the action log (`src/Wdid.Core/Data/verdicts.json`: rules
@@ -261,7 +275,8 @@ Art-update shots at the game's own zoom (2× art at 720p, 3× at 1080p) → `doc
 `--set g1` (the world: café, kitchen with the cabinet open, station, platform with and without the train, Tab overview) or
 `--set g2` (default, the people: café crowd, kitchen with the chef, station with the inspector, player in each uniform,
 overview) or `--set g3` (signals and mood: layers 1/2/3 at the same moment, café crowd with the player, shock + alarm,
-hostile chase) or `--set g4` (UI: HUD in play, toasts, mini-game, verdict, kitchen-door chase, layer 2 watched):
+hostile chase) or `--set g4` (UI: HUD in play, toasts, mini-game, verdict, kitchen-door chase, layer 2 watched) or `--set p2` (a hint per step, marked hiding places, a
+refused change, the cabinet resisting, the hunters):
 ```bash
 godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn -- --set g2
 godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn -- --set g2

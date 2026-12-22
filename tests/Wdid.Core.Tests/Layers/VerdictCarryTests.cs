@@ -240,14 +240,12 @@ public sealed class VerdictCarryTests
     }
 
     /// <summary>
-    /// The layer-1 careful route, not adapted to the depth: after clean verdicts it still works in layer 3 (the waiter by
-    /// the kitchen door stays away); after anything worse the same play is caught and the dream collapses.
+    /// The layer-1 careful route, not adapted to the depth: it still works in layer 3 after clean verdicts (the
+    /// waiter by the kitchen door stays away) and is noticed after a middling one; after the worst it is thrown out.
     /// </summary>
     [Fact]
-    public void TheSameCarefulRoute_InLayerThree_WorksAfterCleanVerdicts_AndIsCaughtOtherwise()
+    public void TheSameCarefulRoute_InLayerThree_WorksAfterCleanVerdicts_AndIsThrownOutAfterTheWorst()
     {
-        // (The route's hand-over spot is in the station guard's sight down here, so its "unseen" wait runs out and one
-        // person sees the hand-over: still the mildest verdict.)
         var afterClean = FirstStay("sneaky.json", 3, "unnoticed");
         var afterCurious = FirstStay("sneaky.json", 3, "curious");
         var afterDisturbing = FirstStay("sneaky.json", 3, "disturbing");
@@ -256,11 +254,10 @@ public sealed class VerdictCarryTests
         afterClean.Summary.HostileEpisodes.Should().Be(0);
         afterClean.Verdict!.Tier.Id.Should().Be("unnoticed");
 
-        afterCurious.Summary.HostileEpisodes.Should().BeGreaterThanOrEqualTo(1);
-        afterCurious.Summary.DreamCollapses.Should().BeGreaterThanOrEqualTo(1);
-        afterCurious.Verdict!.Tier.Id.Should().Be("disturbing", "a collapse; the town then goes back to its places, so the run itself can still be finished");
-        afterDisturbing.Summary.NoticedAnomalies.Should().BeGreaterThan(afterCurious.Summary.NoticedAnomalies);
-        afterDisturbing.Verdict!.Score.Should().BeGreaterThanOrEqualTo(afterCurious.Verdict!.Score, "both are at the end of the scale");
+        afterCurious.Outcome.Should().Be(LayerOutcome.Completed, "since P2 the waiter by the kitchen door walks rounds: a good moment exists");
+        afterCurious.Summary.NoticedAnomalies.Should().BeGreaterThan(afterClean.Summary.NoticedAnomalies);
+        afterDisturbing.Outcome.Should().Be(LayerOutcome.KickedOut, "a town already on edge forgives none of it");
+        afterDisturbing.Verdict!.Tier.Id.Should().Be("disturbing");
     }
 
     /// <summary>

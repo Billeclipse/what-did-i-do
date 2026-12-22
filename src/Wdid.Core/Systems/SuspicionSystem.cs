@@ -90,7 +90,7 @@ public sealed class SuspicionSystem : IWorldSystem
             var repeat = 1f + MathF.Min(cfg.RepeatBonusMax, npc.Wariness * cfg.RepeatBonusPerNotice);
             var before = npc.Suspicion;
             npc.Suspicion = Math.Clamp(npc.Suspicion + ((float)weight * strength * config.Alertness * cfg.Gain * repeat * multiplier), 0f, 1f);
-            var shock = Shocks(cfg, weight, strength, heard);
+            var shock = Shocks(cfg, weight, strength, heard) || ShocksByEar(cfg, npc, anomaly);
             if (shock)
             {
                 npc.Suspicion = MathF.Max(npc.Suspicion, cfg.ShockSuspicion);
@@ -118,13 +118,17 @@ public sealed class SuspicionSystem : IWorldSystem
         foreach (var witness in shocked) Alarm(ctx, witness, anomaly);
     }
 
-    /// <summary>Whether perceiving <paramref name="anomaly"/> this way shocks the witness: a heavy act, seen (not heard) clearly.</summary>
+    /// <summary>Whether perceiving <paramref name="anomaly"/> this way shocks the witness: a heavy act, seen (not heard) clearly. A Bend close by also shocks by ear.</summary>
     public static bool Shocks(SuspicionConfig cfg, Anomaly anomaly, float strength, bool heard) =>
         Shocks(cfg, anomaly.Score, strength, heard);
 
     /// <summary>Whether an act of this weight (as this witness judges it), perceived this way, shocks the witness.</summary>
     public static bool Shocks(SuspicionConfig cfg, double weight, float strength, bool heard) =>
         cfg.ShockSuspicion > 0 && !heard && weight >= cfg.ShockMinWeight && strength >= cfg.ShockMinStrength;
+
+    /// <summary>Whether <paramref name="anomaly"/> is a Bend so close that it shocks this NPC without being seen.</summary>
+    private static bool ShocksByEar(SuspicionConfig cfg, NpcState npc, Anomaly anomaly) =>
+        cfg.ShockSuspicion > 0 && anomaly.ActionType == ActionTypes.Bend && Vec2.Distance(npc.Position, anomaly.Position) <= cfg.BendShockHearingRadius;
 
     /// <summary>
     /// A shocked witness alerts the NPCs around it that have a clear line to it (they need not be looking: a gasp turns

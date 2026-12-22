@@ -67,6 +67,12 @@ public sealed record LayerConfig
     /// </summary>
     public IReadOnlyList<NpcConfig> ReserveWatchers { get; init; } = Array.Empty<NpcConfig>();
 
+    /// <summary>Level NPCs that live differently in this layer: each entry replaces the level's NPC with the same id.</summary>
+    public IReadOnlyList<NpcConfig> ChangedNpcs { get; init; } = Array.Empty<NpcConfig>();
+
+    /// <summary>Props (ids) the dream ability cannot bend in this layer, so what they lock needs its key.</summary>
+    public IReadOnlyList<string> BendProof { get; init; } = Array.Empty<string>();
+
     /// <summary>Duty times, real-staff multiplier and uniform spots in this layer, or null to keep <c>roles.json</c>'s.</summary>
     public LayerRolesConfig? Roles { get; init; }
 }

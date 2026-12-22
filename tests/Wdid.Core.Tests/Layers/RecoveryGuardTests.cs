@@ -28,7 +28,7 @@ public sealed class RecoveryGuardTests
 
     /// <summary>
     /// The same route for a player with a bad name: they are seen at the cabinet, and a chase no longer lets a step finish
-    /// (P1), so after each theft they run for the phone booth and calm the dream; found there, they run on behind the kiosk.
+    /// (P1), so after each theft they run for the phone booth and calm the dream there: one hiding place has to be enough (P2).
     /// That costs them the quiet moment for the hand-over, so waiting to be unseen may run out.
     /// </summary>
     private static IEnumerable<ScriptStep> LyingLowAfterTheTheft(IEnumerable<ScriptStep> steps)
@@ -42,10 +42,6 @@ public sealed class RecoveryGuardTests
             yield return new ScriptStep { Wait = "arrived", Timeout = 30 };
             yield return new ScriptStep { Do = "enterHiding" };
             yield return new ScriptStep { Wait = "hidden", Timeout = 5 };
-            yield return new ScriptStep { Wait = "notHidden", Timeout = 180, Unless = "allFriendly" }; // found
-            yield return new ScriptStep { Do = "moveTo", X = 31, Y = 8, Run = true, Unless = "allFriendly" };
-            yield return new ScriptStep { Wait = "arrived", Timeout = 30, Unless = "allFriendly" };
-            yield return new ScriptStep { Do = "enterHiding", Unless = "allFriendly" };
             yield return new ScriptStep { Wait = "allFriendly", Timeout = 180 };
             yield return new ScriptStep { Do = "autoMiniGames", Mode = "off" };
             yield return new ScriptStep { Do = "leaveHiding" };

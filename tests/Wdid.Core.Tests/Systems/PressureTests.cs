@@ -105,7 +105,7 @@ public sealed class PressureTests
     [Fact]
     public void ACollapse_BlacksOut_AndPutsEveryoneBackWhereTheStepBegan()
     {
-        var (world, _) = TestWorlds.Create(Config, 7);
+        var (world, _) = TestWorlds.Create(Config with { Hints = null }, 7);
         var start = world.State.Npcs.ToDictionary(n => n.Id, n => n.Position);
         world.Run(Ticks(20));
         world.State.Npcs.Should().Contain(n => Vec2.Distance(n.Position, start[n.Id]) > 1f, "the town moves about");

@@ -79,6 +79,20 @@ public sealed class PlaytestBalanceTests
         run.World.State.Mission.Completed.Should().BeTrue();
     }
 
+    /// <summary>Playtest 3's natural run finished layer 1 with 0 hostile by bending the cabinet open two tiles behind the chef.</summary>
+    [Fact]
+    public void NaturalPlayOfPlaytestThree_NoLongerPassesLayerOneUnharmed()
+    {
+        var recording = RunRecording.Load(RepoPaths.File("playtests", "2026-12-22", "natural.json"));
+        var world = ReplayRunner.CreateLooseWorld(TestWorlds.DefaultConfig, recording);
+        var replay = new ReplayRunner(world, recording);
+        while (!replay.Finished && world.State.Dream.HostileEpisodes == 0) { replay.BeforeTick(); world.Tick(); }
+
+        world.State.Dream.HostileEpisodes.Should().Be(1);
+        world.State.Layer.Number.Should().Be(1);
+        world.State.Mission.Completed.Should().BeFalse();
+    }
+
     [Fact]
     public void PesteringOnePerson_StillTurnsThatPersonHostile()
     {

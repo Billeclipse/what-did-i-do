@@ -37,6 +37,7 @@ public partial class RoleView : Node2D
     private ActorsView? _actors;
     private RoleReadout? _roles;
     private GameConfig? _spotsFor;
+    private long _pointedOut = -1;
 
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
     public long DrawCount { get; private set; }
@@ -44,6 +45,9 @@ public partial class RoleView : Node2D
     /// <summary>Frames that showed a role element beyond the uniform spots — a worn role, a change, a request, an eye — so the
     /// soak test can prove it measured them.</summary>
     public long RoleFrames { get; private set; }
+
+    /// <summary>A refused change of clothes: the uniforms pulse for a moment, so the answer shows where one can be put on.</summary>
+    public void PointOutUniforms() => _pointedOut = _world!.State.Tick;
 
     public void Bind(World world, ActorsView actors, RoleReadout roles)
     {
@@ -61,8 +65,10 @@ public partial class RoleView : Node2D
         if (!ReferenceEquals(_spotsFor, _world.Config)) CollectSpots(); // a new layer moves the uniforms (allocates then only)
         var roles = _roles!;
         var shown = roles.Role is not null; // the worn uniform and the HUD badge are on screen
+        var pointed = AwarenessView.Phase(_world, _pointedOut, _actors!.Alpha, 2f * CloseSeconds);
         for (var i = 0; i < _spots.Count; i++)
         {
+            if (pointed < 1f) DrawArc(_spots[i].Pixels, 14f + (30f * (pointed * 2f % 1f)), 0, Mathf.Tau, 32, new Color(UniformPainter.Accent(_spots[i].RoleId), 1f - (pointed * 2f % 1f)), 4f);
             if (roles.Changing && Palette.ToPixels(roles.ChangeSpot) == _spots[i].Pixels) continue;
             DrawSpot(_spots[i].Pixels, _spots[i].RoleId);
         }

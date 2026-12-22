@@ -1,5 +1,6 @@
 using Wdid.Core.Events;
 using Wdid.Core.Geometry;
+using Wdid.Core.Hints;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
 
@@ -66,12 +67,23 @@ public static class DreamCollapse
         state.Dream.BlackoutRemaining = ctx.Balance.Pressure.BlackoutSeconds;
         ctx.RecordWorld(ActionTypes.DreamCollapse, properties: new Dictionary<string, string> { ["step"] = ctx.CurrentStep.Id });
         ctx.Events.Publish(new DreamCollapsed(ctx.Tick, mission.StepIndex));
+        GiveHint(ctx, state.Dream);
 
         // Too many collapses in one stay: the step is rewound as always, and the next tick starts one layer up
         // (the first layer has nothing above it: it starts over).
         if (ctx.Layer is { CollapsesToKick: > 0 } layer &&
             state.Dream.Collapses - state.Layer.CollapsesAtStart >= layer.CollapsesToKick)
             state.Layer.KickPending = true;
+    }
+
+    /// <summary>One line about what caused the loss, said in the blackout (which then lasts long enough to read it).</summary>
+    private static void GiveHint(WorldContext ctx, DreamState dream)
+    {
+        if (dream.BlackoutRemaining <= 0 || HintChooser.Choose(ctx.Config, ctx.Log) is not { } hint) return;
+        dream.Hint = hint.Text;
+        dream.BlackoutRemaining = ctx.Config.Hints!.Seconds;
+        ctx.RecordWorld(ActionTypes.Hint, properties: new Dictionary<string, string> { ["cause"] = hint.Cause });
+        ctx.Events.Publish(new DreamHint(ctx.Tick, hint.Cause, hint.Step, hint.Text));
     }
 
     private static void ReturnNpcs(WorldState state, MissionState mission)

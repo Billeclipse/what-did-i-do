@@ -17,4 +17,8 @@ public sealed class DreamState
     /// <summary>Seconds of darkness left after a collapse (the town stands still). Left out of saves while 0.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float BlackoutRemaining { get; set; }
+
+    /// <summary>What the dream says in that darkness, or null. Left out of saves when null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Hint { get; set; }
 }

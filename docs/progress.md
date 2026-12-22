@@ -958,6 +958,44 @@ Playtest 3 (`playtests/2026-12-22`, archived with its data): far too easy, ignor
 
 **Next:** P2 — hints (the blackout line).
 
+## P2 — Distinct layers and hints (2026-12-22)
+Design rule: never explain a mechanic up front. The player tries, loses, and the dream gives a hint.
+- **Layer 1 has pressure:** a Bend within 3 tiles shocks by ear. `natural.json` (loose) turns hostile at 53 s in layer 1;
+  the careful runs, scripted and real, stay at 0 hostile.
+- **Layer 2:** the cabinet resists Bend (it shudders in a violet ring, loudly, and holds); the chef's key is needed, and
+  the chef mostly watches the café. The guard and the commuter look at the train less.
+- **Layer 3:** the station guard, the man checking his watch and the waiter by the kitchen door hunt. They carry lanterns,
+  walk between zones and search the restroom, the phone booth, the kiosk and the platform crowd. The cabinet resists here too.
+- **Hints:** six causes with three lines each (`hints.json`), one per loss in the blackout, 3.5 s or any key after 1.5 s.
+- **Feedback:** while hostile, hiding places within 8 tiles get a pulsing ring and an arrow; H too far from one says so;
+  a wrong uniform key press gets a clear answer and the uniforms pulse. The help line names the basic keys only.
+- **Careful play, seconds per layer (seeds 1–5 and 7, 0 hostile):**
+
+  | | Layer 1 | Layer 2 | Layer 3 |
+  | --- | --- | --- | --- |
+  | without a uniform | 55 | 65 | 65 |
+  | with a uniform | 38–41 | 53 | 53 |
+
+  Layer 2's hand-over step takes 9 s without a uniform and at most 5 s with one (it was 29 s).
+- **Other targets:** `speedrun.json` is thrown out of every layer on every seed. After a collapse in layer 1, layer 2 is
+  finished with one hiding place (the phone booth).
+- **Softlocks:** 36 random runs (a throwaway probe: 4 min of random keys, then 4 min left alone), 12 per layer: the dream
+  always calmed, everyone completed their rounds and the player could still reach the counter.
+- **Scripts changed:** `careful-layers` picks the chef's pocket at the stove in layer 2 (as in layer 3);
+  `careful-role-layers` picks it behind the watching chef in layer 3 (as in layer 2).
+- **Old tests changed:**
+  - `WitnessShockTests`: the generic heavy act is a theft now; Bend has its own test.
+  - `VerdictCarryTests.TheSameCarefulRoute_InLayerThree…`: the unadapted route is noticed after "curious" but no longer
+    caught (the waiter at the door leaves on his rounds); after "disturbing" it is thrown out.
+  - `RecoveryGuardTests.CaughtOnce…`: one hiding place instead of two.
+  - `RoleChangeTests`: a refused change is `UniformRefused`, not `HintShown`. `PressureTests`: the silent blackout.
+- Screenshots: `docs/screenshots/p2/` (a hint per step, marked hiding places, a refused change, the cabinet, the hunters;
+  720p and 1080p). The losses and the chase near the booth are staged, not played.
+- **Verify:** `dotnet test` 588 passing; every script on seeds 1–5 and 7 without a failed wait; Godot smoke (new checks: the
+  hint in the blackout, a marked hiding place) and 6 min soak green, worst 0 managed bytes/frame.
+
+**Next:** R5 (procedural audio) and R6 (release). R6 must know that exact state hashes differ between Windows and Linux.
+
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
    merge `Wdid.Judgment` with STOP PLAYING GOD!'s module into one shared package (see decisions).

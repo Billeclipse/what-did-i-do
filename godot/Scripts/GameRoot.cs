@@ -24,6 +24,7 @@ public partial class GameRoot : Node2D
     private readonly PlayerInput _input = new();
     private readonly StringName _saveRecordingAction = InputSetup.SaveRecording;
     private CommandRecorder? _recorder;
+    private LevelObjectsView _objects = null!;
     private string _startedAt = "";
     private string? _recordingPath;
 
@@ -80,9 +81,9 @@ public partial class GameRoot : Node2D
         var tiles = new TileLayer();
         AddChild(tiles);
         tiles.Bind(World.Map, art);
-        var objects = new LevelObjectsView();
-        AddChild(objects);
-        objects.Bind(World, art);
+        _objects = new LevelObjectsView();
+        AddChild(_objects);
+        _objects.Bind(World, art);
         Roles = new RoleReadout(World);
         Dusk = new DuskLayer(); // between the map and the people: it dims only what was drawn before it
         AddChild(Dusk);
@@ -206,6 +207,12 @@ public partial class GameRoot : Node2D
                 SummaryView.Dismiss();
                 Actors.CapturePrevious();
                 _input.Reset();
+                break;
+            case BendResisted resisted:
+                _objects.Shudder(resisted.PropId);
+                break;
+            case UniformRefused:
+                RoleView.PointOutUniforms();
                 break;
             case MissionCompleted:
                 // The verdict shown is the one the descent will carry: both are judged from this stay's part of the log.

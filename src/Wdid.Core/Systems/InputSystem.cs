@@ -128,7 +128,12 @@ public sealed class InputSystem : IWorldSystem
             .OrderBy(n => ctx.Lookup.Npcs[n.Id].ChecksTickets ? 0 : 1)
             .ThenBy(n => Vec2.Distance(n.Position, player.Position))
             .FirstOrDefault();
-        if (npc is null) return;
+        if (npc is null)
+        {
+            RoleChanging.RefuseOutside(ctx);
+            return;
+        }
+
         ctx.Frame.Interactions.Add(npc.Id);
         var config = ctx.Lookup.Npcs[npc.Id];
         if (config.ChecksTickets && npc.TicketCheckRemaining <= 0 && !player.TicketChecked)
@@ -216,11 +221,17 @@ public sealed class InputSystem : IWorldSystem
             .FirstOrDefault();
         if (prop is null) return;
         var state = ctx.State.Props.First(s => s.Id == prop.Id);
-        state.Bent = !state.Bent;
+        if (!prop.ResistsBend) state.Bent = !state.Bent;
         ctx.RecordPlayerAction(ActionTypes.Bend, properties: new Dictionary<string, string>
         {
             ["target"] = prop.Id, ["targetName"] = ctx.Lookup.NameOf(prop.Id),
         });
+        if (prop.ResistsBend)
+        {
+            ctx.Events.Publish(new BendResisted(ctx.Tick, prop.Id));
+            return;
+        }
+
         ctx.Events.Publish(new PropBent(ctx.Tick, prop.Id, state.Bent));
         if (prop.BendUnlocks && !state.Unlocked)
         {

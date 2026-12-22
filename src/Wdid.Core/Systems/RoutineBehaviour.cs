@@ -5,6 +5,7 @@ namespace Wdid.Core.Systems;
 
 /// <summary>
 /// Daily routine of a calm Projection: walk to the next routine tile, do the activity there for a while, repeat.
+/// A hunter's round also searches hiding spots.
 /// </summary>
 public static class RoutineBehaviour
 {
@@ -18,6 +19,8 @@ public static class RoutineBehaviour
             npc.WaitRemaining -= ctx.Dt;
             if (npc.WaitRemaining > 0) return;
             npc.Waiting = false;
+            // From beside the spot only: a hunter whose way there was blocked waits where it stands and sees nothing.
+            if (step.Inspect is { } spot && Vec2.Distance(npc.Position, new GridPos(step.X, step.Y).Center) < 0.5f && SearchBehaviour.Find(ctx, npc, spot)) return;
             npc.RoutineIndex = (npc.RoutineIndex + 1) % config.Routine.Count;
             npc.PathGoal = null;
             step = config.Routine[npc.RoutineIndex];

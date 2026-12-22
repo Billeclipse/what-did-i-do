@@ -17,6 +17,7 @@ public partial class DistortionLayer : CanvasLayer
     private ShaderMaterial? _material;
     private ColorRect? _black;
     private float _dark;
+    private string _hint = "";
     private World? _world;
     private float _sent = -1f;
     private float _shown;
@@ -32,7 +33,7 @@ public partial class DistortionLayer : CanvasLayer
     /// <summary>How black the screen is after a collapse, 0..1 (read by the smoke test).</summary>
     public float Dark => _dark;
 
-    /// <summary>One centred line on the black, fading with it. Empty until milestone P2 gives it something to say.</summary>
+    /// <summary>One centred line on the black, fading with it: what the dream says about the loss (empty when it says nothing).</summary>
     public Label BlackoutLine { get; private set; } = null!;
 
     public void Bind(World world)
@@ -47,10 +48,13 @@ public partial class DistortionLayer : CanvasLayer
         _black = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _black.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_black);
-        BlackoutLine = UiSkin.Label(20);
+        BlackoutLine = UiSkin.Label(24);
+        BlackoutLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         BlackoutLine.HorizontalAlignment = HorizontalAlignment.Center;
         BlackoutLine.VerticalAlignment = VerticalAlignment.Center;
         BlackoutLine.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        BlackoutLine.AnchorLeft = 0.18f;
+        BlackoutLine.AnchorRight = 0.82f;
         _black.AddChild(BlackoutLine);
     }
 
@@ -66,6 +70,8 @@ public partial class DistortionLayer : CanvasLayer
         }
 
         // Black at once when the dream collapses, then half a second back into the light.
+        var hint = _world.State.Dream.Hint ?? "";
+        if (_world.State.Dream.BlackoutRemaining > 0 && !ReferenceEquals(hint, _hint)) BlackoutLine.Text = _hint = hint;
         var dark = _world.State.Dream.BlackoutRemaining > 0 ? 1f : MathF.Max(0, _dark - ((float)delta * 2));
         if (dark != _dark)
         {

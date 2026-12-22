@@ -27,8 +27,8 @@ public sealed class WitnessShockTests
 
     private static readonly Vec2 ActPosition = new(7.5f, 2.5f);
 
-    private static Anomaly Act(double weight, double loudness = 0) =>
-        new(1, 1, "conformity", "bend", weight, loudness, "test", "test", ActPosition, "room");
+    private static Anomaly Act(double weight, double loudness = 0, string type = ActionTypes.TakeItem) =>
+        new(1, 1, "conformity", type, weight, loudness, "test", "test", ActPosition, "room");
 
     /// <summary>
     /// A dreamy witness (alertness 0.25, so the plain gain stays far below the shock floor) next to the act, a bystander
@@ -102,6 +102,21 @@ public sealed class WitnessShockTests
         noticed.Shocked.Should().BeFalse();
         Npc(world, "witness").Suspicion.Should().BeLessThan(world.Config.Balance.Suspicion.ShockSuspicion);
         events.OfType<AlarmRaised>().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(2f, true)]
+    [InlineData(1f, false)]
+    public void ABend_ShocksByEar_OnlyWithinItsRadius(float radius, bool shocks)
+    {
+        // The witness stands 1.4 tiles away with its back turned: the groan alone gives the player away, if it is close enough.
+        var (world, events) = Room(s => s with { BendShockHearingRadius = radius });
+
+        Perceive(world, Act(weight: 1.0, loudness: 1.0, type: ActionTypes.Bend), witnessSight: 0f);
+
+        var noticed = events.OfType<AnomalyNoticed>().Where(n => n.NpcId == "witness").Should().ContainSingle().Subject;
+        noticed.Heard.Should().BeTrue();
+        noticed.Shocked.Should().Be(shocks);
     }
 
     [Fact]

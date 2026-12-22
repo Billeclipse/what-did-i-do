@@ -9,7 +9,7 @@ namespace Wdid.Presentation;
 public partial class App : Node
 {
     public const string TitleScene = "res://Scenes/Title.tscn", GameScene = "res://Scenes/Main.tscn";
-    public static readonly StringName EffectsBus = "Effects", AmbienceBus = "Ambience";
+    public static readonly StringName EffectsBus = "Effects", AmbienceBus = "Ambience", MusicBus = "Music";
     private bool _loaded;
 
     /// <summary>True: play for real, but leave the player's files and window alone.</summary>
@@ -26,7 +26,7 @@ public partial class App : Node
         ProcessMode = ProcessModeEnum.Always;
         GetTree().AutoAcceptQuit = false; // closing the window goes through Quit, too
         InputSetup.EnsureActions();
-        foreach (var bus in new[] { EffectsBus, AmbienceBus })
+        foreach (var bus in new[] { EffectsBus, AmbienceBus, MusicBus })
         {
             AudioServer.AddBus();
             AudioServer.SetBusName(AudioServer.BusCount - 1, bus);
@@ -79,6 +79,9 @@ public partial class App : Node
         SetVolume("Master", Settings.Master);
         SetVolume(EffectsBus, Settings.Effects);
         SetVolume(AmbienceBus, Settings.Ambience);
+        SetVolume(MusicBus, Settings.Music);
+        AudioServer.SetBusMute(AudioServer.GetBusIndex(MusicBus), Settings.MusicMuted);
+        Sound.Music.On = !Settings.MusicMuted && Settings.Music > 0;
         AudioServer.SetBusMute(0, Settings.Muted);
     }
 

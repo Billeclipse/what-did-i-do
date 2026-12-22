@@ -18,7 +18,8 @@ namespace Wdid.Presentation.Tests;
 /// <c>--set v1</c>: the train arriving, opening its doors and leaving, a player set down, the layer screen, the ending step by
 /// step, the final screen (of <c>careful-layers.json</c> and of playtest 5). <c>--set v1-movie</c>: the last hand-over and the whole
 /// ending in real time, for <c>--write-movie</c>. <c>--set r5</c>: title, options and pause menu (saved as JPEG, the title is a painting).
-/// <c>--set r5-movie</c>: about 75 s with sound for <c>--write-movie</c>: title, careful play, noticed and chased, a collapse, the train, the stamp. Run it once per window size:
+/// <c>--set r5-movie</c>: about 75 s with sound for <c>--write-movie</c>: title, careful play, noticed and chased, a collapse, the train, the stamp.
+/// <c>--set m1-movie</c>: the music in about 85 s: title, careful play, a chase and calm again, all three layers, the final screen, and a chase with the music off. Run it once per window size:
 /// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1|v1|r5] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
@@ -54,6 +55,7 @@ public sealed partial class WorldShots : Node
             else if (set == "v1-movie") await EndingMovie();
             else if (set == "r5") await Menus();
             else if (set == "r5-movie") await SoundMovie();
+            else if (set == "m1-movie") await MusicMovie();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             App.Of(this).Quit(0);
@@ -310,10 +312,12 @@ public sealed partial class WorldShots : Node
         await Save("pause-options", "jpg");
     }
 
-    private async Task SoundMovie()
+    /// <summary>The title, somebody moving through its menu, and the choice to start.</summary>
+    private async Task TitleClip()
     {
         var sound = App.Of(this).Sound;
         sound.Finish();
+        while (!sound.Music.Loaded) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         var title = GD.Load<PackedScene>("res://Scenes/Title.tscn").Instantiate<TitleScreen>();
         AddChild(title);
         await Seconds(5.5f);
@@ -330,19 +334,42 @@ public sealed partial class WorldShots : Node
         await Seconds(0.4f);
         RemoveChild(title);
         title.QueueFree();
+    }
 
-        await Live("careful-layers.json", 0, 13); // careful: into the café, the queue
-        await Live("human.json", 11, 22.5); // noticed, the dream turns, chased into the phone booth
-        await Live("chaotic.json", 16.5, 24.5); // stays put until it collapses
-        await Live("chaotic-role.json", 91.5, 96.1); // waits on the platform for the train
-        await Live("careful-layers.json", 174.5, 400); // the last hand-over
+    private async Task EndingClip()
+    {
         while (_root.Ending.Playing)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             _root.Ending.Advance((float)GetProcessDeltaTime());
         }
+    }
 
+    private async Task SoundMovie()
+    {
+        await TitleClip();
+        await Live("careful-layers.json", 0, 13); // careful: into the café, the queue
+        await Live("human.json", 11, 22.5); // noticed, the dream turns, chased into the phone booth
+        await Live("chaotic.json", 16.5, 24.5); // stays put until it collapses
+        await Live("chaotic-role.json", 91.5, 96.1); // waits on the platform for the train
+        await Live("careful-layers.json", 174.5, 400); // the last hand-over
+        await EndingClip();
         await Seconds(6);
+    }
+
+    private async Task MusicMovie()
+    {
+        await TitleClip();
+        await Live("careful-layers.json", 0, 8); // the title's song goes on
+        await Live("human.json", 11.5, 35.5); // noticed, chased, hidden, calm again
+        await Live("careful-layers.json", 53, 60.5); // down to layer 2
+        await Live("careful-layers.json", 118.5, 126); // down to layer 3
+        await Live("careful-layers.json", 184, 400); // the last hand-over
+        await EndingClip();
+        await Seconds(8.5f); // waking up rings out, then the first song again
+        var app = App.Of(this);
+        app.Change(app.Settings with { MusicMuted = true });
+        await Live("human.json", 13, 21); // the game's own sounds alone
     }
 
     /// <summary>Winds a script forward in silence, then plays it in real time with its sound until it ends, the dream is won or the time is up.</summary>

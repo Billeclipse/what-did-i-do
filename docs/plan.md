@@ -16,7 +16,7 @@
   3. Update `README.md` and `docs/progress.md` (what was done, what is next, known issues).
   4. Make **one commit per milestone** with a clear message (e.g. `M3: suspicion and NPC hostility`).
 - Prefer small, readable classes over clever code. This is a **base to build on for years**, not a game jam.
-- Never add paid assets or external services. Art is CC0 only (Kenney packs, `docs/design-art.md` A6): only the files used, under `godot/assets/<pack>/` with the pack's licence file and a row in `docs/credits.md`, < 5 MB in total; whatever no pack has is drawn in code (Godot shapes, `_Draw` calls, shaders). One exception, approved by the owner (2026-12-22): the two AI-generated title pictures in `godot/assets/key-art/`. Sound is generated in code. *(Until 2026-12-15: code-drawn visuals only, no binary art.)*
+- Never add paid assets or external services. Art is CC0 only (Kenney packs, `docs/design-art.md` A6): only the files used, under `godot/assets/<pack>/` with the pack's licence file and a row in `docs/credits.md`, < 10 MB in total; whatever no pack has is drawn in code (Godot shapes, `_Draw` calls, shaders). Two exceptions, approved by the owner (2026-12-22): the two AI-generated title pictures in `godot/assets/key-art/` and the four songs in `godot/assets/music/` (made with ElevenMusic). All other sound is generated in code. *(Until 2026-12-15: code-drawn visuals only, no binary art.)*
 - No network calls at runtime. No telemetry.
 - If a milestone is too big to finish, finish a smaller vertical slice of it cleanly rather than leaving half-broken code.
 - Create `AGENTS.md` and `CLAUDE.md` at the repo root (identical content): a short summary of the rules in sections 0, 3 and 6 so future agents pick them up automatically.

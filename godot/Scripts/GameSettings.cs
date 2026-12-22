@@ -14,7 +14,11 @@ public sealed record GameSettings
     public int Master { get; init; } = 80;
     public int Effects { get; init; } = 100;
     public int Ambience { get; init; } = 100;
+    public int Music { get; init; } = 100;
+
+    /// <summary>All sound is off, or only the music. The volumes stay as they were.</summary>
     public bool Muted { get; init; }
+    public bool MusicMuted { get; init; }
     public bool Fullscreen { get; init; }
 
     /// <summary>Reads saved settings; a volume that makes no sense is pulled into range and reported as not intact.</summary>
@@ -24,7 +28,7 @@ public sealed record GameSettings
         try
         {
             if (string.IsNullOrWhiteSpace(text) || JsonSerializer.Deserialize<GameSettings>(text, WdidJson.CreateOptions()) is not { } read) return new GameSettings();
-            var sound = read with { Master = Volume(read.Master), Effects = Volume(read.Effects), Ambience = Volume(read.Ambience) };
+            var sound = read with { Master = Volume(read.Master), Effects = Volume(read.Effects), Ambience = Volume(read.Ambience), Music = Volume(read.Music) };
             intact = sound == read;
             return sound;
         }

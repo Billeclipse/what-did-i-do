@@ -15,6 +15,9 @@ public partial class SoundBoard : Node
     private const int Voices = 16;
     private const float FadeSeconds = 1.6f;
 
+    /// <summary>How far the beds step back while music plays, in dB; the hostile one nearly disappears, the chase says it all.</summary>
+    private const float BesideMusic = -8f, HostileBesideMusic = -20f;
+
     private readonly AudioStreamPlayer[] _voices = new AudioStreamPlayer[Voices];
     private readonly SoundId[] _heard = new SoundId[Voices];
     private readonly AudioStreamPlayer[] _beds = new AudioStreamPlayer[Enum.GetValues<BedId>().Length];
@@ -24,16 +27,19 @@ public partial class SoundBoard : Node
     private Task<SoundLibrary>? _making;
     private AudioStreamWav[] _effects = Array.Empty<AudioStreamWav>();
     private double _clock = 1;
+    private float _back; // 0..1: how much of that step back is done
     private bool _shut;
+
+    public MusicPlayer Music { get; } = new();
 
     /// <summary>The place's bed, or null for none; the board fades to it.</summary>
     public BedId? Bed { get; set; }
 
-    /// <summary>Dream Tension, 0..1, and whether the dream is hostile: they decide how much of the tension layer is heard.</summary>
+    /// <summary>Dream Tension, 0..1, and whether the dream is hostile: they decide how much of the tension layer is heard, and the chase music.</summary>
     public float Tension { get; set; }
     public bool Hostile { get; set; }
 
-    /// <summary>The beds step back (pause menu, blackout).</summary>
+    /// <summary>The beds and the music step back (pause menu, blackout).</summary>
     public bool Hushed { get; set; }
 
     /// <summary>No effect plays (a tool winds forward, a menu marks its first line).</summary>
@@ -49,6 +55,7 @@ public partial class SoundBoard : Node
     {
         for (var i = 0; i < Voices; i++) AddChild(_voices[i] = new AudioStreamPlayer { Bus = App.EffectsBus });
         for (var i = 0; i < _beds.Length; i++) AddChild(_beds[i] = new AudioStreamPlayer { Bus = App.AmbienceBus });
+        AddChild(Music);
         _making = Task.Run(() => SoundLibrary.Build());
     }
 
@@ -95,6 +102,7 @@ public partial class SoundBoard : Node
         voice.PitchScale = 1f + (((_chance.NextSingle() * 2f) - 1f) * 0.09f * spread);
         voice.VolumeDb = -2.5f * spread * _chance.NextSingle();
         voice.Play();
+        if (id == SoundId.Alarm) Music.Duck();
     }
 
     /// <summary>The game ends: silence, for good. What still plays when the engine stops would be left behind.</summary>
@@ -102,6 +110,7 @@ public partial class SoundBoard : Node
     {
         _shut = true;
         StopEffects();
+        Music.Shut();
         foreach (var bed in _beds) bed.Stop();
     }
 
@@ -126,6 +135,7 @@ public partial class SoundBoard : Node
     {
         if (_shut) return;
         _clock += delta;
+        Music.Advance((float)delta, Hostile, Hushed);
         if (_making is not null)
         {
             if (!_making.IsCompleted) return;
@@ -133,6 +143,9 @@ public partial class SoundBoard : Node
         }
 
         var step = (float)delta / FadeSeconds;
+        var back = Mathf.MoveToward(_back, Music.Presence, step);
+        var moved = back != _back;
+        _back = back;
         for (var i = 0; i < _beds.Length; i++)
         {
             var target = (BedId)i switch
@@ -143,11 +156,12 @@ public partial class SoundBoard : Node
             };
             if (Hushed) target *= 0.35f;
             var level = _levels[i] < target ? MathF.Min(target, _levels[i] + step) : MathF.Max(target, _levels[i] - step);
-            if (level == _levels[i]) continue;
+            if (level == _levels[i] && (level == 0f || !moved)) continue;
             var player = _beds[i];
             if (_levels[i] == 0f) player.Play();
             _levels[i] = level;
-            player.VolumeDb = Mathf.LinearToDb(MathF.Max(0.0001f, MathF.Sin(level * MathF.PI / 2f))); // equal power: no dip half way
+            player.VolumeDb = Mathf.LinearToDb(MathF.Max(0.0001f, MathF.Sin(level * MathF.PI / 2f))) // equal power: no dip half way
+                + (back * ((BedId)i == BedId.Hostile ? HostileBesideMusic : BesideMusic));
             if (level == 0f) player.Stop();
         }
     }

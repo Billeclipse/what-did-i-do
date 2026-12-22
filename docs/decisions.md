@@ -978,3 +978,21 @@ Format: date — decision. *Reason.* Alternatives considered.
   of playing sounds; quitting at once left them behind as leaks.*
 - **The sound check is a Godot scene**, not an xUnit test. *The sounds belong to the presentation, which the test projects do not
   reference.*
+
+## 2026-12-22 — M1: music
+- **Four songs that are not made in code** (`godot/assets/music/`), made by the owner with ElevenMusic. *The owner approved this
+  second exception: the game needs music with long melodies, which code does not give.* They have their own section in
+  `docs/credits.md` and are outside the MIT licence; the budget for `godot/assets/` is now 10 MB. Everything else stays in code.
+- **Loop points are set in code** (`Song`), not in the `.import` files. *One table with file, loop start and level that a test reads.*
+- **The chase starts on the first mix block at the beat**, 5–9 ms off on a real sound driver. *Below what an ear takes for two
+  hits, and it starts at full strength.* Alternative: Godot's `AudioStreamInteractive`, exact to the sample; rejected for now,
+  its transition table does not know "the same chase again within a few seconds" or the alarm's ducking.
+- **The chase is kept for 6 s** after the dream calms down; hostile again within that, it comes back where it is.
+- **The chase follows `IsHostile`**, the same flag that shows the status panel. *Music must not warn of anything unseen.*
+- **The first song returns on the final screen when the waking-up sound has rung out** (or at once if the ending was skipped).
+- **Level: the loudest tenth of a calm song stays under the quietest walking step, that of the chase under the quietest running
+  step.** *A rule that can be measured.* That is -9 dB and -6 dB on the files.
+- **"Music off" mutes a song, it does not stop it.** *Turned on again it goes on, and no volume moves.* Volume 0 counts as off, so
+  the coded beds are as loud as before M1.
+- **An old `settings.json` has no music in it and gets the defaults** (on, 100). `muted` keeps its meaning, now "all sound".
+- **Quitting in the first half second waits for the files that are still loading.** *They would be left behind as leaks.*

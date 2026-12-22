@@ -3,7 +3,7 @@ using Godot;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// The options, the same on the title and in the pause menu: three volumes, mute, fullscreen and the list of keys. A change
+/// The options, the same on the title and in the pause menu: four volumes, music and all sound on or off, fullscreen and the list of keys. A change
 /// is heard and seen at once and saved when the screen closes (Back or Esc).
 /// </summary>
 public partial class OptionsView : CenterContainer
@@ -18,7 +18,7 @@ public partial class OptionsView : CenterContainer
     };
 
     private MenuList _list = null!;
-    private Button _mute = null!, _fullscreen = null!;
+    private Button _music = null!, _mute = null!, _fullscreen = null!;
     private App _app = null!;
 
     /// <summary>Told when the options have closed.</summary>
@@ -44,16 +44,21 @@ public partial class OptionsView : CenterContainer
         _list.AddThemeConstantOverride("separation", 6);
         columns.AddChild(_list);
         AddVolume("Volume", s => s.Master, (s, v) => s with { Master = v });
+        AddVolume("Music", s => s.Music, (s, v) => s with { Music = v });
         AddVolume("Effects", s => s.Effects, (s, v) => s with { Effects = v });
         AddVolume("Ambience", s => s.Ambience, (s, v) => s with { Ambience = v });
+        _music = _list.AddChoice("", () => Change(_app.Settings with { MusicMuted = !_app.Settings.MusicMuted }), 16);
         _mute = _list.AddChoice("", () => Change(_app.Settings with { Muted = !_app.Settings.Muted }), 16);
         _fullscreen = _list.AddChoice("", () => Change(_app.Settings with { Fullscreen = !_app.Settings.Fullscreen }), 16);
         _list.AddChoice("Back", Close, 16);
 
-        var keys = new GridContainer { Columns = 2, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var side = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        side.AddThemeConstantOverride("separation", 22);
+        columns.AddChild(side);
+        var keys = new GridContainer { Columns = 2 };
         keys.AddThemeConstantOverride("h_separation", 16);
         keys.AddThemeConstantOverride("v_separation", 3);
-        columns.AddChild(keys);
+        side.AddChild(keys);
         foreach (var (key, what) in Keys)
         {
             var name = UiSkin.Label(14);
@@ -65,6 +70,10 @@ public partial class OptionsView : CenterContainer
             keys.AddChild(use);
         }
 
+        var credit = UiSkin.Label(12);
+        credit.Text = "Music made with ElevenMusic";
+        credit.AddThemeColorOverride("font_color", UiSkin.Muted);
+        side.AddChild(credit);
         Change(_app.Settings);
     }
 
@@ -99,7 +108,8 @@ public partial class OptionsView : CenterContainer
     private void Change(GameSettings settings)
     {
         if (settings != _app.Settings) _app.Change(settings);
-        _mute.Text = settings.Muted ? "SOUND: OFF" : "SOUND: ON";
+        _music.Text = settings.MusicMuted ? "MUSIC: OFF" : "MUSIC: ON";
+        _mute.Text = settings.Muted ? "ALL SOUND: OFF" : "ALL SOUND: ON";
         _fullscreen.Text = settings.Fullscreen ? "FULLSCREEN: ON" : "FULLSCREEN: OFF";
     }
 

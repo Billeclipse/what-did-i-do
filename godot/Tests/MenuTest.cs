@@ -71,21 +71,34 @@ public partial class MenuTest : Node
         Check("left and A turn the volume down, and the bus with it", app.Settings.Master == 70 && Mathf.Abs(AudioServer.GetBusVolumeDb(0) - Mathf.LinearToDb(0.49f)) < 0.01f);
         await Press(Key.Down);
         await Press(Key.Left);
+        await Press(Key.Down);
+        await Press(Key.Left);
         await Press(Key.Left);
         await Press(Key.Right);
         await Press(Key.Down);
         await Press(Key.Left);
-        Check("effects and ambience have their own volume", app.Settings is { Effects: 95, Ambience: 95 });
+        Check("music, effects and ambience have their own volume", app.Settings is { Music: 95, Effects: 95, Ambience: 95 });
+        var chosen = app.Settings;
+        var bus = AudioServer.GetBusIndex(App.MusicBus);
         await Press(Key.Down);
         await Press(Key.Space);
-        var muted = AudioServer.IsBusMute(0);
+        var quiet = Marked() == "MUSIC: OFF" && AudioServer.IsBusMute(bus) && !AudioServer.IsBusMute(0);
         await Press(Key.Space);
-        Check("mute silences everything, and back", muted && !AudioServer.IsBusMute(0));
+        Check("the music can be turned off alone, and back", quiet && !AudioServer.IsBusMute(bus) && app.Settings == chosen);
+        await Press(Key.Down);
+        await Press(Key.Space);
+        var muted = Marked() == "ALL SOUND: OFF" && AudioServer.IsBusMute(0);
+        await Press(Key.Space);
+        Check("mute silences everything, and back", muted && !AudioServer.IsBusMute(0) && app.Settings == chosen);
         await Press(Key.Escape);
         Check("Esc closes the options", !title.Options.Visible && title.Menu.Visible && Marked() == "OPTIONS");
 
+        await Until(() => sound.Music.Level(SongId.Cafe) > 0.2f);
+        var at = sound.Music.Position(SongId.Cafe);
         await Click(title.Menu.GetChild<Button>(0));
         Check("a click starts the game", GetTree().CurrentScene is GameRoot { ScriptedMode: false });
+        await Frames(10);
+        Check("the title's song goes on into the first layer", at > 0 && sound.Music.Current == SongId.Cafe && sound.Music.Position(SongId.Cafe) > at && sound.Music.Level(SongId.Cafe) > 0.2f);
     }
 
     private async Task PausedRun()
@@ -177,7 +190,10 @@ public partial class MenuTest : Node
 
             System.IO.File.WriteAllText(file, "{ \"master\": 400, \"effects\": 30 }");
             ok &= GameSettings.Load(path) == new GameSettings { Master = 100, Effects = 30 };
-            var chosen = new GameSettings { Master = 55, Effects = 0, Ambience = 100, Muted = true, Fullscreen = true };
+            System.IO.File.Delete(broken);
+            System.IO.File.WriteAllText(file, "{ \"master\": 55, \"effects\": 40, \"ambience\": 30, \"muted\": true, \"fullscreen\": false }"); // from before there was music
+            ok &= GameSettings.Load(path) == new GameSettings { Master = 55, Effects = 40, Ambience = 30, Muted = true, Music = 100, MusicMuted = false } && !System.IO.File.Exists(broken);
+            var chosen = new GameSettings { Master = 55, Effects = 0, Ambience = 100, Music = 35, Muted = true, MusicMuted = true, Fullscreen = true };
             chosen.Save(path);
             return ok && GameSettings.Load(path) == chosen;
         }

@@ -24,6 +24,7 @@ public partial class TitleScreen : Control
         var app = App.Of(this);
         app.UseSavedSettings();
         (app.Sound.Bed, app.Sound.Tension, app.Sound.Hostile, app.Sound.Hushed) = (BedId.Title, 0f, false, false);
+        app.Sound.Music.Current = SongId.Cafe;
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/title.gdshader") };
         var painting = Picture("res://assets/key-art/title-background.jpg", TextureRect.StretchModeEnum.Scale);
         painting.Material = _material;

@@ -52,7 +52,7 @@ One family, one 16 × 16 grid, never mixed with another style.
 - Rule "code-drawn visuals only, no binary art" (R0) becomes **"CC0 art only, with licences and credits"**, as in
   Stop Playing GOD!.
 - Only the PNGs actually used go under `godot/assets/<pack>/`, each with its `License.txt`; `docs/credits.md` lists
-  pack, author, version, source URL and licence; total < 5 MB.
+  pack, author, version, source URL and licence; total < 5 MB (10 MB since M1, for the music).
 - Packs are downloaded outside the repo (Stop Playing GOD!: kenney.nl refused scripted downloads, OpenGameArt worked;
   or download by hand into e.g. `C:\dev\wdid-art-source\`).
 - README licence line: code MIT, art CC0 by Kenney (see credits).
@@ -70,7 +70,7 @@ One family, one 16 × 16 grid, never mixed with another style.
 1. All SimRunner scripts × seeds 1–5, 7 byte-identical to before G0; recordings replay as before.
 2. Soak: 0 managed bytes per frame; no orphan nodes.
 3. One screenshot per S2/R3 readability element, each still clearly visible (distinct images).
-4. `godot/assets/` < 5 MB, every pack has its licence file and a `docs/credits.md` row.
+4. `godot/assets/` < 5 MB (10 MB since M1), every pack has its licence file and a `docs/credits.md` row.
 5. Human check: in a playtest you can tell the player, who is watching, who knows your disguise and an open duty
    apart at a glance.
 

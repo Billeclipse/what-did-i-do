@@ -94,14 +94,15 @@ look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish 
 while the dream is hostile, collapses that cost something) and **P2, distinct layers and hints** (every layer has a rule
 of its own, and a loss earns one hint; `docs/screenshots/p2/`, which spoils them) and **V1, train and ending** (the train comes and goes, waking up, a final screen
 with best results; `docs/screenshots/v1/`) and **R5a, title screen and options** (`docs/screenshots/r5/`) and
-**R5b, sound** (all of it generated in code). Next: a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+**R5b, sound** (generated in code) and **M1, music** (a song per layer and one for the chase). Next: a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
 people are drawn with the packs since G1–G2, the "?"/"!" balloons since G3, the UI frames and KenPixel titles since G4;
 the other signals and the uniforms are still drawn in code. The title painting and logo (`godot/assets/key-art/`) are
-AI-generated key art by the project owner: **not** CC0 and **not** under the MIT License. No third-party audio: every sound is
-generated in code.
+AI-generated key art by the project owner: **not** CC0 and **not** under the MIT License. Every sound effect is
+generated in code. **Music made with [ElevenMusic](https://elevenmusic.io)** (`godot/assets/music/`): AI-generated, also **not** CC0 and
+**not** under the MIT License.
 
 ---
 
@@ -283,7 +284,7 @@ rude play several NPCs, careful play nobody. Runs recorded before a rule change 
 longer replay exactly; the report says so and measures against today's code with the recorded data.
 
 ## Sound
-Every sound is made in code when the game starts (`godot/Scripts/Sound/`: `SoundRecipes` and `BedRecipes` are the ones to tune).
+Every sound except the music is made in code when the game starts (`godot/Scripts/Sound/`: `SoundRecipes` and `BedRecipes` are the ones to tune).
 Measure them all, and write them as WAV files to a folder outside the repo:
 ```bash
 godot --headless --path godot res://Tests/SoundCheck.tscn -- --export C:/dev/wdid-sounds
@@ -293,6 +294,13 @@ A 71 s tour with picture and sound (title, careful play, noticed, a chase, a col
 godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie C:/dev/wdid-sounds/tour.avi res://Tests/WorldShots.tscn -- --set r5-movie
 ```
 Add `--audio-driver Dummy` to any tool that should stay quiet.
+
+**Music** (made with ElevenMusic): `Song.cs` has the four files, where each goes on at its end and how loud it is; `MusicPlayer.cs`
+fades between them and brings the chase in on the beat. The options turn off the music alone or all sound. `SoundCheck`
+measures the loop points and the level against the effects. An 83 s tour of all the music, the last seconds without it:
+```bash
+godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie C:/dev/wdid-sounds/m1.avi res://Tests/WorldShots.tscn -- --set m1-movie
+```
 
 ## Visual check
 Visual check without the editor (needs a display, e.g. Xvfb):

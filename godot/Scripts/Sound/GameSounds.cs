@@ -14,6 +14,7 @@ public sealed class GameSounds
 {
     private const float WalkStride = 1.25f, RunStride = 1.75f; // tiles between two steps
     private static readonly BedId[] Places = { BedId.Cafe, BedId.Night, BedId.Drone };
+    private static readonly SongId[] Songs = { SongId.Cafe, SongId.Night, SongId.Deep };
     private readonly GameRoot _root;
     private readonly SoundBoard _board;
     private Vec2 _at;
@@ -44,7 +45,7 @@ public sealed class GameSounds
         _board.Play(Step(_root.World.Map.TileAt(player.Position).ZoneId, player.IsRunning || landed));
     }
 
-    /// <summary>Every frame: what the beds follow.</summary>
+    /// <summary>Every frame: what the beds and the music follow. Hostile is what the status panel shows.</summary>
     public void Update()
     {
         var dream = _root.World.State.Dream;
@@ -52,10 +53,16 @@ public sealed class GameSounds
         _board.Tension = over ? 0f : dream.Tension / 100f;
         _board.Hostile = dream.IsHostile && !over;
         _board.Hushed = _root.Pause.IsOpen || dream.BlackoutRemaining > 0;
-        if (over) _board.Bed = _root.Ending.Playing && _root.Ending.Seconds < EndingView.RiseAt ? null : BedId.Title; // morning
+        if (!over) return;
+        _board.Bed = _root.Ending.Playing && _root.Ending.Seconds < EndingView.RiseAt ? null : BedId.Title; // morning
+        _board.Music.Current = _root.Ending.Playing || _board.Sounding(SoundId.WakingUp) > 0 ? null : SongId.Cafe; // waking up has its moment first
     }
 
-    private void EnterLayer() => _board.Bed = Places[Math.Clamp(_root.World.State.Layer.Number, 1, Places.Length) - 1];
+    private void EnterLayer()
+    {
+        var layer = Math.Clamp(_root.World.State.Layer.Number, 1, Places.Length) - 1;
+        (_board.Bed, _board.Music.Current) = (Places[layer], Songs[layer]);
+    }
 
     private static SoundId Step(string? zone, bool running) => zone switch
     {

@@ -8,9 +8,10 @@
   update `README.md` and `docs/progress.md`, then one commit per milestone.
 - Small, readable classes. This is a long-lived base, not a jam.
 - No paid assets, external services, runtime network calls or telemetry. Art: CC0 only, under `godot/assets/<pack>/`
-  with each pack's licence file and a row in `docs/credits.md` (< 5 MB total); anything else is drawn in code. The only
-  exception, approved by the owner: the two title pictures in `godot/assets/key-art/` (AI-generated, not CC0, not MIT);
-  add nothing else there. Audio stays procedural (built in code).
+  with each pack's licence file and a row in `docs/credits.md` (< 10 MB total); anything else is drawn in code. Audio is
+  procedural (built in code). The only two exceptions, approved by the owner, both AI-generated, not CC0, not MIT: the two
+  title pictures in `godot/assets/key-art/` and the four songs in `godot/assets/music/` ("Made with ElevenMusic"); add
+  nothing else there.
 
 ## Architecture
 - `src/Wdid.Core`: pure C# simulation, **never** references Godot. Owns all state and rules.

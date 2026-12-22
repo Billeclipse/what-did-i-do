@@ -28,7 +28,8 @@
 | P2.1 – Fixes from playtest 4 | ✅ done |
 | V1 – Train and ending | ✅ done |
 | R5a – Title screen and options | ✅ done |
-| R5b – Sound | ✅ done, to be judged by ear (playtest 6) |
+| R5b – Sound | ✅ done |
+| M1 – Music | ✅ done, to be judged by ear (playtest 6) |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -1155,7 +1156,34 @@ Presentation only; the balance stays frozen.
   happened was heard, nobody off the screen was), menu, sound check and 6 min soak green, worst 0 managed bytes/frame with a
   sound started in every measured frame. On a real window: losing the focus pauses, closing it saves the recording.
 
-**Next:** playtest 6 with sound, one tuning pass if needed, then R6 (release).
+
+## M1 — Music (2026-12-22)
+Four songs made by the owner with ElevenMusic (`docs/credits.md`); presentation only, nothing in `src/`, `scripts/` or `tools/` changed.
+- **Where:** title and layer 1 share a song that goes on when the dream starts, layers 2 and 3 have their own, fading over 2 s.
+  It fades out for the ending; when the waking-up sound has rung out, the first song returns on the final screen.
+- **Chase** (`MusicPlayer`): starts from its beginning on the next beat (5–9 ms off, measured on a real driver) while the calm song
+  goes in 0.7 s; back in 2.5 s, the calm song where it was. Hostile again within 6 s: the same chase comes back.
+- **Mix:** the alarm ducks the music by 8 dB for 0.7 s; pause and blackout hush it by 8 dB. While music plays the coded beds step
+  back 8 dB, the hostile one 20 dB; with music off they are as loud as in R5b.
+- **Options:** a Music volume, MUSIC ON/OFF and ALL SOUND ON/OFF, and the line "Music made with ElevenMusic"
+  (`docs/screenshots/r5/*-options-*.jpg`). Old settings load with music on.
+- **`SoundCheck`** now plays each file over its end as Godot does and compares, measures the level against the steps, the chime and
+  the alarm, and tries out the fades, the chase, the duck and both switches. It takes about 25 s.
+
+| Music | Length (s) | Goes on at (s) | Jump (x steepest step near it) | Usual loudness in the game (dB) | Loud moments (dB) |
+| --- | --- | --- | --- | --- | --- |
+| Cafe | 120.000 | 5.714292 | 0.18 | -32.8 | -29.3 |
+| Night | 114.286 | 5.714292 | 0.27 | -32.7 | -29.2 |
+| Deep | 120.000 | 5.714292 | 0.18 | -33.2 | -29.6 |
+| Chase | 71.429 | 14.285708 | 0.51 | -30.1 | -26.2 |
+
+(Same measure as the table above; loud moments: one tenth of the song is louder. The quietest walking step is at -29.0, the quietest running step at -25.0.)
+- **To listen:** `C:\dev\wdid-sounds\m1-music-tour.mp4` (83 s; the last 8 s with the music off). Its soundtrack was matched against the
+  four files: each song is where it should be, the café's goes on after the chase where it stopped, and none is in the last 8 s.
+- **Verify:** `dotnet test` 657 passing; Godot smoke, menu, sound check and 6 min soak green, worst 0 managed bytes/frame.
+- **Not judged yet:** whether the mix is *nice*. If the music is too quiet or too loud, the two numbers are in `Song.cs`.
+
+**Next:** playtest 6 with sound and music, one tuning pass if needed, then R6 (release).
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

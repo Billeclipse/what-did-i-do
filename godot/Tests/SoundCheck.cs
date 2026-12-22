@@ -6,6 +6,7 @@ namespace Wdid.Presentation.Tests;
 /// <summary>
 /// Headless check of the generated sounds: measures every one (<see cref="SoundMeter"/>), prints the table for
 /// docs/progress.md, and tries out the board: never more than three of a kind, the alarm through a full board, beds that fade.
+/// Then the music: the files, their loop points as Godot really plays them, their level against the effects, and the player at work.
 /// Prints SOUND CHECK PASSED (exit 0) or the failures (exit 1).
 /// <c>-- --export &lt;folder&gt;</c> also writes every sound there as a WAV file, to be judged by ear.
 /// </summary>
@@ -27,6 +28,8 @@ public partial class SoundCheck : Node
             GD.Print($"  built in {board.BuildSeconds:0.00} s at the start of the game, {library.BuildSeconds:0.00} s on a single core ({library.Effects.Count} effects, {library.Beds.Count} beds, {library.Effects.Concat(library.Beds).Sum(s => s.Pcm.Length) / 1e6:0.0} MB)");
             Check("all sounds are built in under a second", board.BuildSeconds < 1);
             await TheBoardWorks(board);
+            MeasureMusic(library);
+            await TheMusicWorks(board);
             var args = OS.GetCmdlineUserArgs();
             var export = Array.IndexOf(args, "--export");
             if (export >= 0 && export + 1 < args.Length) Export(library, args[export + 1]);
@@ -113,6 +116,177 @@ public partial class SoundCheck : Node
         board.Hostile = true;
         await Wait(1.8);
         Check("beds fade in, over each other, and the hostile one replaces the tense one", rising is > 0f and < 1f && both && board.Level(BedId.Cafe) == 0f && tense && board.Level(BedId.Tension) == 0f && board.Level(BedId.Hostile) > 0.7f);
+    }
+
+    /// <summary>The files as Godot plays them: the jump at the end, and how loud they are beside the effects.</summary>
+    private void MeasureMusic(SoundLibrary library)
+    {
+        float Loudest(params SoundId[] ids) => ids.Max(id => SoundMeter.Of("", library.Effects[(int)id]).Loudness);
+        var step = Math.Min(Loudest(SoundId.WalkWood), Math.Min(Loudest(SoundId.WalkStone), Loudest(SoundId.WalkGrass)));
+        var run = Math.Min(Loudest(SoundId.RunWood), Math.Min(Loudest(SoundId.RunStone), Loudest(SoundId.RunGrass)));
+        GD.Print("| Music | Length (s) | Goes on at (s) | Jump (x steepest step near it) | Usual loudness in the game (dB) | Loud moments (dB) |");
+        GD.Print("| --- | --- | --- | --- | --- | --- |");
+        foreach (var id in Enum.GetValues<SongId>())
+        {
+            var song = Song.All[(int)id];
+            if (!ResourceLoader.Exists(song.Path))
+            {
+                _failures.Add($"{song.Path} is missing");
+                continue;
+            }
+
+            var stream = (AudioStreamOggVorbis)GD.Load<AudioStreamOggVorbis>(song.Path).Duplicate();
+            (stream.Loop, stream.LoopOffset) = (true, song.LoopStart);
+            var length = stream.GetLength();
+            var beats = song.LoopStart / Song.Beat;
+            Check($"{id}: the loop starts inside the file and on a beat, and the file ends on one", song.LoopStart > 0 && song.LoopStart < length - 10
+                && Math.Abs(beats - Math.Round(beats)) < 0.001 && Math.Abs((length / Song.Beat) - Math.Round(length / Song.Beat)) < 0.001);
+            var (jump, late) = Seam(stream, length, song.LoopStart);
+            Check($"{id}: the end goes on at the loop start without a gap or a click ({late} samples off, {jump:0.00}x)", Math.Abs(late) <= 48 && jump < 1f);
+            var loudness = Tenths(stream, length, song.Gain);
+            var (usual, loud, peak) = (loudness[loudness.Count / 2], loudness[loudness.Count * 9 / 10], loudness[^1]);
+            GD.Print($"| {id} | {length:0.000} | {song.LoopStart:0.000000} | {jump:0.00} | {usual:0.0} | {loud:0.0} |");
+            Check($"{id}: lies under the {(id == SongId.Chase ? "running" : "walking")} steps, the noticed chime and far under the alarm", loud < (id == SongId.Chase ? run : step)
+                && peak < Loudest(SoundId.Noticed) - 4 && peak < Loudest(SoundId.Alarm) - 8);
+        }
+    }
+
+    /// <summary>Plays over the end and finds where the loop start really comes in: how rough the join is, and how many samples late.</summary>
+    private static (float Jump, int Late) Seam(AudioStreamOggVorbis stream, double length, double loopStart)
+    {
+        const int Rate = 48000, Before = Rate / 2, Look = 200;
+        var sound = Mix(stream, length - 0.5, Rate, Rate);
+        var start = Mix(stream, loopStart, Rate / 4, Rate);
+        var (at, least) = (0, float.MaxValue);
+        for (var i = Before - Look; i < Before + Look; i++)
+        {
+            var off = 0f;
+            for (var k = 100; k < 2000; k++) off += (sound[i + k] - start[k]).LengthSquared();
+            if (off < least) (at, least) = (i, off);
+        }
+
+        var (steepest, join) = (1e-6f, 0f);
+        for (var i = at - 4800; i < at + 4800; i++)
+        {
+            var leap = (sound[i] - sound[i - 1]).Length();
+            if (Math.Abs(i - at) <= 8) join = MathF.Max(join, leap);
+            else steepest = MathF.Max(steepest, leap);
+        }
+
+        return least > 0.01f ? (float.PositiveInfinity, at - Before) : (join / steepest, at - Before);
+    }
+
+    /// <summary>The loudness of every tenth of a second as the game plays it, sorted.</summary>
+    private static List<float> Tenths(AudioStream stream, double length, float gain)
+    {
+        var sound = Mix(stream, 0, (int)(length * Synth.Rate), Synth.Rate);
+        return sound.Chunk(Synth.Rate / 10).Select(c => SoundData.Loudness(c.Select(v => v.X).ToArray(), c.Select(v => v.Y).ToArray()) + gain).Order().ToList();
+    }
+
+    private static Vector2[] Mix(AudioStream stream, double from, int frames, int rate)
+    {
+        var playback = stream.InstantiatePlayback();
+        playback.Start(from);
+        var sound = playback.MixAudio(AudioServer.GetMixRate() / rate, frames);
+        playback.Stop();
+        return sound;
+    }
+
+    private async Task TheMusicWorks(SoundBoard board)
+    {
+        async Task Wait(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        async Task Until(Func<bool> reached)
+        {
+            for (var from = Time.GetTicksMsec(); !reached() && Time.GetTicksMsec() < from + 5000;) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        var music = board.Music;
+        void Skip(float seconds)
+        {
+            for (var t = 0f; t < seconds; t += 0.1f) music.Advance(0.1f, false, false);
+        }
+
+        (board.Hostile, board.Tension, board.Bed) = (false, 0f, BedId.Cafe);
+        await Until(() => music.Loaded);
+        Skip(MusicPlayer.ChaseKept + 1); // the board's own test ended hostile
+        await Wait(0.1); // and the measuring was one very long frame
+        music.Current = SongId.Cafe;
+        await Wait(0.8);
+        var rising = music.Level(SongId.Cafe);
+        await Wait(1.6);
+        Check("a song fades in", rising is > 0.2f and < 0.7f && music.Level(SongId.Cafe) == 1f && music.Presence == 1f);
+
+        board.Hostile = true;
+        await Until(() => music.Level(SongId.Chase) > 0f);
+        await Wait(0.2);
+        var off = Math.Abs(music.Position(SongId.Cafe) - music.Position(SongId.Chase)) % Song.Beat;
+        off = Math.Min(off, Song.Beat - off);
+        Check($"the chase starts from its beginning on a beat ({off * 1000:0} ms off)", music.Position(SongId.Chase) is > 0 and < 0.5
+            && off < 0.1 // Godot's silent driver mixes 93 ms at a time; on a real one it is 5-9 ms
+            && music.Level(SongId.Chase) == 1f);
+        await Wait(0.8);
+        var place = music.Position(SongId.Cafe);
+        Check("and the calm song is gone", music.Level(SongId.Cafe) == 0f);
+        await Wait(0.5);
+        board.Hostile = false;
+        await Wait(0.6);
+        var (back, chase) = (music.Position(SongId.Cafe) - place, music.Position(SongId.Chase));
+        Check($"when the dream calms down the calm song goes on where it was ({back:0.00} s further)", back is > 0.3 and < 0.9 && music.Level(SongId.Cafe) is > 0.1f and < 0.5f);
+        await Wait(2.4);
+        Check("in about 2.5 s", music.Level(SongId.Cafe) == 1f && music.Level(SongId.Chase) == 0f);
+        board.Hostile = true;
+        await Wait(1);
+        Check("hostile again soon: the same chase comes back", music.Position(SongId.Chase) > chase + 0.5 && music.Level(SongId.Chase) == 1f);
+        board.Hostile = false;
+        Skip(MusicPlayer.ChaseKept + 0.5f);
+        await Wait(0.2);
+        board.Hostile = true;
+        await Until(() => music.Level(SongId.Chase) > 0f);
+        Check("hostile again much later: from its beginning", music.Position(SongId.Chase) < 0.3);
+
+        board.Play(SoundId.Alarm);
+        await Wait(0.3);
+        var ducked = music.Ducked;
+        await Wait(1.6);
+        Check("the alarm ducks the music for a moment", ducked > 0.9f && music.Ducked == 0f);
+
+        board.Hostile = false;
+        music.Current = SongId.Night;
+        await Wait(1);
+        var both = music.Level(SongId.Night) is > 0f and < 1f && music.Level(SongId.Chase) is > 0f and < 1f && music.Level(SongId.Cafe) == 0f;
+        board.Hushed = true;
+        await Wait(1.8);
+        var position = music.Position(SongId.Night);
+        await Wait(0.3);
+        Check("another layer, another song; a pause does not stop it", both && music.Level(SongId.Night) == 1f && music.Position(SongId.Night) > position);
+        board.Hushed = false;
+        Switches(music);
+
+        // Every state it can be in, without a byte.
+        var bytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 2000; i++) music.Advance(0.02f, i % 700 > 350, i % 90 > 45);
+        bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        Check($"the music allocates nothing ({bytes} bytes in 2000 frames)", bytes == 0);
+        music.Current = null;
+        Skip(3);
+        Check("no song, no music", music.Presence == 0f);
+    }
+
+    /// <summary>The two switches of the options: each silences its own, and no volume moves.</summary>
+    private void Switches(MusicPlayer music)
+    {
+        var app = App.Of(this);
+        var (bus, effects) = (AudioServer.GetBusIndex(App.MusicBus), AudioServer.GetBusIndex(App.EffectsBus));
+        var before = app.Settings with { Music = 60 };
+        app.Change(before with { MusicMuted = true });
+        var volume = AudioServer.GetBusVolumeDb(bus);
+        music.Advance(0f, false, false);
+        Check("music off: the music alone is silent, and the beds need not step back", AudioServer.IsBusMute(bus) && !AudioServer.IsBusMute(0) && !AudioServer.IsBusMute(effects) && music.Presence == 0f);
+        app.Change(before with { Muted = true });
+        Check("all sound off: everything is silent", AudioServer.IsBusMute(0));
+        app.Change(before);
+        music.Advance(0f, false, false);
+        Check("both on again: as loud as before", !AudioServer.IsBusMute(0) && !AudioServer.IsBusMute(bus) && AudioServer.GetBusVolumeDb(bus) == volume && music.Presence == 1f);
     }
 
     private static void Export(SoundLibrary library, string folder)

@@ -1020,3 +1020,10 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **The exe is not signed.** *A certificate costs money every year.* README, release notes and shop page say what Windows will show.
 - **`docs/screenshots/` keeps the 720p picture of each pair**, with 256 colours: 32 MB → 6 MB. *The history still has the others.*
   README pictures and the GIF are in `docs/media/`.
+
+## 2026-12-22 — R6.1: a Linux build of 0.1.0
+- **Same game, second platform**: an export preset "Linux x86_64" and `scripts/build-release-linux.sh`, the twin of `build-release.ps1`.
+  *It runs on Linux because zip keeps the permission to run the file only there.* Game code is unchanged.
+- **Linux has its own `README-linux.txt`** (how to start, where the files are); in the zip it is called `README.txt`.
+- **Recordings replay exactly only on the kind of system that made them**: the last bit of `MathF.Sin/Cos/Atan2` differs. *Seven replay
+  tests compare hashes recorded on Windows and therefore fail on Linux; they are left as they are.*

@@ -8,7 +8,7 @@ luck and the whole town turns on you.*
 ![Walking into the staff-only kitchen, being noticed, chased down the alley and hiding in a phone booth](docs/media/gameplay.gif)
 
 A top-down stealth-of-manners game in Godot 4 / C#. Every glance, every alarm and every chase comes from a deterministic
-simulation you can replay tick by tick. **First alpha: 0.1.0, for Windows.**
+simulation you can replay tick by tick. **First alpha: 0.1.0, for Windows and Linux.**
 
 | | |
 | --- | --- |
@@ -16,9 +16,10 @@ simulation you can replay tick by tick. **First alpha: 0.1.0, for Windows.**
 | ![The dream has turned hostile: a chase down the alley](docs/media/chase.jpg) | ![Layer 3, dressed as a waiter in the wrong place](docs/media/layer-3.jpg) |
 
 ## Play
-- **Download:** `WhatDidIDo-0.1.0-alpha-windows.zip` from [Releases](https://github.com/Billeclipse/what-did-i-do/releases).
+- **Download:** `WhatDidIDo-0.1.0-alpha-windows.zip` or `-linux.zip` from [Releases](https://github.com/Billeclipse/what-did-i-do/releases).
   Unzip the whole folder and open `WhatDidIDo.exe`: nothing to install, no .NET or Godot needed, no network. The exe is
   not signed, so Windows may warn about an unknown publisher ("More info", then "Run anyway").
+  On Linux open `WhatDidIDo.x86_64`; if it does not start: `chmod +x WhatDidIDo.x86_64`.
 - **From source:** see [Build from source](#build-from-source); then open `godot/project.godot` in Godot and press Play.
 - **Feedback:** [open an issue](https://github.com/Billeclipse/what-did-i-do/issues). A recording of the run helps most (F9 keeps one;
   where they are: [Recording real play](#recording-real-play)).
@@ -91,10 +92,11 @@ a README and all licences, in `build/`, and prints its size and SHA-256:
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1
 ```
+`scripts/build-release-linux.sh` does the same for Linux, on Linux (also needs `zip`).
 
 ## Status
 An alpha: one level (the Café Dream) in three dream layers, each with a rule of its own, two disguises, a verdict on how you
-played, best results, sound and music. Keyboard only, in English, for Windows. There is no web version: Godot 4.7 cannot
+played, best results, sound and music. Keyboard only, in English, for Windows and Linux. There is no web version: Godot 4.7 cannot
 export C# projects to the web. Next: what players of the alpha report. What was built when: `docs/progress.md`; the
 design: `docs/plan.md`, `docs/GDD-roles.md` and `docs/design-art.md`; decisions and their reasons: `docs/decisions.md`.
 

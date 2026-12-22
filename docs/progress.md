@@ -1236,3 +1236,12 @@ Core and balance are frozen: nothing in `src/` changed. Nothing is public yet.
   screen-space distortion shader was verified with software OpenGL only.
 
 Known issues: none blocking. Godot prints an ALSA warning when no sound device exists (harmless, headless runs use the dummy driver).
+
+## R6.1 — Linux build (2026-12-22)
+- `WhatDidIDo-0.1.0-alpha-linux.zip`, made by `scripts/build-release-linux.sh` with the unchanged 0.1.0 game code. Needs glibc 2.28 or newer.
+- **Checked** on Ubuntu 24.04 with software OpenGL, no sound device and no dotnet on `PATH`, unzipped to a path with a space and Greek
+  letters: title, start, walk, F9, pause, second start, quit. The owner then tried the zip too.
+  **Not checked:** other distributions.
+- **Tests on Linux:** 650 of 657 pass; the other 7 compare state hashes recorded on Windows (see `docs/decisions.md`). Menu test and sound check
+  pass. The smoke test passes with `--fixed-fps 60`; without it one of its 48 time-lapse frames catches the status panel over a marked hiding
+  place. The soak test passes with 14 simulated minutes; with 6 it never had an alarm on the screen.

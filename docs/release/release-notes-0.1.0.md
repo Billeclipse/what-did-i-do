@@ -14,14 +14,14 @@ This is the first version anybody can download. It is an alpha: it can be finish
 - A song for every layer and one for the chase; every sound effect is made by the game itself.
 
 ## How to start
-1. Download `WhatDidIDo-0.1.0-alpha-windows.zip` and unzip the whole folder.
-2. Open `WhatDidIDo.exe`. Nothing is installed; .NET and Godot are not needed.
+1. Download `WhatDidIDo-0.1.0-alpha-windows.zip` or `WhatDidIDo-0.1.0-alpha-linux.zip` and unzip the whole folder.
+2. Open `WhatDidIDo.exe`, on Linux `WhatDidIDo.x86_64` (if it does not start: `chmod +x WhatDidIDo.x86_64`). Nothing is installed; .NET and Godot are not needed.
 3. Windows may warn about an unknown publisher, because the exe is not signed: "More info", then "Run anyway".
 
 The keys are in the options and in `README.txt`.
 
 ## Known limits
-- Windows, 64 bit, only. No web version: Godot 4.7 cannot export C# projects to the web.
+- Windows and Linux, 64 bit. No web version: Godot 4.7 cannot export C# projects to the web.
 - Keyboard only (the menus also take the mouse). No gamepad, and the keys cannot be changed.
 - English only.
 - A run cannot be saved and continued later. Settings, best results and recordings are kept.

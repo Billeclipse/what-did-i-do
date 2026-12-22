@@ -41,7 +41,7 @@
     "sprintSeconds": 4.0, "sprintRecoverSeconds": 6.0,
     "hostileBlocksMission": true, "blackoutSeconds": 1.5, "collapseReturnsNpcs": true
   },
-  "hiding": { "hideRange": 1.3, "markRange": 8 },
+  "hiding": { "hideRange": 1.3, "markRange": 8, "staySeconds": 0.5 },
   "calming": {
     "suspicionReliefPerSuccess": 0.3, "pressureReliefPerSuccess": 15, "successesToStopChase": 1,
     "startDelaySeconds": 0.6, "restSeconds": 1.0

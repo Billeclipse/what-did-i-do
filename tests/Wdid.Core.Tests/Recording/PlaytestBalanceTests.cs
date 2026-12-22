@@ -72,10 +72,11 @@ public sealed class PlaytestBalanceTests
         // Recorded: 25 acts, 0 hostile. Careful must stay safe with room to spare, for the whole run.
         var run = Replay("careful");
 
-        run.Divergence.Diverged.Should().BeFalse("nothing chases or blocks a careful player, so the inputs keep their meaning");
+        (run.Divergence.Reason ?? "").Should().Match(r => r == "" || r.StartsWith("mission step differs (catch_train vs leave_quietly)"),
+            "nothing chases or blocks a careful player, so the inputs keep their meaning; since P2.1 the alley already counts as outside");
         run.World.State.Dream.HostileEpisodes.Should().Be(0);
         run.World.State.Dream.Collapses.Should().Be(0);
-        run.Stats.HighestPeakUntilDivergence.Should().BeLessThan(HostileAt - 0.15f, "a margin, not a near miss");
+        run.Stats.PeakWholeRun.Values.Max().Should().BeLessThan(HostileAt - 0.15f, "a margin, not a near miss");
         run.World.State.Mission.Completed.Should().BeTrue();
     }
 

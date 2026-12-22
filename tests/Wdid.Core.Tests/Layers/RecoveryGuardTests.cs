@@ -44,6 +44,7 @@ public sealed class RecoveryGuardTests
             yield return new ScriptStep { Wait = "hidden", Timeout = 5 };
             yield return new ScriptStep { Wait = "allFriendly", Timeout = 180 };
             yield return new ScriptStep { Do = "autoMiniGames", Mode = "off" };
+            yield return new ScriptStep { Wait = "seconds", Seconds = Config.Balance.Hiding.StaySeconds }; // it may have been calm all along
             yield return new ScriptStep { Do = "leaveHiding" };
             yield return new ScriptStep { Wait = "notHidden", Timeout = 5 };
         }

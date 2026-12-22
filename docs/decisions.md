@@ -903,3 +903,25 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **A refused change of clothes is its own event** (`UniformRefused`): a toast and a pulse on the uniforms in view. E beside
   a uniform without hiding now answers too, but only when E would otherwise have done nothing.
 - **Help line: "WASD move · Shift run · E interact · Q bend · H hide".** *Q stays: nothing else on screen in every layer names it.*
+
+## P2.1 — Fixes from playtest 4 (2026-12-22)
+- **"Outside" is a list of zones to be out of** (`objective.outside`), not a list of zones to be in. *A chase can end
+  anywhere; a new outdoor zone must not bring the trap back.* The service alley therefore counts too, so the step ends a few
+  seconds earlier than before, and running becomes normal (the train step) in the alley already: a small gift that was not intended.
+- **Every objective must still hold after a chase or be repeatable** (written down in `mission_briefcase.json`). Alternative:
+  count what was done while hostile once it is calm. *That needs memory in the state and would let a chase be ignored again.*
+- **The conductor's uniform of layer 2 hangs in `bush_east`.** Nobody looks there 93 % of the time, longest look 1.9 s;
+  `platform_crowd` and `kiosk_back` are watched all the time in every layer, `phone_booth` holds the waiter's uniform there.
+- **"Can be reached without the place it helps with" is a validator rule** (`opens` per role); **"nobody watches it" is a
+  test**, *because it depends on how the town moves.*
+- **The loss screen blames the last hostile episode**, not everything since the collapse before. *What the player calmed
+  down from is forgiven; the line must name what they just did.*
+- **A jump over the ticket barrier and slipping through the gate are one cause** (no ticket). In the wrong uniform, too: the
+  act that weighed most decides.
+- **Hints repeat only when nothing new is left**, then the plain rule of the main cause. *No loss without a hint.*
+- **The hint stays 6 s instead of 3.5.** *Two lines to read.* Any key after 1.5 s still ends it.
+- **All new rules are off unless the data asks for them** (`servesOnce`, `outOfPlaceOnce`, `staySeconds`, `outside`, `opens`,
+  `lossText`, the `watched` cause), *so playtests 3 and 4 keep replaying exactly under their own data.*
+- **The hostile panel has four places** and takes the first that covers no marked hiding place; at most three are ever
+  marked at once, and they lie too far apart for one to block two places.
+- **The goal arrow is a straight-line hint, not a route**, towards the nearest tile where the step can be done.

@@ -9,7 +9,7 @@ namespace Wdid.Presentation;
 /// world state): a suspicion arc above every Projection's head (with a notch where it turns hostile; smaller where heads
 /// crowd), an Emotes Pack "?" or "!" balloon for a moment when one turns Suspicious or Hostile (the few most relevant only),
 /// the spot a searcher is heading for (its last known player position), a ring around the player
-/// while anyone watches, the hiding places within reach while the dream is hostile, and a short expanding pulse — on the player and on each witness — when a strange act is noticed,
+/// while anyone watches, the hiding places within reach while the dream is hostile (and the nearest one for a moment after H was pressed too far from it), and a short expanding pulse — on the player and on each witness — when a strange act is noticed,
 /// coloured by how many saw it. A shocked witness gets a second, wider ring, and a line runs from it to everyone it alarms.
 /// Allocates nothing per frame.
 /// </summary>
@@ -59,14 +59,32 @@ public partial class AwarenessView : Node2D
     /// <summary>Number of times this view has drawn (lets tests prove drawing actually ran headless).</summary>
     public long DrawCount { get; private set; }
 
-    /// <summary>Hiding places marked in the last frame (read by tests).</summary>
+    /// <summary>How long the nearest hiding place stays marked after H was pressed too far from it.</summary>
+    public const float PointedOutSeconds = 2f;
+
+    private string? _pointedOut;
+    private long _pointedOutTick = -1;
+    private Vector2[] _marked = Array.Empty<Vector2>();
+
+    /// <summary>Hiding places marked in the last frame; where each is: <see cref="MarkedSpot"/>.</summary>
     public int SpotsMarked { get; private set; }
+
+    /// <summary>Position (world pixels) of a marked hiding place, <paramref name="index"/> below <see cref="SpotsMarked"/>.</summary>
+    public Vector2 MarkedSpot(int index) => _marked[index];
+
+    /// <summary>Marks a hiding place for <see cref="PointedOutSeconds"/>, whether or not anyone is hunting.</summary>
+    public void PointOutSpot(string spotId)
+    {
+        _pointedOut = spotId;
+        _pointedOutTick = _world!.State.Tick - 1;
+    }
 
     public void Bind(World world, ActorsView actors, NoticeReadout notice)
     {
         _world = world;
         _actors = actors;
         _notice = notice;
+        _marked = new Vector2[world.Config.Level.HidingSpots.Count];
         _balloons = GD.Load<Texture2D>(EmotesPath) ?? throw new InvalidOperationException($"{EmotesPath} does not load");
     }
 
@@ -133,22 +151,25 @@ public partial class AwarenessView : Node2D
 
     /// <summary>
     /// Hunted and in the open: hiding places within <c>hiding.markRange</c> tiles get a pulsing ring and an arrow, so H is
-    /// pressed next to one instead of anywhere.
+    /// pressed next to one instead of anywhere. So does the one that was just pointed out.
     /// </summary>
     private void MarkHidingSpots()
     {
         SpotsMarked = 0;
         var player = _world!.State.Player;
-        if (!_world.State.Dream.IsHostile || player.Hidden) return;
+        if (player.Hidden) return;
+        var hunted = _world.State.Dream.IsHostile;
+        var pointing = Phase(_world, _pointedOutTick, _actors!.Alpha, PointedOutSeconds) < 1f;
+        if (!hunted && !pointing) return;
         var range = _world.Config.Balance.Hiding.MarkRange;
         var spots = _world.Config.Level.HidingSpots;
-        var beat = 0.5f + (0.5f * MathF.Sin((_world.State.Tick + _actors!.Alpha) * _world.TickSeconds * 6f));
+        var beat = 0.5f + (0.5f * MathF.Sin((_world.State.Tick + _actors.Alpha) * _world.TickSeconds * 6f));
         for (var i = 0; i < spots.Count; i++)
         {
             var centre = new Wdid.Core.Geometry.GridPos(spots[i].X, spots[i].Y).Center;
-            if (Wdid.Core.Geometry.Vec2.Distance(centre, player.Position) > range) continue;
-            SpotsMarked++;
+            if (!(pointing && spots[i].Id == _pointedOut) && !(hunted && Wdid.Core.Geometry.Vec2.Distance(centre, player.Position) <= range)) continue;
             var at = Palette.ToPixels(centre);
+            _marked[SpotsMarked++] = at;
             DrawCircle(at, 20f, new Color(Palette.Refuge, 0.14f + (0.12f * beat)));
             DrawArc(at, 20f + (4f * beat), 0, Mathf.Tau, 32, Outline, 6f);
             DrawArc(at, 20f + (4f * beat), 0, Mathf.Tau, 32, Palette.Refuge, 3f);

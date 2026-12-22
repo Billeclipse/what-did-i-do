@@ -12,9 +12,10 @@ namespace Wdid.Presentation.Tests;
 /// player in each uniform, Tab overview. <c>--set g3</c> (signals and mood): the same moment and spot in layers 1, 2
 /// and 3, the café crowd round the player, a shock with its alarm lines, a hostile chase. <c>--set g4</c> (UI skin): HUD in play,
 /// toasts, a mini-game, the verdict, the hostile chase in the kitchen door (G3's moment), layer 2 watched. <c>--set p2</c>
-/// (hints): one hint per step, marked hiding places, a refused change, the cabinet resisting, the hunters. Run it once per
+/// (hints): the two hints about one cause, marked hiding places, a refused change, the cabinet resisting, the hunters.
+/// <c>--set p2.1</c>: the loss screen of each cause P2.1 added, H pressed too far away, the hostile panel beside a marked bush, the arrow to the goal. Run it once per
 /// window size:
-/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2] [--out &lt;dir&gt;]</c>.
+/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
 {
@@ -43,6 +44,7 @@ public sealed partial class WorldShots : Node
             else if (set == "g3") await Signals();
             else if (set == "g4") await Interface();
             else if (set == "p2") await Hints();
+            else if (set == "p2.1") await Losses();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             GetTree().Quit(0);
@@ -131,16 +133,12 @@ public sealed partial class WorldShots : Node
 
     private async Task Hints()
     {
-        // Three losses without ever hiding: the riddle, the clearer line, the plain one.
+        // Two losses without ever hiding: the nudge, then the plain rule.
         Start("res://Tests/smoke_script.json");
-        for (var step = 1; step <= 3; step++)
+        for (var step = 1; step <= 2; step++)
         {
             while (_root.World.State.Dream.BlackoutRemaining > 0) _root.Step();
-            foreach (var npc in _root.World.State.Npcs) npc.Suspicion = 1f;
-            _root.World.State.Dream.AttackPressure = 100;
-            _root.Step();
-            if (_root.World.State.Dream.Hint is null) throw new InvalidOperationException($"loss {step} gave no hint");
-            await Shot($"hint-{step}", At("player"));
+            await Lose($"hint-{step}");
         }
 
         // A real chase, moved to the street by the phone booth (no script flees that way).
@@ -163,6 +161,54 @@ public sealed partial class WorldShots : Node
             while (_root.World.TimeSeconds < 120 && !(hunter.Waiting && _root.World.Context.Lookup.Npcs[id].Routine[hunter.RoutineIndex].Inspect is not null)) _root.Step();
             await Shot("hunter-" + id.Replace('_', '-'), At(id));
         }
+    }
+
+    /// <summary>The town turns on the player and catches them at once; shows what the dream says about it.</summary>
+    private async Task Lose(string name, string? cause = null)
+    {
+        string? given = null;
+        void Listen(Wdid.Core.Events.IWorldEvent e) { if (e is Wdid.Core.Events.DreamHint h) given = h.Cause; }
+        _root.Bus.Subscribe(Listen);
+        foreach (var npc in _root.World.State.Npcs) npc.Suspicion = 1f;
+        _root.World.State.Dream.AttackPressure = 100;
+        _root.Step();
+        if (given is null || (cause is not null && given != cause)) throw new InvalidOperationException($"{name}: the hint was about '{given}', not '{cause}'");
+        await Shot(name, At("player"));
+    }
+
+    private async Task Losses()
+    {
+        // Each loss follows the real act, done in front of the town.
+        await LossAfter("no_ticket", null, 40, 7, () => { }, new MoveCommand(new Wdid.Core.Geometry.Vec2(0, -1)), new JumpCommand());
+        await LossAfter("cut_queue", null, 9, 9, () => { }, new InteractCommand());
+        await LossAfter("wrong_uniform", "waiter", 30, 17, () => _root.World.State.Player.Position = new Wdid.Core.Geometry.GridPos(33, 11).Center);
+
+        Start("res://Tests/smoke_script.json");
+        await Act("hide-too-far", 21, 15, new HideCommand(), 8);
+
+        // A real chase, moved to where the bush lies under the status panel's usual place.
+        var chaos = Start(Script("chaotic.json"));
+        Play(chaos, Chased);
+        _root.World.State.Player.Position = new Wdid.Core.Geometry.GridPos(25, 16).Center;
+        _root.Step();
+        await Shot("hostile-panel", At("player"));
+
+        var smoke = Start("res://Tests/smoke_script.json");
+        Play(smoke, () => _root.World.Context.CurrentStep.Id == "catch_train" && _root.World.State.Player.Position.Y > 13 && _root.World.State.Player.Position.X > 22);
+        await Shot("goal-arrow", At("player"));
+    }
+
+    private async Task LossAfter(string cause, string? role, int x, int y, Action act, params ICommand[] commands)
+    {
+        Start("res://Tests/smoke_script.json");
+        _root.Step();
+        _root.World.State.Player.RoleId = role;
+        _root.World.State.Player.Position = new Wdid.Core.Geometry.GridPos(x, y).Center;
+        _root.Step();
+        act();
+        foreach (var command in commands) _root.World.Enqueue(command);
+        for (var i = 0; i < 14; i++) _root.Step();
+        await Lose("loss-" + cause.Replace('_', '-'), cause);
     }
 
     /// <summary>Stands the player on a tile, presses one key and shows what it looks like a few ticks later.</summary>

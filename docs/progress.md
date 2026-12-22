@@ -24,6 +24,8 @@
 | G3 – Signals and mood (dusk) | ✅ done |
 | G4 – UI skin and declutter | ✅ done |
 | P1 – Pressure | ✅ done |
+| P2 – Distinct layers and hints | ✅ done |
+| P2.1 – Fixes from playtest 4 | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -993,6 +995,38 @@ Design rule: never explain a mechanic up front. The player tries, loses, and the
   720p and 1080p). The losses and the chase near the booth are staged, not played.
 - **Verify:** `dotnet test` 588 passing; every script on seeds 1–5 and 7 without a failed wait; Godot smoke (new checks: the
   hint in the blackout, a marked hiding place) and 6 min soak green, worst 0 managed bytes/frame.
+
+## P2.1 — Fixes from playtest 4 (2026-12-22)
+Playtest 4 (`playtests/2026-12-22b`, archived with its data): 856 s, 9 hostile episodes, 7 collapses, thrown out of layer 2
+three times. No chase, suspicion or sprint number changed.
+- **Stuck mission (P1 bug):** "leave" counted only in the street, so calming down beyond it left the step unfinishable from
+  where the player was. It now counts anywhere outside the café building with the briefcase. Ordering had the same trap (an
+  order during a chase was lost); the step now asks for the coffee in hand. The other steps were already safe. Tests calm
+  the dream down in every zone and go on forwards from there.
+- **Layer 2's conductor uniform** hangs in the park's eastern bush, before the gate (was: the platform crowd, always
+  watched). Validator: no uniform behind what it opens. Test: every uniform has unwatched moments, in every layer.
+- **Loss screen:** what turned the dream, below it a hint. Ten causes with two lines each; new: no ticket, cut queue, wrong
+  uniform, and a general one, so no loss goes without a hint.
+- **Hostile panel:** no longer says what to do, and moves away when a marked hiding place lies under it.
+- **Repeats:** E at the counter with a coffee in hand does nothing; a uniform out of place counts once per zone and stay;
+  H is ignored for 0.5 s after hiding.
+- **H too far from a hiding place** marks the nearest one for 2 s, also while calm. "It will not bend" cannot be pushed out
+  by newer toasts for 3 s.
+- **Goal arrow** at the screen edge when the current goal is off screen (`EdgeMarker`); it also points to a marked hiding
+  place that is off screen.
+- **Targets (seeds 1–5 and 7):** careful routes 0 hostile in every layer (55 / 65 / 65 s without a uniform, 38–41 / 53 / 53 s
+  with one); `speedrun.json` finishes no layer; 36 random runs (the throwaway probe of P2) without a softlock.
+- **Scripts changed:** those that leave by the alley walk on into the street before they run for the train, as before; the
+  step now completes in the alley already.
+- **Old tests changed:**
+  - `HintTests`: two lines per cause, never silent; the old silence is kept for old hint data.
+  - `RealStaffTests`: the uniform's new place. `ConfigValidatorTests`: the first and third objective changed type or fields.
+  - `RecoveryGuardTests.CaughtOnce…`: waits 0.5 s before leaving a hiding place.
+  - `PlaytestBalanceTests.CarefulPlay…`: may differ from the recording in the mission step (the alley counts), nothing else.
+- Screenshots: `docs/screenshots/p2.1/` (720p and 1080p). The acts are real, the losses and the chase's place are staged.
+- **Verify:** `dotnet test` 626 passing; every script on seeds 1–5 and 7 without a failed wait; playtests 3 and 4 replay
+  exactly; Godot smoke (new checks: both loss lines, the pointed-out spot, the panel, the kept toast, the arrow) and 6 min
+  soak green, worst 0 managed bytes/frame.
 
 **Next:** R5 (procedural audio) and R6 (release). R6 must know that exact state hashes differ between Windows and Linux.
 

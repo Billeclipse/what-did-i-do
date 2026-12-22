@@ -1,5 +1,6 @@
 using Wdid.Core.Config;
 using Wdid.Core.Geometry;
+using Wdid.Core.Map;
 
 namespace Wdid.Core.Missions;
 
@@ -13,12 +14,44 @@ public sealed class ObjectiveValidation
     private readonly int _width;
     private readonly int _height;
 
-    public ObjectiveValidation(GameConfig config, bool[] reachable, int width, int height)
+    private ObjectiveValidation(GameConfig config, bool[] reachable, int width, int height)
     {
         Config = config;
         _reachable = reachable;
         _width = width;
         _height = height;
+    }
+
+    /// <summary>
+    /// Works out where the player can walk from the start (8 directions, no corner cutting, like the A* planner), without
+    /// entering <paramref name="closedZones"/> if any are given.
+    /// </summary>
+    public static ObjectiveValidation Create(GameConfig config, IReadOnlyList<string>? closedZones = null)
+    {
+        var level = config.Level;
+        var map = new WorldMap(level);
+        bool Open(GridPos p) => map.IsWalkable(p) && (closedZones is null || map.TileAt(p).ZoneId is not { } zone || !closedZones.Contains(zone));
+        var reachable = new bool[map.Width * map.Height];
+        var queue = new Queue<GridPos>();
+        var start = new GridPos(level.PlayerStartX, level.PlayerStartY);
+        reachable[(start.Y * map.Width) + start.X] = true;
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            for (var dy = -1; dy <= 1; dy++)
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                var n = new GridPos(p.X + dx, p.Y + dy);
+                if (!Open(n) || reachable[(n.Y * map.Width) + n.X]) continue;
+                if (dx != 0 && dy != 0 && (!Open(new GridPos(p.X + dx, p.Y)) || !Open(new GridPos(p.X, p.Y + dy)))) continue;
+                reachable[(n.Y * map.Width) + n.X] = true;
+                queue.Enqueue(n);
+            }
+        }
+
+        return new ObjectiveValidation(config, reachable, map.Width, map.Height);
     }
 
     public GameConfig Config { get; }

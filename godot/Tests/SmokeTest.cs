@@ -1,4 +1,5 @@
 using Godot;
+using Wdid.Core.Commands;
 using Wdid.Core.Events;
 using Wdid.Core.Recording;
 using Wdid.Core.Scripting;
@@ -31,6 +32,9 @@ public partial class SmokeTest : Node
     private bool _sawBlackout;
     private bool _sawHint;
     private bool _sawMarkedSpot;
+    private bool _statusOnSpot;
+    private bool _sawGoalMarker;
+    private bool _pointedOutWhileCalm;
     private bool _sawPulse;
     private bool _done;
     private int _descendedFrames = -1;
@@ -58,6 +62,9 @@ public partial class SmokeTest : Node
         if (_done || _runner is null) return;
         _frames++;
         var world = _root.World;
+        _sawGoalMarker |= _root.Hud.Marker.ShowsGoal;
+        _statusOnSpot |= _root.Hud.StatusCoversASpot;
+        _pointedOutWhileCalm |= !world.State.Dream.IsHostile && _root.Awareness.SpotsMarked == 1;
         for (var i = 0; _descendedFrames < 0 && i < TicksPerFrame && !_runner.Finished && !world.State.Mission.Completed; i++)
         {
             _runner.BeforeTick();
@@ -73,11 +80,13 @@ public partial class SmokeTest : Node
         if (_descendedFrames >= 0)
         {
             // Second part: a few frames one layer down, so the views draw the new town (more Projections) at least once.
+            if (_descendedFrames == 0) world.Enqueue(new HideCommand()); // nowhere near a hiding place
             for (var i = 0; i < 10; i++) _root.Step();
             if (++_descendedFrames < FramesInLayerTwo) return;
             _sawHostileLine |= _root.Hud.StatusText.Contains("lets nothing finish");
             _sawBlackout |= _root.Distortion.Dark >= 1f;
-            _sawHint |= _root.Distortion.Dark >= 1f && _root.Distortion.BlackoutLine.Text == _events.OfType<DreamHint>().LastOrDefault()?.Text;
+            _sawHint |= _root.Distortion.Dark >= 1f && _root.Distortion.BlackoutLine.Text == _events.OfType<DreamHint>().LastOrDefault()?.Text
+                && _root.Distortion.LossLine.Visible && _root.Distortion.LossLine.Text == _events.OfType<DreamHint>().Last().Turned;
             _sawMarkedSpot |= _root.Awareness.SpotsMarked > 0;
             if (_descendedFrames < FramesInLayerTwo + 3)
             {
@@ -92,6 +101,8 @@ public partial class SmokeTest : Node
                 return;
             }
 
+            _root.Hud.ShowToast("news", keptSeconds: 3);
+            for (var i = 0; i < 5; i++) _root.Hud.ShowToast($"chatter {i}");
             _done = true;
             Report();
             return;
@@ -155,7 +166,11 @@ public partial class SmokeTest : Node
             ("the breath bar drained while running", _sawBreathSpent),
             ("a hostile dream says that nothing can be finished", _sawHostileLine),
             ("a collapse blacked the screen out", _sawBlackout),
-            ("the blackout carried the dream's hint", _sawHint),
+            ("the blackout said what turned the dream, and its hint", _sawHint),
+            ("H far from any hiding place marked the nearest one while calm", _pointedOutWhileCalm),
+            ("the status panel never lay on a marked hiding place", !_statusOnSpot),
+            ("a toast worth keeping was not pushed out by newer ones", _root.Hud.ShowsToast("news") && _root.Hud.ShowsToast("chatter 4") && !_root.Hud.ShowsToast("chatter 0")),
+            ("an arrow pointed to the goal while it was off screen", _sawGoalMarker),
             ("a hiding place nearby stood out while hostile", _sawMarkedSpot),
             ("HUD shows the mission", _root.Hud.MissionText.Contains("The Briefcase")),
             ("the scene's recording replays to the identical state", ReplayMismatches().Count == 0),

@@ -356,11 +356,21 @@ public sealed class MovementSystem : IWorldSystem
         p.ZoneSeconds = 0;
         if (zone is null) return;
         ctx.RecordPlayerAction(ActionTypes.EnterZone, ctx.Map.Zone(zone)!.Tags);
-        if (ctx.RoleOf(p.RoleId) is { } role && !role.HomeZones.Contains(zone))
+        if (ctx.RoleOf(p.RoleId) is { } role && !role.HomeZones.Contains(zone) && !AlreadyOutOfPlace(ctx, role.Id, zone))
             ctx.RecordPlayerAction(ActionTypes.OutOfRoleZone, properties: new Dictionary<string, string>
             {
                 ["target"] = role.Id, ["targetName"] = role.Name.ToLowerInvariant(),
             });
+    }
+
+    /// <summary>Whether this uniform was already noted in this zone during this stay (<see cref="Config.RolesConfig.OutOfPlaceOnce"/>).</summary>
+    private static bool AlreadyOutOfPlace(WorldContext ctx, string roleId, string zone)
+    {
+        if (!ctx.Config.Roles!.OutOfPlaceOnce) return false;
+        var records = ctx.Log.Records;
+        for (var i = records.Count - 1; i >= 0 && records[i].Tick >= ctx.State.Layer.StartTick; i--)
+            if (records[i].ActionType == ActionTypes.OutOfRoleZone && records[i].ZoneId == zone && records[i].Get("target") == roleId) return true;
+        return false;
     }
 
     private static void UpdateLinger(WorldContext ctx, PlayerState p)

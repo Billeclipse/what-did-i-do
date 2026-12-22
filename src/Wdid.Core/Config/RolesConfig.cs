@@ -24,5 +24,8 @@ public sealed record RolesConfig
     /// <summary>Requests from the people a role serves, or null for roles without duties.</summary>
     public DutyConfig? Duty { get; init; }
 
+    /// <summary>Wearing a uniform where it does not belong is noted once per zone and stay in a layer, not at every border.</summary>
+    public bool OutOfPlaceOnce { get; init; }
+
     public required IReadOnlyList<RoleConfig> Roles { get; init; }
 }

@@ -23,6 +23,9 @@ public sealed record PropConfig
     /// <summary>Action recorded when the player does not wait their turn (judged by the norms, e.g. "cut_queue").</summary>
     public string? ImpatientAction { get; init; }
 
+    /// <summary>Whoever holds what it gives has been served: using it again does nothing, so one pushed-in order is one act.</summary>
+    public bool ServesOnce { get; init; }
+
     /// <summary>A locked container: items with <c>lockedBy</c> = this prop can't be taken until it is unlocked.</summary>
     public bool Locked { get; init; }
 

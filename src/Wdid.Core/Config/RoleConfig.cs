@@ -15,6 +15,12 @@ public sealed record RoleConfig
     /// <summary>Hiding spots where its uniform lies: hidden there, the player can put it on.</summary>
     public required IReadOnlyList<string> UniformSpots { get; init; }
 
+    /// <summary>
+    /// The zones the uniform is the way into. Its uniform spots must be reachable without setting foot in them: a disguise
+    /// that lies behind the door it opens is worth nothing. Empty = not checked.
+    /// </summary>
+    public IReadOnlyList<string> Opens { get; init; } = Array.Empty<string>();
+
     /// <summary>NPCs who really have this job: they gain more from what they notice and always notice an ignored duty they can see.</summary>
     public IReadOnlyList<string> RealStaff { get; init; } = Array.Empty<string>();
 

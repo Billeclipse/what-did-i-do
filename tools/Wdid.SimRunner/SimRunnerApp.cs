@@ -189,7 +189,7 @@ internal static class SimRunnerApp
         DreamTurnedHostile => "THE DREAM TURNS HOSTILE",
         DreamCalmed => "the dream calms down",
         DreamCollapsed => "DREAM COLLAPSED — respawn at checkpoint",
-        DreamHint h => $"hint ({h.Cause} {h.Step}): {h.Text}",
+        DreamHint h => $"hint ({h.Cause} {h.Step}): {h.Turned} / {h.Text}",
         BendResisted b => $"the {b.PropId} resists the bend",
         UniformRefused u => $"cannot change: {u.Reason}",
         PlayerHidden h => $"player hides ({h.SpotId})",

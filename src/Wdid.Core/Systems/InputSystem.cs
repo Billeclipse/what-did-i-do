@@ -156,6 +156,12 @@ public sealed class InputSystem : IWorldSystem
     /// <summary>Uses a prop: queue rule (cutting the queue is recorded), then the interaction and what it hands out.</summary>
     private static void UseProp(WorldContext ctx, PlayerState player, PropConfig prop)
     {
+        if (prop.ServesOnce && prop.GivesItem is { } served && player.Inventory.Contains(served))
+        {
+            ctx.Frame.Interactions.Add(prop.Id);
+            return;
+        }
+
         var state = ctx.State.Props.First(s => s.Id == prop.Id);
         var props = new Dictionary<string, string> { ["target"] = prop.Id, ["targetName"] = ctx.Lookup.NameOf(prop.Id) };
         var waited = prop.QueueZone is null || (player.ZoneId == prop.QueueZone && player.ZoneSeconds >= prop.QueueSeconds);

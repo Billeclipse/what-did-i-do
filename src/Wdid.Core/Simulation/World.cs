@@ -1,6 +1,7 @@
 using Wdid.Core.Commands;
 using Wdid.Core.Config;
 using Wdid.Core.Events;
+using Wdid.Core.Geometry;
 using Wdid.Core.Judging;
 using Wdid.Core.Layers;
 using Wdid.Core.Map;
@@ -80,6 +81,16 @@ public sealed class World
     public bool DreamWon => State.Mission.Completed && Context.IsDeepestLayer;
 
     /// <summary>
+    /// The tiles where the current step can be completed (empty = unknown), for views that point the way. Walks the whole
+    /// map: ask once per step.
+    /// </summary>
+    public IReadOnlyList<GridPos> GoalTiles()
+    {
+        var objective = Context.CurrentStep.Objective;
+        return Context.Objectives.Get(objective.Type).GoalTiles(objective, ObjectiveValidation.Create(Config)).ToList();
+    }
+
+    /// <summary>
     /// Creates a fresh run of the configured level, in the first layer unless <paramref name="startLayer"/> (1-based) says
     /// otherwise; <paramref name="startCarry"/> starts that layer as if the one above had ended with this verdict tier
     /// (tools and tests: what does a clean or a bad history do to this layer?).
@@ -142,7 +153,7 @@ public sealed class World
         {
             _systems[0].Update(Context); // only the input stage: keys pressed or let go in the dark still count
             State.Dream.BlackoutRemaining = HintDismissed() ? 0 : MathF.Max(0, State.Dream.BlackoutRemaining - TickSeconds);
-            if (State.Dream.BlackoutRemaining <= 0) State.Dream.Hint = null;
+            if (State.Dream.BlackoutRemaining <= 0) State.Dream.Hint = State.Dream.LossReason = null;
         }
         else
         {

@@ -21,4 +21,8 @@ public sealed class DreamState
     /// <summary>What the dream says in that darkness, or null. Left out of saves when null.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Hint { get; set; }
+
+    /// <summary>What turned the dream before that collapse, in plain words, or null. Left out of saves when null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LossReason { get; set; }
 }

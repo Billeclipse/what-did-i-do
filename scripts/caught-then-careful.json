@@ -43,6 +43,7 @@
     { "wait": "step", "value": "leave_quietly", "timeout": 5 },
     { "do": "note", "text": "out the back door and down the alley, walking" },
     { "do": "moveTo", "x": 20, "y": 14 },
+    { "wait": "arrived", "timeout": 60 },
     { "wait": "step", "value": "catch_train", "timeout": 60 },
     { "do": "note", "text": "now running is normal: run for the train, show the ticket at the gate" },
     { "do": "moveToNpc", "value": "gate_guard", "run": true },

@@ -10,8 +10,7 @@ using Wdid.Judgment;
 namespace Wdid.Core.Tests.Hints;
 
 /// <summary>
-/// P2: a loss earns one line about what caused it — a riddle, then clearer, then plain — and nothing else is ever
-/// explained. The chooser is tested on written logs (one story per cause), the blackout around it in the real world.
+/// P2 and P2.1: every loss says what turned the dream and gives one hint about it — a nudge, then the plain rule. The chooser is tested on written logs (one story per cause), the blackout around it in the real world.
 /// </summary>
 public sealed class HintTests
 {
@@ -33,7 +32,7 @@ public sealed class HintTests
         public Story Strange(string type, double score = 0.9, bool noticed = true)
         {
             var id = $"{++_anomalies}";
-            Did(type).Did(ActionTypes.Anomaly, ("anomalyId", id), ("action", type), ("score", score.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            Did(type).Did(ActionTypes.Anomaly, ("anomalyId", id), ("action", type), ("score", score.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("loss", $"They saw: {type}."));
             return noticed ? Did(ActionTypes.AnomalyNoticed, ("anomalyId", id), ("strength", "1")) : this;
         }
 
@@ -59,6 +58,10 @@ public sealed class HintTests
         HintCauses.NeverUniform => story.Strange(ActionTypes.EnterZone).Hostile().Did(ActionTypes.Hide),
         HintCauses.IgnoredBell => story.Strange(ActionTypes.IgnoreDuty).Hostile().Did(ActionTypes.Hide),
         HintCauses.SeenChanging => story.Strange(ActionTypes.ChangeClothes).Hostile().Did(ActionTypes.Hide),
+        HintCauses.NoTicket => story.Strange(ActionTypes.DodgeFare).Hostile().Did(ActionTypes.Hide),
+        HintCauses.CutQueue => story.Strange(ActionTypes.CutQueue).Did("order_coffee").Hostile().Did(ActionTypes.Hide),
+        HintCauses.WrongUniform => story.Strange(ActionTypes.OutOfRoleZone).Hostile().Did(ActionTypes.Hide),
+        HintCauses.Watched => story.Strange(ActionTypes.OnFurniture).Hostile().Did(ActionTypes.Hide),
         _ => throw new ArgumentOutOfRangeException(nameof(cause)),
     };
 
@@ -82,12 +85,54 @@ public sealed class HintTests
     [InlineData(HintCauses.NeverUniform)]
     [InlineData(HintCauses.IgnoredBell)]
     [InlineData(HintCauses.SeenChanging)]
-    public void TheSameMistakeAgain_GetsAClearerLine_ThenThePlainOne_ThenThatCauseIsSilent(string cause)
+    [InlineData(HintCauses.NoTicket)]
+    [InlineData(HintCauses.CutQueue)]
+    [InlineData(HintCauses.WrongUniform)]
+    public void TheSameMistakeAgain_GetsTheNudge_ThenThePlainRule_AndNoLossGoesWithoutAHint(string cause)
     {
         var story = new Story();
 
-        Enumerable.Range(0, 3).Select(_ => LoseBy(story, cause).Lose()).Should().Equal($"{cause} 1", $"{cause} 2", $"{cause} 3");
-        LoseBy(story, cause).Lose().Should().BeNull("nothing is left to say about it");
+        var given = Enumerable.Range(0, 8).Select(_ => LoseBy(story, cause).Lose()).ToList();
+
+        given.Take(2).Should().Equal($"{cause} 1", $"{cause} 2");
+        given.Should().NotContainNulls().And.EndWith($"{cause} 2", "when all is said, the plain rule is said again");
+        given.Distinct().Should().Contain($"{HintCauses.Watched} 2", "the other lines come first");
+    }
+
+    [Fact]
+    public void OldHintData_WithoutTheGeneralCause_GoesSilentAsItDid()
+    {
+        var old = Config with { Hints = Config.Hints! with { Causes = Config.Hints!.Causes.Where(c => HintCauses.BeforeEveryLossHadAHint.Contains(c.Key)).ToDictionary(c => c.Key, c => c.Value) } };
+        var log = LoseBy(new Story(), HintCauses.WrongUniform).Did(ActionTypes.DreamCollapse).Log;
+
+        ConfigValidator.Validate(old).Should().BeEmpty();
+        HintChooser.Choose(old, log).Should().BeNull();
+    }
+
+    [Fact]
+    public void JumpingTheBarrier_IsAboutTheTicket_AnyOtherJumpIsNot()
+    {
+        Story Jump(params string[] tags)
+        {
+            var story = new Story();
+            story.Log.Append(ActionRecord.Create(1, "player", ActionTypes.Jump, tags: tags));
+            story.Log.Append(ActionRecord.Create(1, "world", ActionTypes.Anomaly, properties: new Dictionary<string, string> { ["anomalyId"] = "j", ["action"] = ActionTypes.Jump, ["score"] = "0.9" }));
+            return story.Did(ActionTypes.AnomalyNoticed, ("anomalyId", "j"), ("strength", "1")).Hostile().Did(ActionTypes.Hide);
+        }
+
+        Jump(WellKnownTags.OverBarrier).Lose().Should().Be($"{HintCauses.NoTicket} 1");
+        Jump().Lose().Should().Be($"{HintCauses.Watched} 1");
+    }
+
+    [Fact]
+    public void ALoss_NamesTheActThatTurnedTheLastEpisode()
+    {
+        var story = new Story().Strange(ActionTypes.Bend).Hostile().Did(ActionTypes.Hide).Strange(ActionTypes.CutQueue).Hostile();
+        story.Did(ActionTypes.DreamCollapse);
+
+        HintChooser.WhatTurned(Config, story.Log).Should().Be($"They saw: {ActionTypes.CutQueue}.", "the bend was forgiven: the dream had calmed down since");
+        HintChooser.WhatTurned(Config, new Story().Hostile().Did(ActionTypes.DreamCollapse).Log).Should().Be(Config.Hints!.NothingNoticed);
+        Config.Norms.Norms.SelectMany(n => n.Actions).Should().OnlyContain(a => !string.IsNullOrWhiteSpace(a.LossText), "any act can turn the dream");
     }
 
     [Theory]
@@ -96,6 +141,9 @@ public sealed class HintTests
     [InlineData(HintCauses.BentInHearing, ActionTypes.Unlock)]
     [InlineData(HintCauses.NeverUniform, ActionTypes.ChangeClothes)]
     [InlineData(HintCauses.IgnoredBell, ActionTypes.ServeDuty)]
+    [InlineData(HintCauses.NoTicket, ActionTypes.ShowTicket)]
+    [InlineData(HintCauses.CutQueue, "order_coffee")]
+    [InlineData(HintCauses.WrongUniform, ActionTypes.ChangeClothes)]
     public void OnceThePlayerHasDoneTheThing_ItsHintsStop(string cause, string act)
     {
         var story = new Story();
@@ -145,17 +193,19 @@ public sealed class HintTests
     }
 
     [Fact]
-    public void ACollapse_SaysOneLine_ForThreeAndAHalfSeconds_AndTheSaveKeepsIt()
+    public void ACollapse_SaysWhatTurnedIt_AndAHint_AndTheSaveKeepsBoth()
     {
         var (world, events) = TestWorlds.Create(Config, 7);
         TestWorlds.Collapse(world);
 
         var hint = events.OfType<DreamHint>().Should().ContainSingle().Subject;
         hint.Step.Should().Be(1);
-        world.State.Dream.Hint.Should().Be(hint.Text);
-        WorldStateSerializer.Deserialize(WorldStateSerializer.Serialize(world.State)).Dream.Hint.Should().Be(hint.Text);
+        hint.Turned.Should().NotBeNullOrEmpty();
+        var saved = WorldStateSerializer.Deserialize(WorldStateSerializer.Serialize(world.State)).Dream;
+        foreach (var dream in new[] { world.State.Dream, saved }) (dream.LossReason, dream.Hint).Should().Be((hint.Turned, hint.Text));
         DarkTicks(world).Should().BeInRange(HintTicks - 1, HintTicks + 1);
         world.State.Dream.Hint.Should().BeNull();
+        world.State.Dream.LossReason.Should().BeNull();
     }
 
     [Fact]
@@ -211,7 +261,7 @@ public sealed class HintTests
     public void HintData_NeedsEveryCause_AndNoOthers()
     {
         var hints = Config.Hints!;
-        hints.Causes.Values.Should().OnlyContain(lines => lines.Count == 3, "a riddle, a clearer line, the plain rule");
+        hints.Causes.Values.Should().OnlyContain(lines => lines.Count == 2, "a nudge, the plain rule");
 
         IReadOnlyList<string> Errors(HintsConfig h) => ConfigValidator.Validate(Config with { Hints = h });
         Errors(hints).Should().BeEmpty();

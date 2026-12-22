@@ -76,14 +76,15 @@ public static class DreamCollapse
             state.Layer.KickPending = true;
     }
 
-    /// <summary>One line about what caused the loss, said in the blackout (which then lasts long enough to read it).</summary>
+    /// <summary>What turned the dream and one hint about it, said in the blackout (which then lasts long enough to read it).</summary>
     private static void GiveHint(WorldContext ctx, DreamState dream)
     {
         if (dream.BlackoutRemaining <= 0 || HintChooser.Choose(ctx.Config, ctx.Log) is not { } hint) return;
         dream.Hint = hint.Text;
+        dream.LossReason = HintChooser.WhatTurned(ctx.Config, ctx.Log);
         dream.BlackoutRemaining = ctx.Config.Hints!.Seconds;
         ctx.RecordWorld(ActionTypes.Hint, properties: new Dictionary<string, string> { ["cause"] = hint.Cause });
-        ctx.Events.Publish(new DreamHint(ctx.Tick, hint.Cause, hint.Step, hint.Text));
+        ctx.Events.Publish(new DreamHint(ctx.Tick, hint.Cause, hint.Step, hint.Text, dream.LossReason));
     }
 
     private static void ReturnNpcs(WorldState state, MissionState mission)

@@ -463,7 +463,7 @@
       "givesItemName": "coffee",
       "queueZone": "cafe_queue",
       "queueSeconds": 10,
-      "impatientAction": "cut_queue"
+      "impatientAction": "cut_queue", "servesOnce": true
     },
     {
       "id": "kitchen_cabinet",

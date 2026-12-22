@@ -18,6 +18,7 @@ public partial class DistortionLayer : CanvasLayer
     private ColorRect? _black;
     private float _dark;
     private string _hint = "";
+    private string _loss = "";
     private World? _world;
     private float _sent = -1f;
     private float _shown;
@@ -33,7 +34,10 @@ public partial class DistortionLayer : CanvasLayer
     /// <summary>How black the screen is after a collapse, 0..1 (read by the smoke test).</summary>
     public float Dark => _dark;
 
-    /// <summary>One centred line on the black, fading with it: what the dream says about the loss (empty when it says nothing).</summary>
+    /// <summary>What turned the dream, on the black and fading with it (hidden when there is nothing to say).</summary>
+    public Label LossLine { get; private set; } = null!;
+
+    /// <summary>The hint below it (empty when the dream says nothing).</summary>
     public Label BlackoutLine { get; private set; } = null!;
 
     public void Bind(World world)
@@ -48,14 +52,26 @@ public partial class DistortionLayer : CanvasLayer
         _black = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _black.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_black);
-        BlackoutLine = UiSkin.Label(24);
-        BlackoutLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        BlackoutLine.HorizontalAlignment = HorizontalAlignment.Center;
-        BlackoutLine.VerticalAlignment = VerticalAlignment.Center;
-        BlackoutLine.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        BlackoutLine.AnchorLeft = 0.18f;
-        BlackoutLine.AnchorRight = 0.82f;
-        _black.AddChild(BlackoutLine);
+        var lines = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        lines.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        lines.AnchorLeft = 0.18f;
+        lines.AnchorRight = 0.82f;
+        lines.AddThemeConstantOverride("separation", 18);
+        _black.AddChild(lines);
+        LossLine = Centred(28);
+        LossLine.Visible = false;
+        BlackoutLine = Centred(22);
+        BlackoutLine.AddThemeColorOverride("font_color", Palette.Refuge);
+        lines.AddChild(LossLine);
+        lines.AddChild(BlackoutLine);
+    }
+
+    private static Label Centred(int size)
+    {
+        var label = UiSkin.Label(size);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        return label;
     }
 
     public override void _Process(double delta)
@@ -72,6 +88,13 @@ public partial class DistortionLayer : CanvasLayer
         // Black at once when the dream collapses, then half a second back into the light.
         var hint = _world.State.Dream.Hint ?? "";
         if (_world.State.Dream.BlackoutRemaining > 0 && !ReferenceEquals(hint, _hint)) BlackoutLine.Text = _hint = hint;
+        var loss = _world.State.Dream.LossReason ?? "";
+        if (_world.State.Dream.BlackoutRemaining > 0 && !ReferenceEquals(loss, _loss))
+        {
+            LossLine.Text = _loss = loss;
+            LossLine.Visible = loss.Length > 0;
+        }
+
         var dark = _world.State.Dream.BlackoutRemaining > 0 ? 1f : MathF.Max(0, _dark - ((float)delta * 2));
         if (dark != _dark)
         {

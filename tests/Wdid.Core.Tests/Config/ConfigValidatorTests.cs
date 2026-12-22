@@ -24,9 +24,8 @@ public sealed class ConfigValidatorTests
     public void DefaultData_IsValid() => Errors(Good).Should().BeEmpty();
 
     [Theory]
-    [InlineData(0, "target")]  // interact
+    [InlineData(0, "item")]    // hold_item
     [InlineData(1, "item")]    // hold_item
-    [InlineData(2, "zone")]    // reach_zone
     [InlineData(3, "zone")]    // catch_train
     [InlineData(4, "item")]    // give_item
     public void MissingRequiredObjectiveFields_AreReported(int step, string field)
@@ -35,6 +34,14 @@ public sealed class ConfigValidatorTests
             Zone = field == "zone" ? null : o.Zone });
 
         Errors(config).Should().Contain(e => e.Contains($"needs objective.{field}"));
+    }
+
+    [Fact]
+    public void ReachZone_NeedsOneZone_OrZonesToBeOutsideOf()
+    {
+        Errors(WithObjective(2, o => o with { Outside = Array.Empty<string>() })).Should().Contain(e => e.Contains("needs objective.zone"));
+        Errors(WithObjective(2, o => o with { Zone = "street" })).Should().Contain(e => e.Contains("both objective.zone and objective.outside"));
+        Errors(WithObjective(2, o => o with { Outside = new[] { "attic" } })).Should().Contain(e => e.Contains("unknown zone 'attic'"));
     }
 
     [Fact]
@@ -62,8 +69,8 @@ public sealed class ConfigValidatorTests
     [Fact]
     public void Interact_TargetMustExistAndBeInteractable()
     {
-        Errors(WithObjective(0, o => o with { Target = "lamp_west" })).Should().Contain(e => e.Contains("has no interaction"));
-        Errors(WithObjective(0, o => o with { Target = "ghost" })).Should().Contain(e => e.Contains("unknown 'ghost'"));
+        Errors(WithObjective(0, o => o with { Type = "interact", Target = "lamp_west" })).Should().Contain(e => e.Contains("has no interaction"));
+        Errors(WithObjective(0, o => o with { Type = "interact", Target = "ghost" })).Should().Contain(e => e.Contains("unknown 'ghost'"));
     }
 
     [Fact]
@@ -82,9 +89,9 @@ public sealed class ConfigValidatorTests
     [Fact]
     public void Checkpoint_CloserToTheGoalThanWhereTheStepStarts_IsReported()
     {
-        // The old leave_quietly checkpoint: beside the café's front door, 4 tiles from the street — a careful player starts at
-        // the cabinet, 14 tiles away, so a collapse would have carried the player most of the way out.
-        Errors(WithStep(2, s => s with { CheckpointX = 6, CheckpointY = 12 }))
+        // The old leave_quietly checkpoint: beside the café's front door, 4 tiles from the street it then led to — a careful
+        // player starts at the cabinet, 14 tiles away, so a collapse would have carried the player most of the way out.
+        Errors(WithStep(2, s => s with { CheckpointX = 6, CheckpointY = 12, Objective = new ObjectiveConfig { Type = "reach_zone", Zone = "street", Item = "briefcase" } }))
             .Should().ContainSingle(e => e.Contains("leave_quietly") && e.Contains("carry the player forward"));
     }
 

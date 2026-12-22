@@ -54,6 +54,9 @@ public static class Palette
     /// <summary>A place to hide while the dream hunts (the HUD's "hidden" blue).</summary>
     public static readonly Color Refuge = new(0.45f, 0.9f, 1f);
 
+    /// <summary>Where the current mission step wants the player to go.</summary>
+    public static readonly Color Goal = new(1f, 0.86f, 0.35f);
+
     /// <summary>The lantern of a Projection that searches hiding places.</summary>
     public static readonly Color Lantern = new(1f, 0.86f, 0.45f);
 

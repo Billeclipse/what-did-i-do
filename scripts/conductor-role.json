@@ -23,6 +23,7 @@
     { "wait": "step", "value": "leave_quietly", "timeout": 5 },
     { "do": "note", "text": "out the back door and down the alley, walking" },
     { "do": "moveTo", "x": 20, "y": 14 },
+    { "wait": "arrived", "timeout": 60 },
     { "wait": "step", "value": "catch_train", "timeout": 60 },
     { "do": "note", "text": "the phone booth at the end of the alley: put on the conductor's cap and jacket when nobody can see" },
     { "do": "moveTo", "x": 24, "y": 14 },

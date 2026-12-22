@@ -15,12 +15,16 @@ public sealed class ReachZoneObjective : IMissionObjective
 
     public IEnumerable<string> Validate(ObjectiveConfig o, ObjectiveValidation v)
     {
-        foreach (var e in v.RequireReachableZone(o.Zone)) yield return e;
+        if (o.Outside.Count == 0)
+            foreach (var e in v.RequireReachableZone(o.Zone)) yield return e;
+        else if (o.Zone is not null) yield return v.Error("has both objective.zone and objective.outside.");
+        foreach (var zone in o.Outside.Where(z => v.Zone(z) is null)) yield return v.Error($"uses unknown zone '{zone}'.");
         if (o.Item is not null)
             foreach (var e in v.RequireItem(o.Item)) yield return e;
     }
 
-    public IEnumerable<GridPos> GoalTiles(ObjectiveConfig o, ObjectiveValidation v) => v.ReachableZoneTiles(o.Zone);
+    public IEnumerable<GridPos> GoalTiles(ObjectiveConfig o, ObjectiveValidation v) =>
+        o.Outside.Count == 0 ? v.ReachableZoneTiles(o.Zone) : v.Config.Level.Zones.Where(z => !o.Outside.Contains(z.Id)).SelectMany(z => v.ReachableZoneTiles(z.Id));
 
     public void OnStart(ObjectiveConfig o, MissionState mission, long tick, IEventBus? events)
     {
@@ -33,7 +37,8 @@ public sealed class ReachZoneObjective : IMissionObjective
     public bool IsMet(WorldContext ctx, ObjectiveConfig o)
     {
         var p = ctx.State.Player;
-        return p.ZoneId == o.Zone && (o.Item is null || p.Inventory.Contains(o.Item));
+        var there = o.Outside.Count == 0 ? p.ZoneId == o.Zone : p.ZoneId is { } zone && !o.Outside.Contains(zone);
+        return there && (o.Item is null || p.Inventory.Contains(o.Item));
     }
 
     public string? PriorityInteractionTarget(ObjectiveConfig o) => null;

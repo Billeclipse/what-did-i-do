@@ -2,6 +2,8 @@
   // "The Briefcase". Each step's normWeights redefine what is normal (missing norm = weight 1).
   // checkpointX/Y: respawn tile if the dream collapses during the step (walkable, reachable, never restricted, and never
   // closer to the step's goal than where the step starts, so a collapse can't carry the player forward).
+  // No step completes while the dream is hostile, and a chase can end anywhere: every objective must be something that still
+  // holds afterwards (an item in hand, being outside the café) or that can be done again, never a place passed on the way.
   "id": "the_briefcase",
   "name": "The Briefcase",
   "steps": [
@@ -9,7 +11,7 @@
       "id": "order_coffee",
       "checkpointX": 4, "checkpointY": 15,
       "text": "Enter the café and order a coffee (wait your turn in the queue).",
-      "objective": { "type": "interact", "target": "counter" },
+      "objective": { "type": "hold_item", "item": "coffee" },
       "normWeights": { "pace": 1.0, "private": 1.0, "theft": 1.0, "conformity": 1.0, "bend": 1.0, "linger": 1.0 }
     },
     {
@@ -24,7 +26,7 @@
       "checkpointX": 12, "checkpointY": 2,
       "text": "Leave without drawing attention — the train is already waiting.",
       "startTrain": { "waitSeconds": 28, "nextTrainSeconds": 40 },
-      "objective": { "type": "reach_zone", "zone": "street", "item": "briefcase" },
+      "objective": { "type": "reach_zone", "outside": ["cafe", "cafe_queue", "kitchen", "restroom"], "item": "briefcase" },
       "normWeights": { "pace": 1.3 }
     },
     {

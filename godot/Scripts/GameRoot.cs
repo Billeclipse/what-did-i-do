@@ -114,7 +114,7 @@ public partial class GameRoot : Node2D
         Vignette.Bind(World, Actors, Notice);
         Hud = new Hud();
         AddChild(Hud);
-        Hud.Bind(World, Roles, Actors);
+        Hud.Bind(World, Roles, Actors, Awareness);
         Overlay = new MiniGameOverlay();
         AddChild(Overlay);
         Overlay.Bind(World);
@@ -210,6 +210,9 @@ public partial class GameRoot : Node2D
                 break;
             case BendResisted resisted:
                 _objects.Shudder(resisted.PropId);
+                break;
+            case HideRefused { NearestSpotId: { } spot }:
+                Awareness.PointOutSpot(spot);
                 break;
             case UniformRefused:
                 RoleView.PointOutUniforms();

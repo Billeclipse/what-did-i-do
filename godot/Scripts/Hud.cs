@@ -19,6 +19,9 @@ namespace Wdid.Presentation;
 public partial class Hud : CanvasLayer
 {
     private const double ToastSeconds = 3.5;
+
+    /// <summary>The cabinet's refusal is news worth reading: newer toasts neither replace nor dim it for this long.</summary>
+    private const double KeptSeconds = 3;
     private const string NothingFinishes = "\nThe dream lets nothing finish while it hunts you.";
     private const int ToastPoolSize = 3;
     private const float Margin = 16f;
@@ -45,6 +48,8 @@ public partial class Hud : CanvasLayer
     private VBoxContainer _toastBox = null!;
     private RoleBadge _badge = null!;
     private ActorsView? _actors;
+    private AwarenessView _awareness = null!;
+    private int _statusPlace;
     private bool _toastsUp;
     private double _clock;
     private long _toastSerial;
@@ -63,8 +68,14 @@ public partial class Hud : CanvasLayer
     /// <summary>Current layer line, e.g. "Layer 2/3 · The Dream Beneath" (read by the smoke test).</summary>
     public string LayerText => _layer.Text;
 
-    /// <summary>The line in the middle: hidden, or hostile and what to do about it (read by the smoke test).</summary>
+    /// <summary>The status line: hidden, or hostile and what that means (read by the smoke test).</summary>
     public string StatusText => _status.Text;
+
+    /// <summary>The arrow at the screen edge towards the goal.</summary>
+    public EdgeMarker Marker { get; private set; } = null!;
+
+    /// <summary>Whether the status panel lies on a marked hiding place right now (read by the smoke test: never).</summary>
+    public bool StatusCoversASpot => _statusPanel.Visible && CoversASpot(_statusPanel.GetRect());
 
     /// <summary>What the breath bar shows, 0..100 (read by the smoke test).</summary>
     public double BreathShown => _breath.Value;
@@ -86,10 +97,18 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    public void Bind(World world, RoleReadout roles, ActorsView actors)
+    /// <summary>Whether a toast with this text is on screen (read by the smoke test).</summary>
+    public bool ShowsToast(string text)
+    {
+        foreach (var toast in _toasts) if (toast.Label.Visible && toast.Label.Text == text) return true;
+        return false;
+    }
+
+    public void Bind(World world, RoleReadout roles, ActorsView actors, AwarenessView awareness)
     {
         _world = world;
         _actors = actors;
+        _awareness = awareness;
         Layer = 2;
         (_missionPanel, var missionStack) = UiSkin.Framed();
         AddChild(_missionPanel);
@@ -144,6 +163,9 @@ public partial class Hud : CanvasLayer
         help.Modulate = new Color(1, 1, 1, 0.6f);
         AddChild(help);
         Pin(help, 1, 1, -Margin, -8);
+        Marker = new EdgeMarker();
+        AddChild(Marker);
+        Marker.Bind(world, awareness, _missionPanel, _dreamPanel, _badge, _toastPanel, _statusPanel);
     }
 
     private static (ProgressBar Bar, StyleBoxTexture Fill) Bar(float height)
@@ -174,13 +196,46 @@ public partial class Hud : CanvasLayer
 
     private void PinDream() => Pin(_dreamPanel, 1, 1, -Margin, -HelpHeight);
 
-    /// <summary>The status line sits centred just above the higher of the dream panel and the toasts, never on either.</summary>
+    /// <summary>
+    /// The status line sits centred just above the higher of the dream panel and the toasts, never on either. When a marked
+    /// hiding place is under it, it moves to the first free of the other places and stays there while that one is free.
+    /// </summary>
     private void PinStatus()
     {
+        for (var i = 0; i < StatusPlaces && CoversASpot(StatusRect(_statusPlace)); i++) _statusPlace = (_statusPlace + 1) % StatusPlaces;
+        var at = StatusRect(_statusPlace).Position;
+        Pin(_statusPanel, 0, 0, at.X, at.Y);
+    }
+
+    private const int StatusPlaces = 4;
+
+    /// <summary>Bottom centre, top right, right, left: far enough apart that one hiding place never blocks two of them.</summary>
+    private Rect2 StatusRect(int place)
+    {
+        var view = GetViewport().GetVisibleRect().Size;
+        var size = _statusPanel.GetCombinedMinimumSize();
         var top = _dreamPanel.Position.Y;
         if (_toastPanel.Visible && !_toastsUp) top = MathF.Min(top, _toastPanel.Position.Y);
-        Pin(_statusPanel, 0.5f, 1, 0, top - GetViewport().GetVisibleRect().Size.Y - 6);
+        var at = place switch
+        {
+            0 => new Vector2((view.X - size.X) / 2, top - size.Y - 6),
+            1 => new Vector2(view.X - size.X - Margin, Margin),
+            2 => new Vector2(view.X - size.X - Margin, view.Y * 0.36f),
+            _ => new Vector2(Margin, view.Y * 0.36f),
+        };
+        return new Rect2(at.Round(), size);
     }
+
+    private bool CoversASpot(Rect2 rect)
+    {
+        var toScreen = GetViewport().GetCanvasTransform();
+        for (var i = 0; i < _awareness.SpotsMarked; i++)
+            if (rect.Intersects(toScreen * SpotMark(_awareness.MarkedSpot(i)))) return true;
+        return false;
+    }
+
+    /// <summary>The ring and the arrow above it that mark a hiding place, in world pixels.</summary>
+    private static Rect2 SpotMark(Vector2 at) => new(at - new Vector2(28f, 46f), new Vector2(56f, 74f));
 
     /// <summary>Shows a toast for an event (deduplicated while the same text is still on screen).</summary>
     public void OnEvent(IWorldEvent e)
@@ -215,11 +270,11 @@ public partial class Hud : CanvasLayer
             PropUnlocked => "Click. The cabinet opens.",
             _ => null,
         };
-        if (text is not null) ShowToast(text);
+        if (text is not null) ShowToast(text, e is BendResisted ? KeptSeconds : 0);
     }
 
     /// <summary>Shows a message as a toast (deduplicated while the same text is still on screen).</summary>
-    public void ShowToast(string text)
+    public void ShowToast(string text, double keptSeconds = 0)
     {
         if (_lastToast.TryGetValue(text, out var at) && _clock - at < ToastSeconds) return;
         _lastToast[text] = _clock;
@@ -229,12 +284,14 @@ public partial class Hud : CanvasLayer
         foreach (var toast in _toasts)
         {
             if (!toast.Label.Visible) { slot = toast; break; }
-            if (toast.Serial < slot.Serial) slot = toast;
+            var (kept, slotKept) = (toast.KeptUntil > _clock, slot.KeptUntil > _clock);
+            if (kept == slotKept ? toast.Serial < slot.Serial : slotKept) slot = toast;
         }
 
         slot.Label.Text = text;
         slot.Label.Visible = true;
         slot.Born = _clock;
+        slot.KeptUntil = _clock + keptSeconds;
         slot.Serial = ++_toastSerial;
         _toastBox.MoveChild(slot.Label, -1);
         _toastPanel.Visible = true;
@@ -269,7 +326,7 @@ public partial class Hud : CanvasLayer
 
             var newer = 0;
             foreach (var other in _toasts)
-                if (other.Label.Visible && other.Serial > toast.Serial) newer++;
+                if (other.Label.Visible && other.Serial > toast.Serial && toast.KeptUntil <= _clock) newer++;
             var fade = (float)Math.Clamp((ToastSeconds - age) / 0.8, 0, 1) * (1f - (0.28f * newer));
             toast.Label.Modulate = new Color(1, 1, 1, fade);
             shown++;
@@ -396,6 +453,7 @@ public partial class Hud : CanvasLayer
         if (_statusPanel.Visible) PinStatus(); // follows the toasts as they come and go
         if (key == _statusKey) return;
         _statusKey = key;
+        if (!_statusPanel.Visible) _statusPlace = 0;
         _statusPanel.Visible = state.Player.Hidden || state.Dream.IsHostile;
         if (state.Player.Hidden)
         {
@@ -406,8 +464,8 @@ public partial class Hud : CanvasLayer
         }
 
         _status.Text = !state.Dream.IsHostile ? "" : (hostile > 0
-            ? string.Create(CultureInfo.InvariantCulture, $"THE DREAM IS HOSTILE — break line of sight and hide (H)  ({hostile} chasing)")
-            : "THE DREAM IS HOSTILE — break line of sight and hide (H)") + (MissionSystem.IsBlocked(_world.Context) ? NothingFinishes : "");
+            ? string.Create(CultureInfo.InvariantCulture, $"THE DREAM IS HOSTILE  ({hostile} chasing)")
+            : "THE DREAM IS HOSTILE") + (MissionSystem.IsBlocked(_world.Context) ? NothingFinishes : "");
         _status.Modulate = new Color(1f, 0.35f, 0.3f);
         PinStatus();
     }
@@ -418,6 +476,7 @@ public partial class Hud : CanvasLayer
         public Toast(Label label) => Label = label;
         public Label Label { get; }
         public double Born { get; set; }
+        public double KeptUntil { get; set; }
         public long Serial { get; set; }
     }
 }

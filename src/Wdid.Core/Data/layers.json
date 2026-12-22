@@ -58,7 +58,7 @@
       "collapsesToKick": 2,
       "roles": {
         "dutySeconds": 6, "dutyCooldownSeconds": 15, "realStaffGainMultiplier": 1.75,
-        "uniformSpots": { "waiter": ["phone_booth"], "conductor": ["platform_crowd"] },
+        "uniformSpots": { "waiter": ["phone_booth"], "conductor": ["bush_east"] },
         "realStaff": { "waiter": ["kitchen_door_watcher"] }
       },
       // This layer's rule: the cabinet does not bend, only the chef's key opens it. The chef keeps an eye on the café, so his

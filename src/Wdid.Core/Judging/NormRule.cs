@@ -15,6 +15,7 @@ public sealed class NormRule : IJudgmentRule<DreamContext>
     /// <summary>Payload keys put on results.</summary>
     public const string LoudnessKey = "loudness";
     public const string NoticeKey = "notice";
+    public const string LossKey = "loss";
 
     private readonly NormConfig _norm;
 
@@ -41,13 +42,14 @@ public sealed class NormRule : IJudgmentRule<DreamContext>
             var target = action.Get("targetName") ?? action.Get("target") ?? "something";
             var reasonText = entry.Reason.Replace("{zone}", context.Zone?.Name ?? "nowhere").Replace("{target}", target);
             var weighted = Math.Clamp(score * weight, 0, 1);
+            var payload = new Dictionary<string, string>
+            {
+                [LoudnessKey] = entry.Loudness.ToString(CultureInfo.InvariantCulture),
+                [NoticeKey] = entry.NoticeText.Replace("{target}", target),
+            };
+            if (entry.LossText is { } loss) payload[LossKey] = loss.Replace("{zone}", context.Zone?.Name ?? "nowhere").Replace("{target}", target);
             var result = new JudgmentResult(_norm.Id, score, weight,
-                $"{reasonText} (×{weighted.ToString("0.0#", CultureInfo.InvariantCulture)})", action.Tick, Array.Empty<string>(),
-                new Dictionary<string, string>
-                {
-                    [LoudnessKey] = entry.Loudness.ToString(CultureInfo.InvariantCulture),
-                    [NoticeKey] = entry.NoticeText.Replace("{target}", target),
-                });
+                $"{reasonText} (×{weighted.ToString("0.0#", CultureInfo.InvariantCulture)})", action.Tick, Array.Empty<string>(), payload);
             if (best is null || result.WeightedScore > best.WeightedScore) best = result;
         }
 

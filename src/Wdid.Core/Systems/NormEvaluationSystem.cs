@@ -70,6 +70,7 @@ public sealed class NormEvaluationSystem : IWorldSystem
             properties["role"] = action.Get("role") ?? "";
         }
 
+        if (result.Get(NormRule.LossKey) is { } loss) properties["loss"] = loss;
         ctx.RecordWorld(ActionTypes.Anomaly, tags: new[] { result.RuleId }, properties: properties);
         ctx.Events.Publish(new AnomalyCommitted(ctx.Tick, anomaly));
         return anomaly;

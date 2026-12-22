@@ -1,0 +1,45 @@
+{
+  // What the dream says after a loss (milestone P2): one line in the blackout, about what caused it. Per cause a riddle first,
+  // clearer the second time, plain the third; a line is never repeated, and a cause goes quiet once the player has done
+  // the thing. Which cause a loss had is decided in HintChooser.
+  //   seconds   how long a hint stays; after pressure.blackoutSeconds any key ends it
+  "seconds": 3.5,
+  "causes": {
+    // hunted, and never once hid
+    "never_hid": [
+      "What is not seen is soon forgotten.",
+      "The dream hunts with its eyes. There are places where it has none.",
+      "When they hunt you, break their line of sight, get right next to a bush or a booth and press H."
+    ],
+    // ran until the breath was gone, and was still in the open
+    "out_of_breath": [
+      "Your lungs are smaller than this town.",
+      "You ran until you could not, and around you was nothing. Run towards something.",
+      "You can sprint for four seconds. Spend them on getting out of sight, then hide (H) before they are gone."
+    ],
+    // a Bend someone noticed turned the town
+    "bent_in_hearing": [
+      "The world groans when it is bent. Groans have listeners.",
+      "Nobody had to see you bend it. They only had to stand near.",
+      "Bending is loud: anyone within a few steps is alarmed. Wait until they walk away, or pick the chef's pocket for the key (E)."
+    ],
+    // did what a uniform makes normal, and never wore one
+    "never_uniform": [
+      "Some people walk through that door every day, and no head turns.",
+      "It is not the door that refuses you. It is your clothes.",
+      "Uniforms hang in some hiding places. Hide there (H) and put one on (E): a waiter may walk into the kitchen."
+    ],
+    // left a request of the worn role unserved
+    "ignored_bell": [
+      "A bell is a question. Your silence was an answer.",
+      "Whoever wears the apron comes when they are called.",
+      "In uniform, when a bell rings above someone, walk up to them and press E before its ring runs out."
+    ],
+    // changed clothes in front of someone
+    "seen_changing": [
+      "A mask hides nothing from the one who watched you put it on.",
+      "Someone saw you change. To them you were never anyone else.",
+      "Before you change clothes (E), wait in hiding until nobody looks your way. Whoever sees it knows you."
+    ]
+  }
+}

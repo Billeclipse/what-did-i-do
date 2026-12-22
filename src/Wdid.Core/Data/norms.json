@@ -1,72 +1,73 @@
 {
   // The dream's idea of "normal". Each action entry: base score (0..1) × mission-step weight × zone weight.
   // {zone} = zone name, {target} = item/prop/NPC name. Loudness 0 = only seen, 1 = heard through walls at full radius.
+  // noticeText is the toast, lossText what the dream says when this act led to a loss.
   "norms": [
     {
       "id": "pace", "name": "Keep a normal pace",
       "actions": [
-        { "action": "run", "score": 0.2, "loudness": 0.25, "reason": "Ran through {zone}", "noticeText": "Someone saw you run" }
+        { "action": "run", "score": 0.2, "loudness": 0.25, "reason": "Ran through {zone}", "noticeText": "Someone saw you run", "lossText": "They saw you running through {zone}." }
       ]
     },
     {
       "id": "private", "name": "Respect private spaces",
       "actions": [
-        { "action": "enter_zone", "requiredZoneTags": ["restricted"], "score": 0.8, "loudness": 0, "reason": "Walked into {zone}", "noticeText": "Someone saw you walk into a staff-only area" },
-        { "action": "in_zone", "requiredZoneTags": ["restricted"], "score": 0.4, "loudness": 0, "reason": "Lurked in {zone}", "noticeText": "Someone sees you where you shouldn't be" },
-        { "action": "unlock", "requiredZoneTags": ["restricted"], "score": 0.45, "loudness": 0.15, "reason": "Opened the {target}", "noticeText": "Someone saw you open the {target}" }
+        { "action": "enter_zone", "requiredZoneTags": ["restricted"], "score": 0.8, "loudness": 0, "reason": "Walked into {zone}", "noticeText": "Someone saw you walk into a staff-only area", "lossText": "They saw you walk into {zone}." },
+        { "action": "in_zone", "requiredZoneTags": ["restricted"], "score": 0.4, "loudness": 0, "reason": "Lurked in {zone}", "noticeText": "Someone sees you where you shouldn't be", "lossText": "They saw you hanging about in {zone}." },
+        { "action": "unlock", "requiredZoneTags": ["restricted"], "score": 0.45, "loudness": 0.15, "reason": "Opened the {target}", "noticeText": "Someone saw you open the {target}", "lossText": "They saw you open the {target}." }
       ]
     },
     {
       "id": "theft", "name": "Don't take what isn't yours",
       "actions": [
-        { "action": "take_item", "requiredTags": ["pickpocket"], "score": 0, "scoreProperty": "theftScore", "loudness": 0, "reason": "Picked the {target} from someone's pocket", "noticeText": "Someone saw you pick a pocket" },
-        { "action": "take_item", "excludedTags": ["pickpocket"], "score": 0, "scoreProperty": "theftScore", "loudness": 0, "reason": "Took the {target}", "noticeText": "Someone saw you take the {target}" }
+        { "action": "take_item", "requiredTags": ["pickpocket"], "score": 0, "scoreProperty": "theftScore", "loudness": 0, "reason": "Picked the {target} from someone's pocket", "noticeText": "Someone saw you pick a pocket", "lossText": "They saw you take the {target} from someone's pocket." },
+        { "action": "take_item", "excludedTags": ["pickpocket"], "score": 0, "scoreProperty": "theftScore", "loudness": 0, "reason": "Took the {target}", "noticeText": "Someone saw you take the {target}", "lossText": "They saw you take the {target}." }
       ]
     },
     {
       "id": "conformity", "name": "Behave like everyone else",
       "actions": [
-        { "action": "jump", "requiredTags": ["over_barrier"], "score": 0.8, "loudness": 0.4, "reason": "Jumped over the ticket barrier", "noticeText": "Someone saw you jump the barrier" },
-        { "action": "jump", "requiredTags": ["onto_furniture"], "score": 0.5, "loudness": 0.4, "reason": "Jumped onto the furniture in {zone}", "noticeText": "Someone saw you jump on the furniture" },
-        { "action": "jump", "score": 0.25, "loudness": 0.2, "reason": "Jumped around in {zone}", "noticeText": "Someone saw you jump" },
-        { "action": "on_furniture", "score": 0.3, "loudness": 0.1, "reason": "Stood on the furniture in {zone}", "noticeText": "Someone sees you standing on the furniture" },
-        { "action": "dodge_fare", "score": 0.7, "loudness": 0, "reason": "Slipped through the gate without a ticket", "noticeText": "Someone saw you dodge the fare" },
-        { "action": "cut_queue", "score": 0.6, "loudness": 0.2, "reason": "Pushed in front of the queue", "noticeText": "Someone saw you cut the queue" },
-        { "action": "against_flow", "score": 0.25, "loudness": 0, "reason": "Walked against the crowd at {zone}", "noticeText": "Someone noticed you walking against the crowd" },
-        { "action": "hide", "score": 0, "scoreProperty": "hideAnomaly", "loudness": 0, "reason": "Crawled into the {target}", "noticeText": "Someone saw you hide" }
+        { "action": "jump", "requiredTags": ["over_barrier"], "score": 0.8, "loudness": 0.4, "reason": "Jumped over the ticket barrier", "noticeText": "Someone saw you jump the barrier", "lossText": "They saw you jump the ticket barrier." },
+        { "action": "jump", "requiredTags": ["onto_furniture"], "score": 0.5, "loudness": 0.4, "reason": "Jumped onto the furniture in {zone}", "noticeText": "Someone saw you jump on the furniture", "lossText": "They saw you jump onto the furniture." },
+        { "action": "jump", "score": 0.25, "loudness": 0.2, "reason": "Jumped around in {zone}", "noticeText": "Someone saw you jump", "lossText": "They saw you jumping about." },
+        { "action": "on_furniture", "score": 0.3, "loudness": 0.1, "reason": "Stood on the furniture in {zone}", "noticeText": "Someone sees you standing on the furniture", "lossText": "They saw you standing on the furniture." },
+        { "action": "dodge_fare", "score": 0.7, "loudness": 0, "reason": "Slipped through the gate without a ticket", "noticeText": "Someone saw you dodge the fare", "lossText": "They saw you go through the gate without a ticket." },
+        { "action": "cut_queue", "score": 0.6, "loudness": 0.2, "reason": "Pushed in front of the queue", "noticeText": "Someone saw you cut the queue", "lossText": "They saw you push in front of the queue." },
+        { "action": "against_flow", "score": 0.25, "loudness": 0, "reason": "Walked against the crowd at {zone}", "noticeText": "Someone noticed you walking against the crowd", "lossText": "They saw you walk against the crowd." },
+        { "action": "hide", "score": 0, "scoreProperty": "hideAnomaly", "loudness": 0, "reason": "Crawled into the {target}", "noticeText": "Someone saw you hide", "lossText": "They saw you crawl into the {target}." }
       ]
     },
     {
       "id": "bend", "name": "Don't bend the dream",
       "actions": [
-        { "action": "bend", "score": 1.0, "loudness": 1.0, "reason": "Bent the {target}", "noticeText": "Someone saw the world bend" }
+        { "action": "bend", "score": 1.0, "loudness": 1.0, "reason": "Bent the {target}", "noticeText": "Someone saw the world bend", "lossText": "They noticed you bending the {target}." }
       ]
     },
     {
       "id": "discretion", "name": "Keep your business private",
       "actions": [
-        { "action": "give_item", "score": 0.6, "loudness": 0, "reason": "Slipped something to {target}", "noticeText": "Someone saw the hand-over" }
+        { "action": "give_item", "score": 0.6, "loudness": 0, "reason": "Slipped something to {target}", "noticeText": "Someone saw the hand-over", "lossText": "They saw you hand something over." }
       ]
     },
     {
       "id": "linger", "name": "Don't linger oddly",
       "actions": [
-        { "action": "linger", "score": 0.25, "loudness": 0, "reason": "Hovered around {target} for too long", "noticeText": "Someone noticed you staring" }
+        { "action": "linger", "score": 0.25, "loudness": 0, "reason": "Hovered around {target} for too long", "noticeText": "Someone noticed you staring", "lossText": "They noticed you staring." }
       ]
     },
     {
       // Only roles (roles.json) produce these acts; data and runs without roles never see them.
       "id": "disguise", "name": "Be who you seem to be",
       "actions": [
-        { "action": "change_clothes", "score": 0.8, "loudness": 0, "reason": "Changed clothes in the {target}", "noticeText": "Someone saw you change clothes" },
-        { "action": "out_of_role_zone", "score": 0.3, "loudness": 0, "reason": "Wore a {target}'s uniform in {zone}", "noticeText": "Someone wonders what a {target} is doing here" }
+        { "action": "change_clothes", "score": 0.8, "loudness": 0, "reason": "Changed clothes in the {target}", "noticeText": "Someone saw you change clothes", "lossText": "They saw you change clothes." },
+        { "action": "out_of_role_zone", "score": 0.3, "loudness": 0, "reason": "Wore a {target}'s uniform in {zone}", "noticeText": "Someone wonders what a {target} is doing here", "lossText": "They saw a {target} where no {target} belongs." }
       ]
     },
     {
       // A request of the worn role left unserved (roles.json "duty"); also only roles produce it.
       "id": "duty", "name": "Do your job",
       "actions": [
-        { "action": "ignore_duty", "score": 0.4, "loudness": 0, "reason": "Left {target} waiting", "noticeText": "Someone saw you ignore {target}" }
+        { "action": "ignore_duty", "score": 0.4, "loudness": 0, "reason": "Left {target} waiting", "noticeText": "Someone saw you ignore {target}", "lossText": "They saw you leave someone waiting." }
       ]
     }
   ]

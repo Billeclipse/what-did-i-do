@@ -34,8 +34,7 @@ public static class ConfigValidator
         ValidateLevel(config.Level, errors);
         if (errors.Count > 0) return errors; // the checks below need a well-formed map
 
-        var reachable = Reachability(config.Level, out var width, out var height);
-        var validation = new ObjectiveValidation(config, reachable, width, height);
+        var validation = ObjectiveValidation.Create(config);
         ValidateReachability(config, validation, errors);
         ValidateHunters(config, errors);
         ValidateMission(config, objectives, validation, errors);
@@ -49,7 +48,8 @@ public static class ConfigValidator
     {
         if (config.Hints is not { } h) return;
         if (!(h.Seconds >= config.Balance.Pressure.BlackoutSeconds)) errors.Add("hints: seconds must be at least pressure.blackoutSeconds.");
-        foreach (var cause in HintCauses.All.Where(c => !h.Causes.ContainsKey(c))) errors.Add($"hints: no lines for cause '{cause}'.");
+        var needed = h.Causes.ContainsKey(HintCauses.Watched) ? HintCauses.All : HintCauses.BeforeEveryLossHadAHint;
+        foreach (var cause in needed.Where(c => !h.Causes.ContainsKey(c))) errors.Add($"hints: no lines for cause '{cause}'.");
         foreach (var (cause, lines) in h.Causes)
         {
             if (!HintCauses.All.Contains(cause)) errors.Add($"hints: unknown cause '{cause}' (known: {string.Join(", ", HintCauses.All)}).");
@@ -259,7 +259,7 @@ public static class ConfigValidator
         if (su.ShockSuspicion > 0 && (su.ShockMinWeight <= 0 || su.ShockMinStrength <= 0))
             errors.Add("balance: suspicion.shockMinWeight and shockMinStrength must be > 0 when shockSuspicion is set — otherwise every glimpsed act would shock.");
         if (su.AlertRadius < 0) errors.Add($"balance: suspicion.alertRadius ({su.AlertRadius}) must be ≥ 0 (0 = off).");
-        if (b.Suspicion.BendShockHearingRadius < 0 || b.Hiding.MarkRange < 0) errors.Add("balance: suspicion.bendShockHearingRadius and hiding.markRange must not be negative.");
+        if (b.Suspicion.BendShockHearingRadius < 0 || b.Hiding.MarkRange < 0 || b.Hiding.StaySeconds < 0) errors.Add("balance: suspicion.bendShockHearingRadius, hiding.markRange and hiding.staySeconds must not be negative.");
         if (su.AlertShare is < 0 or > 1) errors.Add($"balance: suspicion.alertShare ({su.AlertShare}) must be 0 to 1.");
         if (su.AlertRadius > 0 && su.ShockSuspicion <= 0)
             errors.Add("balance: suspicion.alertRadius needs shockSuspicion > 0 — only a shocked witness raises the alarm.");
@@ -321,6 +321,14 @@ public static class ConfigValidator
                 if (!spots.Contains(spot)) errors.Add($"{where}: uniform spot '{spot}' is not a hiding spot.");
                 else if (!spotOwner.TryAdd(spot, role.Id) && spotOwner[spot] != role.Id)
                     errors.Add($"{where}: uniform spot '{spot}' already holds the uniform of '{spotOwner[spot]}'.");
+            }
+
+            foreach (var zone in role.Opens.Where(z => !role.HomeZones.Contains(z))) errors.Add($"{where}: opens '{zone}', which is not one of its home zones.");
+            if (role.Opens.Count > 0)
+            {
+                var without = ObjectiveValidation.Create(config, role.Opens);
+                foreach (var spot in level.HidingSpots.Where(h => role.UniformSpots.Contains(h.Id) && !without.IsReachable(new GridPos(h.X, h.Y))))
+                    errors.Add($"{where}: uniform spot '{spot.Id}' can only be reached through what the uniform opens ({string.Join(", ", role.Opens)}).");
             }
 
             foreach (var staff in role.RealStaff)
@@ -393,35 +401,6 @@ public static class ConfigValidator
             errors.Add($"{where}: sets duty times but roles.json has no duty block.");
         foreach (var id in layerRoles.UniformSpots.Keys.Concat(layerRoles.RealStaff.Keys).Where(id => roles.Roles.All(r => r.Id != id)))
             errors.Add($"{where}: roles: unknown role '{id}'.");
-    }
-
-    /// <summary>Tiles the player can walk to from the start (8 directions, no corner cutting — like the A* planner).</summary>
-    private static bool[] Reachability(LevelConfig level, out int width, out int height)
-    {
-        var map = new WorldMap(level);
-        width = map.Width;
-        height = map.Height;
-        var reachable = new bool[width * height];
-        var queue = new Queue<GridPos>();
-        var start = new GridPos(level.PlayerStartX, level.PlayerStartY);
-        reachable[(start.Y * width) + start.X] = true;
-        queue.Enqueue(start);
-        while (queue.Count > 0)
-        {
-            var p = queue.Dequeue();
-            for (var dy = -1; dy <= 1; dy++)
-            for (var dx = -1; dx <= 1; dx++)
-            {
-                if (dx == 0 && dy == 0) continue;
-                var n = new GridPos(p.X + dx, p.Y + dy);
-                if (!map.IsWalkable(n) || reachable[(n.Y * width) + n.X]) continue;
-                if (dx != 0 && dy != 0 && (!map.IsWalkable(new GridPos(p.X + dx, p.Y)) || !map.IsWalkable(new GridPos(p.X, p.Y + dy)))) continue;
-                reachable[(n.Y * width) + n.X] = true;
-                queue.Enqueue(n);
-            }
-        }
-
-        return reachable;
     }
 
     /// <summary>A hunter searches real spots from a tile it can look in from.</summary>

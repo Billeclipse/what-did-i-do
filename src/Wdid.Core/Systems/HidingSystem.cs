@@ -18,8 +18,8 @@ public sealed class HidingSystem : IWorldSystem
         if (ctx.Frame.HideRequested)
         {
             var player = ctx.State.Player;
-            if (player.Hidden) Leave(ctx, forced: false);
-            else TryHide(ctx, player);
+            if (!player.Hidden) TryHide(ctx, player);
+            else if (!JustHid(ctx)) Leave(ctx, forced: false);
         }
 
         RoleChanging.Update(ctx);
@@ -31,18 +31,24 @@ public sealed class HidingSystem : IWorldSystem
         if (ctx.State.Player.Hidden && ctx.State.Player.HidingSpotId == spotId) Leave(ctx, forced: true);
     }
 
+    private static bool JustHid(WorldContext ctx)
+    {
+        var records = ctx.Log.Records;
+        for (var i = records.Count - 1; i >= 0; i--)
+            if (records[i].ActionType == ActionTypes.Hide) return (ctx.Tick - records[i].Tick) * ctx.Dt < ctx.Balance.Hiding.StaySeconds;
+        return false;
+    }
+
     private static void TryHide(WorldContext ctx, PlayerState player)
     {
-        var spot = ctx.Config.Level.HidingSpots
+        var (spot, distance) = ctx.Config.Level.HidingSpots
             .Select(s => (Spot: s, Distance: Vec2.Distance(new GridPos(s.X, s.Y).Center, player.Position)))
-            .Where(x => x.Distance <= ctx.Balance.Hiding.HideRange)
             .OrderBy(x => x.Distance)
-            .Select(x => x.Spot)
             .FirstOrDefault();
-        if (spot is null)
+        if (spot is null || distance > ctx.Balance.Hiding.HideRange)
         {
-            var near = ctx.Config.Level.HidingSpots.Any(s => Vec2.Distance(new GridPos(s.X, s.Y).Center, player.Position) <= ctx.Balance.Hiding.MarkRange);
-            ctx.Events.Publish(new HideRefused(ctx.Tick, near ? "Too far from a hiding place — get right next to it." : "There is nowhere to hide here."));
+            var near = spot is not null && distance <= ctx.Balance.Hiding.MarkRange;
+            ctx.Events.Publish(new HideRefused(ctx.Tick, near ? "Too far from a hiding place — get right next to it." : "There is nowhere to hide here.", spot?.Id));
             return;
         }
 

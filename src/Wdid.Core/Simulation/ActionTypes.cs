@@ -22,6 +22,9 @@ public static class ActionTypes
     public const string ShowTicket = "show_ticket";
     public const string DodgeFare = "dodge_fare";
 
+    /// <summary>Used a prop with a queue without waiting (its <c>impatientAction</c> in the level file).</summary>
+    public const string CutQueue = "cut_queue";
+
     /// <summary>Put a uniform on or took it off (recorded when the change completes; seen through the hiding spot).</summary>
     public const string ChangeClothes = "change_clothes";
 

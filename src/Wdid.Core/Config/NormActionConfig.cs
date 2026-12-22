@@ -32,4 +32,7 @@ public sealed record NormActionConfig
 
     /// <summary>Short toast shown when an NPC notices it ("Someone saw you run").</summary>
     public required string NoticeText { get; init; }
+
+    /// <summary>What the dream says after a loss this act led to ("They saw you jump the barrier."); {zone} and {target} are replaced.</summary>
+    public string? LossText { get; init; }
 }

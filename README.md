@@ -42,7 +42,8 @@ sight, hide (**H**) and win calm-down mini-games to make the town friendly again
 While the dream is hostile no mission step can be finished. Get caught and the dream collapses: the screen goes black and
 everyone is back where the step began. A second collapse in the same layer throws you out, one layer up; in layer 1 the
 layer starts over. The game explains little up front: every layer has something of its own to find out, and after a loss
-the dream says one line about what caused it. While you are hunted, hiding places close by light up. Pursuers get faster with every layer: always faster than you walk, never faster than you run.
+the dream says what turned it and gives one hint. While you are hunted, hiding places close by light up; pressing H too far
+from one lights up the nearest for a moment. A small arrow at the screen edge points to the current goal when it is off screen. Pursuers get faster with every layer: always faster than you walk, never faster than you run.
 
 Reading the room without the toasts: a ring around you means someone sees you (pale blue while they are all friendly,
 otherwise the colour of the worst watcher; thicker with more eyes). The screen edge glows only once a watcher is uneasy or
@@ -174,12 +175,15 @@ SimRunner ends with one line per stay in a layer (time, first hostile, episodes,
 script that is thrown out of a layer stops there (`THROWN OUT`); that is an outcome, not a failed wait.
 
 ## Hints
-`src/Wdid.Core/Data/hints.json` (optional; without it the dream stays silent) holds three lines per cause of a loss: a
-riddle, a clearer line, the plain rule. `HintChooser` reads the cause from the action log: the act that turned the town
-hostile (a Bend, a change of clothes or an ignored bell that was noticed), then a player who never hid while hunted, who
-ran out of breath in the open, who never tried a uniform. One hint per loss, no line twice, and a cause goes quiet once
-the player has done the thing. The blackout lasts `seconds` (3.5) for a hint; after 1.5 s any game key ends it. SimRunner
-prints the hints a run got.
+After every loss the blackout shows two lines. The first says what turned the dream: the `lossText` (`norms.json`) of the
+noticed act that weighed most in the last hostile episode, or `nothingNoticed` when a hunter simply found the player. The
+second is a hint from `src/Wdid.Core/Data/hints.json` (optional; without it the dream stays silent): per cause a clear
+nudge, then the plain rule. `HintChooser` reads the cause from the action log: the act that turned the town (a Bend, a
+change of clothes, an ignored bell, a jumped or dodged gate, a cut queue, a uniform out of place), then a player who never
+hid while hunted, who ran out of breath in the open, who never tried a uniform, and last the general `watched`. No line
+comes twice while there is a new one, and a cause goes quiet once the player has done the thing, but no loss goes without a
+hint: when nothing new is left, the plain rule of the main cause is said again. The blackout lasts `seconds` (6) for a
+hint; after 1.5 s any game key ends it. SimRunner prints the lines a run got.
 
 ## The verdict
 After every layer the dream judges that stay from its part of the action log (`src/Wdid.Core/Data/verdicts.json`: rules
@@ -204,7 +208,10 @@ gates, platform, train).
   and being in the kitchen, cutting the queue, taking things in the café and hovering around people are normal; for the
   conductor passing the gates without a ticket, walking against the crowd and hovering are, and the hand-over weighs 0.2
   instead of 0.6. Running, Bend, pickpocketing and opening the cabinet stay as strange as ever. Outside its home zones a
-  role gives nothing, and entering a zone in it is the act `out_of_role_zone` (0.3).
+  role gives nothing, and entering a zone in it is the act `out_of_role_zone` (0.3), once per zone and stay in a layer.
+- A uniform must hang where it is of use: `opens` names the zones a role is the way into (kitchen; platform and train), and
+  the validator refuses a uniform spot, in any layer, that can only be reached through them. Tests check that each spot has
+  moments when nobody watches it.
 - Hiding doesn't hide the change: whoever sees the spot when it completes sees `change_clothes` (0.8, so a clear view
   shocks) and **knows the disguise** for the rest of the layer. Such an NPC judges every act by the player's own norms
   and gains `knownDisguiseGainMultiplier` (×2) from it while a role is worn. Knowing doesn't spread: alarms and gossip
@@ -223,7 +230,7 @@ gates, platform, train).
   ignored duty in range and line of sight whichever way they face. A real colleague who also knows the disguise gains ×2 × 1.5.
 - **Deeper layers** change the cost through a `roles` block per layer in `layers.json`: duty time 8 / 6 / 4 s, cooldown
   20 / 15 / 10 s, real-staff multiplier 1.5 / 1.75 / 2.0, the uniforms hang elsewhere (layer 2: waiter at the phone
-  booth, conductor in the platform crowd; layer 3: waiter in the middle bush, conductor at the phone booth) and more
+  booth, conductor in the eastern bush of the park; layer 3: waiter in the middle bush, conductor at the phone booth) and more
   Projections are real staff (the kitchen-door watcher, and in layer 3 the train's conductor). Layer 1 has no `roles`
   block — the validator keeps it the base balance.
 - The summary counts the roles worn and the duties served and missed (SimRunner prints them per layer when used); the
@@ -276,7 +283,8 @@ Art-update shots at the game's own zoom (2× art at 720p, 3× at 1080p) → `doc
 `--set g2` (default, the people: café crowd, kitchen with the chef, station with the inspector, player in each uniform,
 overview) or `--set g3` (signals and mood: layers 1/2/3 at the same moment, café crowd with the player, shock + alarm,
 hostile chase) or `--set g4` (UI: HUD in play, toasts, mini-game, verdict, kitchen-door chase, layer 2 watched) or `--set p2` (a hint per step, marked hiding places, a
-refused change, the cabinet resisting, the hunters):
+refused change, the cabinet resisting, the hunters) or `--set p2.1` (the loss screens of the newer causes, H too far away,
+the hostile panel beside a marked bush, the arrow to the goal):
 ```bash
 godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn -- --set g2
 godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn -- --set g2

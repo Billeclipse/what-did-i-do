@@ -44,6 +44,7 @@
     { "do": "interact" },
     { "wait": "step", "value": "leave_quietly", "timeout": 5 },
     { "do": "moveTo", "x": 20, "y": 14 },
+    { "wait": "arrived", "timeout": 60 },
     { "wait": "step", "value": "catch_train", "timeout": 60 },
     { "do": "note", "text": "catch the train: show the ticket at the gate" },
     { "do": "moveToNpc", "value": "gate_guard", "run": true },

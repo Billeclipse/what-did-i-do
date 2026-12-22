@@ -48,6 +48,8 @@ public partial class SmokeTest : Node
 
     public override void _Ready()
     {
+        App.Of(this).Sound.Finish();
+        GetWindow().Size = new Vector2I(1280, 720); // headless windows are tiny, and what is on the screen matters for the sound
         var scene = GD.Load<PackedScene>("res://Scenes/Main.tscn");
         _root = scene.Instantiate<GameRoot>();
         _root.ScriptedMode = true;
@@ -63,6 +65,7 @@ public partial class SmokeTest : Node
     {
         if (_done || _runner is null) return;
         _frames++;
+        App.Of(this).Sound.StopEffects(); // two simulated seconds a frame: the last frame's sounds are long over
         var world = _root.World;
         _sawGoalMarker |= _root.Hud.Marker.ShowsGoal;
         _statusOnSpot |= _root.Hud.StatusCoversASpot;
@@ -156,6 +159,7 @@ public partial class SmokeTest : Node
         var last = 0f;
         while (!runner.Finished && !root.World.DreamWon)
         {
+            App.Of(this).Sound.StopEffects();
             runner.BeforeTick();
             root.Step();
             root.Train.Update(root.World, 1f);
@@ -197,6 +201,44 @@ public partial class SmokeTest : Node
         RemoveChild(root);
         root.QueueFree();
         return checks;
+    }
+
+    /// <summary>The same moment happens to the Projection farthest from the middle of the screen and then to the nearest: only the second may be heard.</summary>
+    private bool OnlyWhoIsOnScreenIsHeard()
+    {
+        var board = App.Of(this).Sound;
+        var middle = GetViewport().GetCanvasTransform().AffineInverse() * GetViewport().GetVisibleRect().GetCenter();
+        var byDistance = _root.World.State.Npcs.OrderBy(n => Palette.ToPixels(n.Position).DistanceTo(middle)).ToList();
+        var noticed = _events.OfType<AnomalyNoticed>().Last();
+        var heard = new List<int>();
+        _root.World.State.Dream.BlackoutRemaining = 0;
+        foreach (var npc in new[] { byDistance[^1], byDistance[0] })
+        {
+            board.StopEffects();
+            board._Process(10); // whatever is still in the way of playing it again has passed
+            var before = board.Played[(int)SoundId.Noticed] + board.Played[(int)SoundId.Alarm] + board.Played[(int)SoundId.DutyBell];
+            _root.Bus.Publish(noticed with { NpcId = npc.Id });
+            _root.Bus.Publish(new AlarmRaised(0, npc.Id, npc.Id, 0.1f, 0.5f));
+            _root.Bus.Publish(new DutyRequested(0, npc.Id, 5f));
+            heard.Add(board.Played[(int)SoundId.Noticed] + board.Played[(int)SoundId.Alarm] + board.Played[(int)SoundId.DutyBell] - before);
+        }
+
+        // The train: silent while its platform is out of sight, heard once the camera is there.
+        var camera = GetViewport().GetCamera2D();
+        foreach (var at in new[] { new Vector2(0, 2000), _root.Train.Zone.GetCenter() })
+        {
+            board.StopEffects();
+            board._Process(10);
+            camera.GlobalPosition = at;
+            camera.ResetSmoothing();
+            camera.ForceUpdateScroll();
+            var before = board.Played[(int)SoundId.TrainArriving] + board.Played[(int)SoundId.TrainDoors];
+            _root.Bus.Publish(new TrainArriving(0));
+            _root.Bus.Publish(new TrainDoorsMoved(0, true));
+            heard.Add(board.Played[(int)SoundId.TrainArriving] + board.Played[(int)SoundId.TrainDoors] - before);
+        }
+
+        return heard is [0, 3, 0, 2];
     }
 
     private static bool BrokenRecordsAreHarmless()
@@ -266,7 +308,15 @@ public partial class SmokeTest : Node
             ("the scene's recording replays to the identical state", ReplayMismatches().Count == 0),
         };
 
+        checks.Add(("somebody (or the train) off the screen is never heard, on it they are", OnlyWhoIsOnScreenIsHeard()));
         checks.AddRange(TheWayOut());
+        var played = App.Of(this).Sound.Played;
+        var silent = new[]
+        {
+            SoundId.WalkWood, SoundId.WalkStone, SoundId.RunWood, SoundId.RunStone, SoundId.Noticed, SoundId.Collapse, SoundId.Hide, SoundId.Refused, SoundId.ItemTaken,
+            SoundId.StepDone, SoundId.GameStart, SoundId.GameWin, SoundId.LayerChange, SoundId.TrainLeaving, SoundId.Stamp, SoundId.NewBest, SoundId.WakingUp,
+        }.Where(id => played[(int)id] == 0).ToList();
+        checks.Add(($"what happened was heard{(silent.Count > 0 ? ", but not " + string.Join(", ", silent) : "")}", silent.Count == 0));
         foreach (var m in _runner.Messages) GD.Print($"  script: {m}");
         foreach (var d in ReplayMismatches()) GD.Print($"  replay: {d}");
         foreach (var (name, ok) in checks) GD.Print($"  [{(ok ? "x" : " ")}] {name}");
@@ -275,12 +325,12 @@ public partial class SmokeTest : Node
         if (failed.Count == 0)
         {
             GD.Print("SMOKE TEST PASSED");
-            GetTree().Quit(0);
+            App.Of(this).Quit(0);
         }
         else
         {
             GD.PrintErr($"SMOKE TEST FAILED: {string.Join("; ", failed)}");
-            GetTree().Quit(1);
+            App.Of(this).Quit(1);
         }
     }
 }

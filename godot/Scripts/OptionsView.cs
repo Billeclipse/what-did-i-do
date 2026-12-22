@@ -72,7 +72,7 @@ public partial class OptionsView : CenterContainer
     {
         Change(_app.Settings);
         Visible = true;
-        _list.GetChild(0).GetChild<Control>(1).GrabFocus();
+        MenuList.Mark(_list.GetChild(0).GetChild<Control>(1));
     }
 
     public void Close()
@@ -121,6 +121,7 @@ public partial class OptionsView : CenterContainer
         slider.ValueChanged += v =>
         {
             Change(write(_app.Settings, (int)v));
+            _app.Sound.Play(SoundId.MenuMove); // so that a volume can be judged
             Show();
         };
         slider.FocusEntered += () => Mark(true);

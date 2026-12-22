@@ -28,6 +28,7 @@ public partial class GameRoot : Node2D
     private CommandRecorder? _recorder;
     private readonly Dictionary<int, NewBest> _newBests = new();
     private LevelObjectsView _objects = null!;
+    private GameSounds _sounds = null!;
     private ulong _shownFrame;
     private ulong _resumedFrame, _resumedPhysicsFrame;
     private string _startedAt = "";
@@ -151,6 +152,7 @@ public partial class GameRoot : Node2D
         AddChild(Pause);
 
         Bus.Subscribe(OnWorldEvent);
+        _sounds = new GameSounds(this, App.Of(this).Sound);
         GD.Print($"What Did I Do? loaded '{config.Level.Name}' with {World.State.Npcs.Count} projections (seed {seed}, layer {World.State.Layer.Number} of {World.LayerCount}).");
         IsReady = true;
     }
@@ -167,6 +169,7 @@ public partial class GameRoot : Node2D
     {
         Actors.Alpha = ScriptedMode || _clock is null ? ScriptedAlpha : (float)_clock.Alpha;
         Train.Update(World, Actors.Alpha);
+        _sounds.Update();
         if (ScriptedMode || Engine.GetProcessFrames() <= _resumedFrame) return;
         if (Ending.Playing) Ending.Advance((float)delta);
         if (Input.IsActionJustPressed(_saveRecordingAction)) SaveRecording(announce: true);
@@ -231,6 +234,7 @@ public partial class GameRoot : Node2D
         World.Tick();
         Notice.Update();
         Roles.Update();
+        _sounds.AfterTick();
     }
 
     private void OnWorldEvent(IWorldEvent e)

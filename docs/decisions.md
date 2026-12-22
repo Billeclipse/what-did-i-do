@@ -962,3 +962,19 @@ Format: date — decision. *Reason.* Alternatives considered.
   simulation rule reads it.
 - **godot-check builds before it imports.** *Godot reports an error when an autoload's code does not exist yet*, which also
   shows once in a fresh clone opened before the first build.
+
+## 2026-12-22 — R5b: sound
+- **Sound follows the picture, strictly.** A noticing, an alarm, the duty bell and the train are heard only while they are on the
+  screen, even where a line of text mentions them anyway. *One simple rule that can be tested; the game must not become easier
+  with headphones.*
+- **"Noticed" sounds at most every 1.5 s.** *Running in view is noticed twice a second, and that chimed without end.*
+- **Three voices are the alarm's alone.** Alternative: stopping another sound for it; rejected, a cut-off sound clicks.
+- **A full board leaves new effects out** instead of stopping old ones. *The same reason.*
+- **Loops have no seam by construction:** tones are rounded to whole turns, noise runs through its filters once before the start,
+  and what rings over the end goes on at the beginning. *Alternative: cross-fading the ends; rejected, it can be heard in tones.*
+- **22 kHz.** *Nothing here is above 4 kHz on purpose, and it builds in half the time.*
+- **Effects and ambience start at 100, the whole at 80.** *The mix is already in the recipes.*
+- **The game ends 0.2 s after it is told to** (`App.Quit`), also when the window is closed. *The engine needs a few frames to let go
+  of playing sounds; quitting at once left them behind as leaks.*
+- **The sound check is a Godot scene**, not an xUnit test. *The sounds belong to the presentation, which the test projects do not
+  reference.*

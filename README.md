@@ -93,14 +93,15 @@ look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish 
 `docs/screenshots/g4/`) are done, and so is **P1, pressure** (limited sprint, no progress
 while the dream is hostile, collapses that cost something) and **P2, distinct layers and hints** (every layer has a rule
 of its own, and a loss earns one hint; `docs/screenshots/p2/`, which spoils them) and **V1, train and ending** (the train comes and goes, waking up, a final screen
-with best results; `docs/screenshots/v1/`) and **R5a, title screen and options** (`docs/screenshots/r5/`). Next: procedural sound
-and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+with best results; `docs/screenshots/v1/`) and **R5a, title screen and options** (`docs/screenshots/r5/`) and
+**R5b, sound** (all of it generated in code). Next: a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
 people are drawn with the packs since G1–G2, the "?"/"!" balloons since G3, the UI frames and KenPixel titles since G4;
 the other signals and the uniforms are still drawn in code. The title painting and logo (`godot/assets/key-art/`) are
-AI-generated key art by the project owner: **not** CC0 and **not** under the MIT License. No third-party audio.
+AI-generated key art by the project owner: **not** CC0 and **not** under the MIT License. No third-party audio: every sound is
+generated in code.
 
 ---
 
@@ -118,7 +119,7 @@ play. Agent and contributor rules are in `CLAUDE.md`.
 ```bash
 dotnet build WhatDidIDo.sln
 dotnet test WhatDidIDo.sln
-./scripts/godot-check.sh        # headless C# build + Godot import + smoke, menu and 6-minute soak test (fails on ERROR/FATAL/leak);
+./scripts/godot-check.sh        # headless C# build + Godot import + smoke, menu, sound and 6-minute soak test (fails on ERROR/FATAL/leak);
                                 # the soak takes turns with chaotic.json, chaotic-role.json and conductor-role.json
 ./scripts/godot-check.sh 1      # same with a 1-minute soak
 ```
@@ -280,6 +281,18 @@ the whole run (flagged unreliable after that tick), ending with one `LOOSE …` 
 same keys would be another walk): normal play turns the dream hostile about once,
 rude play several NPCs, careful play nobody. Runs recorded before a rule change in *code* (here: the fare-dodge fix) no
 longer replay exactly; the report says so and measures against today's code with the recorded data.
+
+## Sound
+Every sound is made in code when the game starts (`godot/Scripts/Sound/`: `SoundRecipes` and `BedRecipes` are the ones to tune).
+Measure them all, and write them as WAV files to a folder outside the repo:
+```bash
+godot --headless --path godot res://Tests/SoundCheck.tscn -- --export C:/dev/wdid-sounds
+```
+A 71 s tour with picture and sound (title, careful play, noticed, a chase, a collapse, the train, the stamp):
+```bash
+godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie C:/dev/wdid-sounds/tour.avi res://Tests/WorldShots.tscn -- --set r5-movie
+```
+Add `--audio-driver Dummy` to any tool that should stay quiet.
 
 ## Visual check
 Visual check without the editor (needs a display, e.g. Xvfb):

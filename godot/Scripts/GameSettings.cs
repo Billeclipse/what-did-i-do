@@ -12,8 +12,8 @@ public sealed record GameSettings
     public const string DefaultPath = "user://settings.json";
 
     public int Master { get; init; } = 80;
-    public int Effects { get; init; } = 80;
-    public int Ambience { get; init; } = 80;
+    public int Effects { get; init; } = 100;
+    public int Ambience { get; init; } = 100;
     public bool Muted { get; init; }
     public bool Fullscreen { get; init; }
 

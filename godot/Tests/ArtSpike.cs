@@ -56,12 +56,12 @@ public sealed partial class ArtSpike : Node
                 SpikeSheet.Load("res://assets/rpg-urban-pack/tilemap_packed.png", 16, 27));
             foreach (var shot in Shots) await Render(shot, world, notice, roles, sheets);
             GD.Print("ART SPIKE DONE");
-            GetTree().Quit(0);
+            App.Of(this).Quit(0);
         }
         catch (Exception ex)
         {
             GD.PushError($"Art spike failed: {ex}");
-            GetTree().Quit(1);
+            App.Of(this).Quit(1);
         }
     }
 

@@ -25,15 +25,33 @@ public partial class MenuList : VBoxContainer
         button.AddThemeStyleboxOverride("focus", Marked);
         button.AddThemeColorOverride("font_color", UiSkin.Muted);
         foreach (var state in new[] { "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" }) button.AddThemeColorOverride(state, Colors.White);
-        button.Pressed += chosen;
+        button.Pressed += () =>
+        {
+            App.Of(this).Sound.Play(SoundId.MenuSelect); // before the choice: it may leave this scene
+            chosen();
+        };
         Track(button);
         AddChild(button);
         return button;
     }
 
     /// <summary>The mouse marks what it points at, like the keys do.</summary>
-    public static void Track(Control control) => control.MouseEntered += () => control.GrabFocus();
+    public static void Track(Control control)
+    {
+        control.MouseEntered += () => control.GrabFocus();
+        control.FocusEntered += () => App.Of(control).Sound.Play(SoundId.MenuMove);
+    }
 
     /// <summary>Marks the first choice.</summary>
-    public void Start() => GetChild<Control>(0).GrabFocus();
+    public void Start() => Mark(GetChild<Control>(0));
+
+    /// <summary>Marks a line without a sound: the menu does it, not the player.</summary>
+    public static void Mark(Control control)
+    {
+        var sound = App.Of(control).Sound;
+        var silent = sound.Silent;
+        sound.Silent = true;
+        control.GrabFocus();
+        sound.Silent = silent;
+    }
 }

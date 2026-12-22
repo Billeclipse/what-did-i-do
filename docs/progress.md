@@ -28,6 +28,7 @@
 | P2.1 – Fixes from playtest 4 | ✅ done |
 | V1 – Train and ending | ✅ done |
 | R5a – Title screen and options | ✅ done |
+| R5b – Sound | ✅ done, to be judged by ear (playtest 6) |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -1090,6 +1091,72 @@ Presentation only; the balance stays frozen.
   the new `MenuTest` (title, options, pause, focus, restart, final screen with real key and mouse events; a run with three pauses
   replays exactly; the settings file in every broken state) and 6 min soak green, worst 0 managed bytes/frame.
 
+## R5b — Sound (2026-12-22)
+31 effects and 6 loops, all generated in code (`godot/Scripts/Sound/`); no audio file in the repo. Presentation only.
+- **Instruments** (`Synth`): struck wood, soft tones, filtered air, a small room. `SoundRecipes` has the effects, `BedRecipes` the
+  loops, each with its loudness: these two files are where sound is tuned.
+- **Beds:** the title's calm chord, the café's murmur, the empty night, the grey drone; a tension layer that grows with Dream
+  Tension and gives way to a faster one while the dream is hostile. All fade over each other in 1.6 s and step back in the pause
+  menu and in a blackout.
+- **Never more than the picture** (`GameSounds`): what the player does or suffers is always heard; noticing, alarms, the duty bell
+  and the train only while they are on the screen (and the screen is not black).
+- **Board** (`SoundBoard`): 16 fixed voices, 3 of them for the alarm alone; one sound at most 3 times at once; small differences
+  in pitch and level from its own chance. A limiter on the master bus keeps many loud things from clipping.
+- **Built** while the title is already up: 0.3 s on this machine, 0.8 s on a single core; 8 MB.
+- **`SoundCheck`** (new, in `godot-check.sh`) measures every sound as it will be played and fails on clipping, DC offset, silence, a
+  jump at a loop point, a click at an end or more than 5 % above 4 kHz; and tries the board out (three at once, the alarm
+  through a full board, the fades).
+- **To listen:** `C:\dev\wdid-sounds\` has all 37 sounds as WAV and `r5-sound-tour.mp4` (71 s: title, careful play, noticed and
+  chased, a collapse, the train, the ending and the stamp). How to make them again: README, "Sound".
+
+| Sound | Length (s) | Peak (dB) | Loudness (dB) | Main pitches (Hz) | Above 4 kHz |
+| --- | --- | --- | --- | --- | --- |
+| WalkWood | 0.22 | -11.2 | -27.0 | 118, 205, 102 | 0.0 % |
+| WalkStone | 0.18 | -9.3 | -28.0 | 151, 420, 132 | 0.0 % |
+| WalkGrass | 0.24 | -13.0 | -29.0 | 86, 670, 552 | 1.7 % |
+| RunWood | 0.26 | -7.1 | -23.0 | 105, 140, 229 | 0.0 % |
+| RunStone | 0.22 | -6.3 | -24.0 | 135, 390, 118 | 0.2 % |
+| RunGrass | 0.28 | -10.3 | -25.0 | 78, 1513, 1289 | 2.2 % |
+| Noticed | 0.90 | -8.8 | -18.0 | 310, 439, 1214 | 0.0 % |
+| Alarm | 0.95 | -1.4 | -13.5 | 587, 493, 164 | 0.0 % |
+| TurnsHostile | 2.60 | -1.4 | -17.7 | 62, 100, 73 | 0.0 % |
+| Hit | 0.50 | -1.7 | -17.0 | 75, 86, 124 | 0.0 % |
+| Collapse | 3.00 | -3.0 | -17.0 | 62, 124, 248 | 0.0 % |
+| Hide | 0.60 | -6.3 | -22.0 | 132, 116, 156 | 0.1 % |
+| ChangeClothes | 0.90 | -6.8 | -22.0 | 396, 651, 867 | 0.7 % |
+| Refused | 0.50 | -5.8 | -20.0 | 137, 156, 118 | 0.0 % |
+| DutyBell | 1.60 | -12.5 | -20.0 | 659, 1319 | 0.0 % |
+| ItemTaken | 0.60 | -8.5 | -20.0 | 439, 293, 1211 | 0.0 % |
+| Bend | 1.30 | -5.4 | -18.0 | 124, 140, 310 | 0.0 % |
+| StepDone | 1.30 | -9.6 | -19.0 | 393, 331, 196 | 0.0 % |
+| GameStart | 1.20 | -11.2 | -22.0 | 221, 331, 495 | 0.0 % |
+| GameWin | 1.60 | -8.8 | -19.0 | 293, 587, 439 | 0.0 % |
+| GameFail | 1.00 | -9.6 | -20.0 | 234, 293, 118 | 0.0 % |
+| TrainArriving | 2.90 | -3.1 | -20.0 | 62, 102, 51 | 0.0 % |
+| TrainDoors | 0.80 | -6.9 | -22.0 | 110, 151, 124 | 0.0 % |
+| TrainLeaving | 2.90 | -5.4 | -20.0 | 78, 153, 100 | 0.0 % |
+| SetDown | 0.70 | -5.5 | -20.0 | 129, 113, 296 | 0.0 % |
+| LayerChange | 3.40 | -6.0 | -18.0 | 248, 97, 218 | 0.0 % |
+| Stamp | 0.60 | -1.4 | -17.6 | 75, 175, 92 | 0.0 % |
+| NewBest | 2.00 | -8.8 | -18.0 | 587, 371, 293 | 0.0 % |
+| WakingUp | 4.50 | -7.5 | -18.0 | 175, 261, 331 | 0.0 % |
+| MenuMove | 0.12 | -11.5 | -27.0 | 293 | 0.0 % |
+| MenuSelect | 0.45 | -12.6 | -23.0 | 393, 261, 1085 | 0.0 % |
+| Title (loop) | 12.00 | -10.8 | -25.0 | 86, 132, 221 | 0.0 % |
+| Cafe (loop) | 12.00 | -12.4 | -27.0 | 97, 148, 250 | 0.0 % |
+| Night (loop) | 12.00 | -15.1 | -28.0 | 110, 415, 622 | 0.0 % |
+| Drone (loop) | 12.00 | -8.9 | -26.0 | 54, 83, 110 | 0.0 % |
+| Tension (loop) | 12.00 | -6.3 | -23.0 | 73, 156, 54 | 0.0 % |
+| Hostile (loop) | 12.00 | -4.5 | -22.0 | 73, 156, 59 | 0.0 % |
+
+(Loudness: the loudest tenth of a second, with what lies below 200 Hz counting less.)
+- **Nobody has listened yet.** The sounds were built from measurements and spectrograms; whether they are *nice* is the owner's call.
+- **Verify:** `dotnet test` 657 passing; all 14 scripts on seeds 1–5 and 7 print the same as before (84 of 84); Godot smoke (new: what
+  happened was heard, nobody off the screen was), menu, sound check and 6 min soak green, worst 0 managed bytes/frame with a
+  sound started in every measured frame. On a real window: losing the focus pauses, closing it saves the recording.
+
+**Next:** playtest 6 with sound, one tuning pass if needed, then R6 (release).
+
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and
    merge `Wdid.Judgment` with STOP PLAYING GOD!'s module into one shared package (see decisions).
@@ -1106,8 +1173,8 @@ Presentation only; the balance stays frozen.
 - Install the **.NET 8 SDK** and the **Godot 4.7.2 .NET** editor (the standard build cannot run C#).
 - Open `godot/project.godot`; let the first import finish, then **Build** (hammer icon) once before pressing Play.
 - The editor may rewrite `project.godot` formatting and add `.import`/`.uid` files; that is expected (commit new `.uid` files).
-- Keyboard uses physical key positions (WASD works on any layout). No audio, no network.
-- Known limitations: no audio; bodies are interpolated between ticks while cones are drawn from the tick position (the
+- Keyboard uses physical key positions (WASD works on any layout). No network.
+- Known limitations: bodies are interpolated between ticks while cones are drawn from the tick position (the
   exact data perception used), so a fast-moving NPC's cone can trail its body by up to one tick (~0.2 tiles); the
   screen-space distortion shader was verified with software OpenGL only.
 

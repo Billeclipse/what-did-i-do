@@ -24,6 +24,7 @@ public partial class MenuTest : Node
         {
             ProcessMode = ProcessModeEnum.Always;
             App.Of(this).Rehearsal = true;
+            App.Of(this).Sound.Finish();
             await Frames(1);
             GetTree().CurrentScene = null; // this node stays while the scenes below come and go
             Check("a missing, broken or unreadable settings file never hurts", BrokenSettingsAreHarmless());
@@ -42,12 +43,14 @@ public partial class MenuTest : Node
         var failed = _checks.Where(c => !c.Ok).Select(c => c.Name).ToList();
         if (failed.Count == 0) GD.Print("MENU TEST PASSED");
         else GD.PrintErr($"MENU TEST FAILED: {string.Join("; ", failed)}");
-        GetTree().Quit(failed.Count == 0 ? 0 : 1);
+        App.Of(this).Quit(failed.Count == 0 ? 0 : 1);
     }
 
     private async Task Title()
     {
         var title = Scene<TitleScreen>();
+        var sound = App.Of(this).Sound;
+        Check("the title has its own bed and marks its first choice in silence", sound.Bed == BedId.Title && sound.Level(BedId.Title) > 0f && sound.Played.Sum() == 0);
         Check("the title starts on its first choice and shows no best without one", Marked() == "START DREAMING" && title.BestLine == "");
         title.ShowBest(DreamRecords.Empty with { Overall = new BestResult(342, "wary") });
         var view = title.GetViewportRect();
@@ -57,6 +60,7 @@ public partial class MenuTest : Node
         await Press(Key.S);
         var last = Marked();
         await Press(Key.W);
+        Check("moving through the menu is heard", sound.Played[(int)SoundId.MenuMove] > 0 && sound.Played[(int)SoundId.MenuSelect] == 0);
         Check("arrow keys and W/S move through the menu", last == "QUIT" && Marked() == "OPTIONS");
 
         await Press(Key.Enter);
@@ -66,10 +70,12 @@ public partial class MenuTest : Node
         await Press(Key.A);
         Check("left and A turn the volume down, and the bus with it", app.Settings.Master == 70 && Mathf.Abs(AudioServer.GetBusVolumeDb(0) - Mathf.LinearToDb(0.49f)) < 0.01f);
         await Press(Key.Down);
+        await Press(Key.Left);
+        await Press(Key.Left);
         await Press(Key.Right);
         await Press(Key.Down);
         await Press(Key.Left);
-        Check("effects and ambience have their own volume", app.Settings is { Effects: 85, Ambience: 75 });
+        Check("effects and ambience have their own volume", app.Settings is { Effects: 95, Ambience: 95 });
         await Press(Key.Down);
         await Press(Key.Space);
         var muted = AudioServer.IsBusMute(0);
@@ -94,6 +100,7 @@ public partial class MenuTest : Node
         Hold(Key.D, false);
         Hold(Key.Space, false);
         await Frames(30);
+        Check("the café's bed, stepping back while paused", App.Of(this).Sound is { Bed: BedId.Cafe, Hushed: true });
         Check("Esc pauses: no tick and no command", root.Pause.IsOpen && GetTree().Paused && root.World.State.Tick == tick && root.World.Recorder.Commands.Count == commands);
         await Press(Key.Down);
         await Press(Key.Enter);

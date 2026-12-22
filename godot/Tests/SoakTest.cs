@@ -30,6 +30,8 @@ public partial class SoakTest : Node
     private int _runs;
     private ulong _seed = 1;
     private GameRoot? _root;
+    private SoundBoard? _sound;
+    private readonly int[] _own = new int[Enum.GetValues<SoundId>().Length]; // started by this test, not by the game
     private ScriptRunner? _runner;
     private long _ticksSinceMeasure;
     private int _pauseFrame = -1;
@@ -45,6 +47,9 @@ public partial class SoakTest : Node
 
     public override void _Ready()
     {
+        _sound = App.Of(this).Sound;
+        _sound.Finish();
+        GetWindow().Size = new Vector2I(1280, 720); // what is on the screen decides what is heard
         var args = OS.GetCmdlineUserArgs();
         var paths = new List<string>();
         for (var i = 0; i < args.Length - 1; i++)
@@ -74,6 +79,7 @@ public partial class SoakTest : Node
             return;
         }
 
+        _sound!.StopEffects(); // three simulated seconds a frame: the last frame's sounds are long over
         var world = _root!.World;
         for (var i = 0; i < TicksPerFrame; i++)
         {
@@ -98,6 +104,10 @@ public partial class SoakTest : Node
     /// <summary>Frames with no simulation ticks: whatever is allocated now is allocated by drawing/UI code.</summary>
     private void Measure()
     {
+        var id = _pauseFrame % _own.Length;
+        _own[id] -= _sound!.Played[id];
+        _sound.Play((SoundId)id); // playing must not allocate either
+        _own[id] += _sound.Played[id];
         var now = GC.GetAllocatedBytesForCurrentThread();
         var roleFrames = _root!.RoleView.RoleFrames;
         if (_pauseFrame > WarmFrames)
@@ -142,12 +152,17 @@ public partial class SoakTest : Node
 
     private void Finish()
     {
+        SetProcess(false);
         var nodes = (int)Performance.GetMonitor(Performance.Monitor.ObjectNodeCount);
         var orphans = (int)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
         GD.Print($"  simulated {_simulated / 60:0.0} min in {_runs} runs; views drew {_draws} frames");
         GD.Print($"  measured {_measuredFrames} paused frames: worst {_worstBytesPerFrame} managed bytes/frame (limit {MaxBytesPerFrame})");
         GD.Print($"  role views on screen in {_roleDraws} drawn frames, {_measuredRoleFrames} of them measured");
         GD.Print($"  nodes after teardown: {nodes} (baseline {_baselineNodes}), orphan nodes: {orphans}");
+        var plays = _sound!.Played.Sum();
+        GD.Print($"  started {plays} sounds");
+        foreach (var id in new[] { SoundId.TurnsHostile, SoundId.Hit, SoundId.Alarm, SoundId.ChangeClothes, SoundId.Bend, SoundId.Collapse })
+            if (_sound.Played[(int)id] == _own[(int)id]) _failures.Add($"{id} was never heard");
         if (_draws == 0) _failures.Add("the views never drew");
         if (_measuredFrames == 0) _failures.Add("no frames were measured");
         if (_scripts.Any(s => s.Json.Contains("changeRole")) && _measuredRoleFrames == 0)
@@ -158,12 +173,12 @@ public partial class SoakTest : Node
         if (_failures.Count == 0)
         {
             GD.Print("SOAK TEST PASSED");
-            GetTree().Quit(0);
+            App.Of(this).Quit(0);
         }
         else
         {
             GD.PrintErr("SOAK TEST FAILED: " + string.Join("; ", _failures));
-            GetTree().Quit(1);
+            App.Of(this).Quit(1);
         }
     }
 }

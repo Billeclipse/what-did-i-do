@@ -3,7 +3,7 @@ using Godot;
 namespace Wdid.Presentation;
 
 /// <summary>
-/// What outlives a scene change (autoload): the player's settings and the audio buses they act on. Tests and tools set
+/// What outlives a scene change (autoload): the player's settings and the sound they act on. Tests and tools set
 /// <see cref="Rehearsal"/> before they start a scene, so nothing of the player's is read or written.
 /// </summary>
 public partial class App : Node
@@ -17,11 +17,14 @@ public partial class App : Node
 
     public GameSettings Settings { get; private set; } = new();
 
+    public SoundBoard Sound { get; } = new();
+
     public static App Of(Node node) => node.GetNode<App>("/root/App");
 
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;
+        GetTree().AutoAcceptQuit = false; // closing the window goes through Quit, too
         InputSetup.EnsureActions();
         foreach (var bus in new[] { EffectsBus, AmbienceBus })
         {
@@ -29,7 +32,9 @@ public partial class App : Node
             AudioServer.SetBusName(AudioServer.BusCount - 1, bus);
         }
 
+        AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -0.5f }); // many loud things at once must not clip
         Apply();
+        AddChild(Sound);
     }
 
     /// <summary>Reads the player's settings, once. Called by the scenes a player starts in, never by tests.</summary>
@@ -54,6 +59,19 @@ public partial class App : Node
     public void SaveSettings()
     {
         if (!Rehearsal) Settings.Save();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest) Quit();
+    }
+
+    /// <summary>Ends the game a moment later: the sound first, because the engine needs a few frames to let go of it.</summary>
+    public async void Quit(int code = 0)
+    {
+        Sound.Shut();
+        for (var from = Time.GetTicksMsec(); Time.GetTicksMsec() < from + 200;) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        GetTree().Quit(code);
     }
 
     private void Apply()

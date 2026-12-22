@@ -48,7 +48,7 @@ public partial class PauseMenu : CanvasLayer
     public void Open()
     {
         if (IsOpen) return;
-        GetTree().Paused = true;
+        GetTree().Paused = App.Of(this).Sound.Hushed = true;
         _back.Visible = true;
         Menu.Start();
     }
@@ -70,7 +70,7 @@ public partial class PauseMenu : CanvasLayer
     private void CloseOptions()
     {
         _panel.Visible = true;
-        Menu.GetChild<Control>(1).GrabFocus();
+        MenuList.Mark(Menu.GetChild<Control>(1));
     }
 
     private void ToTitle() => GetTree().ChangeSceneToFile(App.TitleScene);

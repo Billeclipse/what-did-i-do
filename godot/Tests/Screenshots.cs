@@ -94,7 +94,7 @@ public partial class Screenshots : Node
         if (world.State.Mission.Completed && _runner.Done && ++_framesAfterEnd > 8)
         {
             Shot("05_summary");
-            if (_taken.Contains("05_summary")) GetTree().Quit(0);
+            if (_taken.Contains("05_summary")) App.Of(this).Quit(0);
         }
     }
 

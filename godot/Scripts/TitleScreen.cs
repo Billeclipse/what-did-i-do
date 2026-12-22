@@ -23,6 +23,7 @@ public partial class TitleScreen : Control
     {
         var app = App.Of(this);
         app.UseSavedSettings();
+        (app.Sound.Bed, app.Sound.Tension, app.Sound.Hostile, app.Sound.Hushed) = (BedId.Title, 0f, false, false);
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/title.gdshader") };
         var painting = Picture("res://assets/key-art/title-background.jpg", TextureRect.StretchModeEnum.Scale);
         painting.Material = _material;
@@ -35,7 +36,7 @@ public partial class TitleScreen : Control
         AddChild(Menu);
         Menu.AddChoice("Start dreaming", () => GetTree().ChangeSceneToFile(App.GameScene), 28);
         Menu.AddChoice("Options", OpenOptions, 28);
-        Menu.AddChoice("Quit", () => GetTree().Quit(), 28);
+        Menu.AddChoice("Quit", () => App.Of(this).Quit(), 28);
         Menu.AnchorTop = Menu.AnchorBottom = 1;
         Menu.GrowVertical = GrowDirection.Begin;
         (Menu.OffsetLeft, Menu.OffsetTop, Menu.OffsetBottom) = (40, -58, -58);
@@ -65,7 +66,7 @@ public partial class TitleScreen : Control
     private void CloseOptions()
     {
         Menu.Visible = _best.Visible = true;
-        Menu.GetChild<Control>(1).GrabFocus();
+        MenuList.Mark(Menu.GetChild<Control>(1));
     }
 
     /// <summary>Key art is painted, not pixel art: filtered smoothly.</summary>

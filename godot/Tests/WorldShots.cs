@@ -17,7 +17,8 @@ namespace Wdid.Presentation.Tests;
 /// <c>--set p2.1</c>: the loss screen of each cause P2.1 added, H pressed too far away, the hostile panel beside a marked bush, the arrow to the goal.
 /// <c>--set v1</c>: the train arriving, opening its doors and leaving, a player set down, the layer screen, the ending step by
 /// step, the final screen (of <c>careful-layers.json</c> and of playtest 5). <c>--set v1-movie</c>: the last hand-over and the whole
-/// ending in real time, for <c>--write-movie</c>. <c>--set r5</c>: title, options and pause menu (saved as JPEG, the title is a painting). Run it once per window size:
+/// ending in real time, for <c>--write-movie</c>. <c>--set r5</c>: title, options and pause menu (saved as JPEG, the title is a painting).
+/// <c>--set r5-movie</c>: about 75 s with sound for <c>--write-movie</c>: title, careful play, noticed and chased, a collapse, the train, the stamp. Run it once per window size:
 /// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1|v1|r5] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
@@ -43,7 +44,7 @@ public sealed partial class WorldShots : Node
             }
 
             App.Of(this).Rehearsal = true;
-            DirAccess.MakeDirRecursiveAbsolute(_out);
+            if (!set.EndsWith("movie")) DirAccess.MakeDirRecursiveAbsolute(_out);
             if (set == "g1") await World();
             else if (set == "g3") await Signals();
             else if (set == "g4") await Interface();
@@ -52,14 +53,15 @@ public sealed partial class WorldShots : Node
             else if (set == "v1") await TrainAndEnding();
             else if (set == "v1-movie") await EndingMovie();
             else if (set == "r5") await Menus();
+            else if (set == "r5-movie") await SoundMovie();
             else await People();
             GD.Print("WORLD SHOTS DONE");
-            GetTree().Quit(0);
+            App.Of(this).Quit(0);
         }
         catch (Exception ex)
         {
             GD.PushError($"World shots failed: {ex}");
-            GetTree().Quit(1);
+            App.Of(this).Quit(1);
         }
     }
 
@@ -306,6 +308,74 @@ public sealed partial class WorldShots : Node
         await Save("pause", "jpg");
         _root.Pause.OpenOptions();
         await Save("pause-options", "jpg");
+    }
+
+    private async Task SoundMovie()
+    {
+        var sound = App.Of(this).Sound;
+        sound.Finish();
+        var title = GD.Load<PackedScene>("res://Scenes/Title.tscn").Instantiate<TitleScreen>();
+        AddChild(title);
+        await Seconds(5.5f);
+        foreach (var key in new[] { Key.Down, Key.Down, Key.Up, Key.Up })
+        {
+            foreach (var pressed in new[] { true, false })
+            {
+                Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed });
+                await Seconds(0.25f);
+            }
+        }
+
+        sound.Play(SoundId.MenuSelect);
+        await Seconds(0.4f);
+        RemoveChild(title);
+        title.QueueFree();
+
+        await Live("careful-layers.json", 0, 13); // careful: into the café, the queue
+        await Live("human.json", 11, 22.5); // noticed, the dream turns, chased into the phone booth
+        await Live("chaotic.json", 16.5, 24.5); // stays put until it collapses
+        await Live("chaotic-role.json", 91.5, 96.1); // waits on the platform for the train
+        await Live("careful-layers.json", 174.5, 400); // the last hand-over
+        while (_root.Ending.Playing)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            _root.Ending.Advance((float)GetProcessDeltaTime());
+        }
+
+        await Seconds(6);
+    }
+
+    /// <summary>Winds a script forward in silence, then plays it in real time with its sound until it ends, the dream is won or the time is up.</summary>
+    private async Task Live(string script, double from, double to)
+    {
+        var sound = App.Of(this).Sound;
+        var runner = Start(Script(script));
+        _root.Records = new Wdid.Core.Summary.DreamRecords { Overall = new Wdid.Core.Summary.BestResult(342, "wary") }; // so that the end can be a new best
+        sound.Silent = true;
+        Play(runner, () => _root.World.TimeSeconds >= from);
+        for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        GetViewport().GetCamera2D().ResetSmoothing();
+        sound.Silent = false;
+        var tick = (float)_root.World.TickSeconds;
+        for (var waiting = 0f; !runner.Done && !_root.World.DreamWon && _root.World.TimeSeconds < to;)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            for (waiting += (float)GetProcessDeltaTime(); waiting >= tick && !_root.World.DreamWon; waiting -= tick)
+            {
+                runner.BeforeTick();
+                _root.Step();
+            }
+
+            _root.ScriptedAlpha = Math.Min(1f, waiting / tick);
+        }
+
+        _root.ScriptedAlpha = 1f;
+        GD.Print($"{script}: {from:0.0}-{_root.World.TimeSeconds:0.0} s, sounds so far: {sound.Played.Sum()}");
+    }
+
+    private async Task Seconds(float seconds)
+    {
+        for (var passed = 0f; passed < seconds; passed += (float)GetProcessDeltaTime()) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
     private async Task LossAfter(string cause, string? role, int x, int y, Action act, params ICommand[] commands)

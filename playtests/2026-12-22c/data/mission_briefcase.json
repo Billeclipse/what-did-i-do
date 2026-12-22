@@ -1,0 +1,47 @@
+{
+  // "The Briefcase". Each step's normWeights redefine what is normal (missing norm = weight 1).
+  // checkpointX/Y: respawn tile if the dream collapses during the step (walkable, reachable, never restricted, and never
+  // closer to the step's goal than where the step starts, so a collapse can't carry the player forward).
+  // No step completes while the dream is hostile, and a chase can end anywhere: every objective must be something that still
+  // holds afterwards (an item in hand, being outside the café) or that can be done again, never a place passed on the way.
+  "id": "the_briefcase",
+  "name": "The Briefcase",
+  "steps": [
+    {
+      "id": "order_coffee",
+      "checkpointX": 4, "checkpointY": 15,
+      "text": "Enter the café and order a coffee (wait your turn in the queue).",
+      "objective": { "type": "hold_item", "item": "coffee" },
+      "normWeights": { "pace": 1.0, "private": 1.0, "theft": 1.0, "conformity": 1.0, "bend": 1.0, "linger": 1.0 }
+    },
+    {
+      "id": "find_briefcase",
+      "checkpointX": 8, "checkpointY": 11,
+      "text": "Get the briefcase from the locked cabinet in the staff-only kitchen.",
+      "objective": { "type": "hold_item", "item": "briefcase" },
+      "normWeights": { "private": 1.0, "theft": 0.8 }
+    },
+    {
+      "id": "leave_quietly",
+      "checkpointX": 12, "checkpointY": 2,
+      "text": "Leave without drawing attention — the train is already waiting.",
+      "startTrain": { "waitSeconds": 28, "nextTrainSeconds": 40 },
+      "objective": { "type": "reach_zone", "outside": ["cafe", "cafe_queue", "kitchen", "restroom"], "item": "briefcase" },
+      "normWeights": { "pace": 1.3 }
+    },
+    {
+      "id": "catch_train",
+      "checkpointX": 10, "checkpointY": 15,
+      "text": "Catch the train before it departs!",
+      "objective": { "type": "catch_train", "zone": "train", "trainWaitSeconds": 75, "nextTrainSeconds": 25 },
+      "normWeights": { "pace": 0.0, "linger": 0.5 }
+    },
+    {
+      "id": "hand_over",
+      "checkpointX": 44, "checkpointY": 4,
+      "text": "Hand the briefcase to the man in the grey coat.",
+      "objective": { "type": "give_item", "item": "briefcase", "target": "grey_coat" },
+      "normWeights": { "pace": 0.6, "discretion": 1.0 }
+    }
+  ]
+}

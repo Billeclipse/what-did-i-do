@@ -925,3 +925,23 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **The hostile panel has four places** and takes the first that covers no marked hiding place; at most three are ever
   marked at once, and they lie too far apart for one to block two places.
 - **The goal arrow is a straight-line hint, not a route**, towards the nearest tile where the step can be done.
+
+## 2026-12-22 — V1: train and ending
+- **The arrival is the last 2.5 s of the wait, not extra time.** *Boarding times must not change.* Alternative: delaying the
+  boarding window; rejected, it would move the frozen balance.
+- **Passengers leave the world instead of being hidden in it.** `WorldState.Riding` holds them while the train is away. *No
+  system needs a "but not if away" check, so none can forget it.*
+- **The train comes from and returns to a tunnel in the east.** *The rails end inside the map, so "off the map" needs an edge to
+  vanish behind.* Alternative: extending the rails; rejected, it changes the level.
+- **Set down on the platform, at once, with a drawn hop.** *The simulation needs a safe place in the same tick; the eye needs to
+  see where the player went.* Alternative: blocking the doors while someone is inside; rejected, it changes the timetable.
+- **The ending is presentation only.** The simulation rests once the mission is done. *Recordings and hashes stay as they are.*
+- **Titles are checked in the file's order; the first that fits wins.** *One title per run, and the order is the design.* The
+  last one has no condition, so everybody gets one. "Many disguises" starts at 8 changes: a normal win has six.
+- **`titles.json` is not part of the data version.** *It changes no rule, so rewording a title must not make recordings
+  unplayable.*
+- **The next goal is the next better verdict, then a faster time.** *One line, always just out of reach.*
+- **The first finished run counts as a new best.** *It is one.* A run started further down (`StartLayer`) is not saved.
+- **A damaged records file is copied, then replaced.** *The game must not stop, and nothing of the player's should be lost
+  silently.*
+- **Sounds of the screen are `UiCue`s, not Core events.** *Core knows no stamp.*

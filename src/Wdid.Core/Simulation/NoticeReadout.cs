@@ -16,6 +16,11 @@ public sealed class NoticeReadout
     private readonly World _world;
     private readonly Dictionary<string, int> _index = new();
     private List<NpcState>? _npcs;
+    private NpcState? _first;
+
+    // The arrays below have one slot per person of the town, also for whoever is away on the train right now.
+    private int[] _slotOf = Array.Empty<int>();
+    private int[] _placeOf = Array.Empty<int>();
     private bool[] _contact = Array.Empty<bool>();
     private long[] _noticedTick = Array.Empty<long>();
     private long[] _shockedTick = Array.Empty<long>();
@@ -38,8 +43,7 @@ public sealed class NoticeReadout
     private void Rebuild()
     {
         var world = _world;
-        var npcs = world.State.Npcs;
-        _npcs = npcs;
+        var npcs = world.State.Everyone.ToList();
         _index.Clear();
         PulseTick = -1;
         PulseWitnesses = 0;
@@ -59,7 +63,28 @@ public sealed class NoticeReadout
             _noticedTick[i] = _shockedTick[i] = _alarmedTick[i] = -1;
             _alarmedBy[i] = -1;
         }
+
+        _slotOf = new int[npcs.Count];
+        _placeOf = new int[npcs.Count];
+        Arrange();
     }
+
+    /// <summary>Notes who stands where in <c>WorldState.Npcs</c>: the list changes when the train brings or takes people.</summary>
+    private void Arrange()
+    {
+        var npcs = _world.State.Npcs;
+        _npcs = npcs;
+        _first = npcs.Count > 0 ? npcs[0] : null;
+        Array.Fill(_placeOf, -1);
+        for (var i = 0; i < npcs.Count; i++)
+        {
+            _slotOf[i] = _index[npcs[i].Id];
+            _placeOf[_slotOf[i]] = i;
+        }
+    }
+
+    /// <summary>True if <c>WorldState.Npcs</c> still holds the same people (a layer change makes new ones), whoever came or went.</summary>
+    private bool IsSameTown => _first is not null && _world.State.Npcs.Count > 0 && ReferenceEquals(_first, _world.State.Npcs[0]);
 
     /// <summary>Projections that see the player this tick.</summary>
     public int Watchers { get; private set; }
@@ -83,16 +108,18 @@ public sealed class NoticeReadout
     public long AlarmTick { get; private set; } = -1;
 
     /// <summary>True if the Projection at this index of <c>WorldState.Npcs</c> noticed the act of the current pulse.</summary>
-    public bool IsWitness(int npcIndex) => PulseTick >= 0 && _noticedTick[npcIndex] >= PulseTick;
+    public bool IsWitness(int npcIndex) => PulseTick >= 0 && _noticedTick[_slotOf[npcIndex]] >= PulseTick;
 
     /// <summary>True if that Projection was shocked by the act of the current pulse.</summary>
-    public bool IsShocked(int npcIndex) => PulseTick >= 0 && _shockedTick[npcIndex] >= PulseTick;
+    public bool IsShocked(int npcIndex) => PulseTick >= 0 && _shockedTick[_slotOf[npcIndex]] >= PulseTick;
 
     /// <summary>
     /// Index of the witness that alarmed this Projection in the latest alarm (<see cref="AlarmTick"/>), or -1 if it was
     /// not alarmed then.
     /// </summary>
-    public int AlarmedBy(int npcIndex) => AlarmTick >= 0 && _alarmedTick[npcIndex] == AlarmTick ? _alarmedBy[npcIndex] : -1;
+    public int AlarmedBy(int npcIndex) => AlarmTick >= 0 && _alarmedTick[_slotOf[npcIndex]] == AlarmTick && _alarmedBy[_slotOf[npcIndex]] is >= 0 and var witness
+        ? _placeOf[witness]
+        : -1;
 
     /// <summary>Call exactly once after every <see cref="World.Tick"/>. Allocates nothing.</summary>
     public void Update() => Update(_world.LastTickEvents);
@@ -100,7 +127,12 @@ public sealed class NoticeReadout
     /// <summary>As <see cref="Update()"/>, with the tick's events passed in (tests).</summary>
     public void Update(IReadOnlyList<IWorldEvent> events)
     {
-        if (!ReferenceEquals(_npcs, _world.State.Npcs)) Rebuild();
+        if (!ReferenceEquals(_npcs, _world.State.Npcs))
+        {
+            if (IsSameTown) Arrange();
+            else Rebuild();
+        }
+
         CountWatchers();
         long tick = -1;
         var witnesses = 0;
@@ -165,7 +197,7 @@ public sealed class NoticeReadout
         var worst = NpcMood.Friendly;
         for (var i = 0; i < npcs.Count; i++)
         {
-            if (_contact[i] || !npcs[i].SeesPlayer) continue;
+            if (_contact[_slotOf[i]] || !npcs[i].SeesPlayer) continue;
             watchers++;
             if (Severity(npcs[i].Mood) > Severity(worst)) worst = npcs[i].Mood;
         }

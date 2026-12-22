@@ -21,7 +21,7 @@ public static class NpcNavigator
         var playerTile = GridPos.FromWorld(ctx.State.Player.Position);
         bool Free(GridPos p) => !avoidOccupied || p == goal || (p != playerTile && Bodies.NpcInTile(ctx, p, npc.Id) is null);
         bool Passable(GridPos p) =>
-            ctx.Map.IsWalkable(p) && Free(p) &&
+            ctx.Map.IsWalkable(p) && Free(p) && !TrainTraffic.IsOffLimits(ctx, npc, ctx.Map.TileAt(p)) &&
             (allowRestricted || !ctx.Map.ZoneHasTag(ctx.Map.TileAt(p).ZoneId, WellKnownTags.Restricted) ||
              ctx.Map.ZoneHasTag(ctx.Map.TileAt(start).ZoneId, WellKnownTags.Restricted));
         var path = ctx.Paths.FindPath(start, goal, Passable);
@@ -50,7 +50,7 @@ public static class NpcNavigator
         for (var x = center.X - reach; x <= center.X + reach; x++)
         {
             var tile = new GridPos(x, y);
-            if (!ctx.Map.IsWalkable(tile) || tile == exclude) continue;
+            if (!ctx.Map.IsWalkable(tile) || tile == exclude || TrainTraffic.IsOffLimits(ctx, npc, ctx.Map.TileAt(tile))) continue;
             candidates.Add((tile, Vec2.Distance(tile.Center, target), Vec2.Distance(tile.Center, npc.Position)));
         }
 

@@ -54,10 +54,9 @@ public partial class PeopleView : Node2D
     private ActorsView? _actors;
     private RoleReadout? _roles;
     private SpriteSheet? _sheet;
-    private float[] _walked = Array.Empty<float>();
-    private Vector2[] _last = Array.Empty<Vector2>();
-    private Color[] _looks = Array.Empty<Color>();
-    private bool[] _hunts = Array.Empty<bool>();
+    private readonly Dictionary<string, Look> _looks = new();
+    private readonly Look _player = new();
+    private readonly List<NpcState> _cast = new();
     private float[] _sortKeys = Array.Empty<float>();
     private int[] _order = Array.Empty<int>();
     private object? _looksFor;
@@ -81,8 +80,8 @@ public partial class PeopleView : Node2D
     public override void _Draw()
     {
         if (_world is null) return;
-        var npcs = _world.State.Npcs;
-        Fit(npcs.Count);
+        Gather();
+        var npcs = _cast;
         // Lower on screen = nearer: drawn later. Array.Sort on value arrays sorts in place without allocating.
         for (var i = 0; i < npcs.Count; i++)
         {
@@ -95,11 +94,13 @@ public partial class PeopleView : Node2D
         {
             var i = _order[k];
             var npc = npcs[i];
-            var pos = _actors!.PixelPosition(npc.Id, npc.Position);
-            var body = BodyIn(_looks[i]);
-            var frame = Frame(i, pos, _actors.Moved(npc.Id, npc.Position));
+            var look = _looks[npc.Id];
+            var pos = Place(npc, i);
+            if (_actors!.Train?.Swallows(pos) == true) continue;
+            var body = BodyIn(look.Code);
+            var frame = Frame(look, pos, i < _world.State.Npcs.Count && _actors.Moved(npc.Id, npc.Position));
             DrawOutline(body, pos, npc.Facing, frame, Code(body, 0, 0, CrowdSilhouette, CrowdOutlineAlpha));
-            DrawWalker(body, pos, npc.Facing, frame, _looks[i], 1f);
+            DrawWalker(body, pos, npc.Facing, frame, look.Code, 1f);
         }
 
         DrawPlayer();
@@ -115,8 +116,8 @@ public partial class PeopleView : Node2D
     {
         var p = _world!.State.Player;
         var pos = _actors!.PixelPosition(ActorIds.Player, p.Position);
-        var last = _walked.Length - 1;
-        var frame = Frame(last, pos, _actors.Moved(ActorIds.Player, p.Position));
+        if (_actors.Train?.Swallows(pos) == true) return;
+        var frame = Frame(_player, pos, _actors.Moved(ActorIds.Player, p.Position));
         var lift = p.IsJumping ? 8f : p.Elevated ? 4f : 0f;
         var alpha = p.Hidden ? 0.35f : 1f;
         if (lift > 0) DrawCircle(pos + new Vector2(0, 12), 9, Shadow);
@@ -143,15 +144,19 @@ public partial class PeopleView : Node2D
     private void DrawDress(Node2D canvas)
     {
         if (_world is null) return;
-        var npcs = _world.State.Npcs;
-        for (var i = 0; i < npcs.Count; i++)
+        for (var i = 0; i < _cast.Count; i++)
         {
-            if (_roles!.StaffRoleOf(i) is { } staff)
-                _uniforms.DrawWorn(canvas, staff.Id, _actors!.PixelPosition(npcs[i].Id, npcs[i].Position), Facing(npcs[i].Facing));
-            if (i < _hunts.Length && _hunts[i]) DrawLantern(canvas, _actors!.PixelPosition(npcs[i].Id, npcs[i].Position), npcs[i].Facing);
+            var npc = _cast[i];
+            var look = _looks[npc.Id];
+            if (look.Staff is null && !look.Hunts) continue;
+            var at = Place(npc, i);
+            if (_actors!.Train?.Swallows(at) == true) continue;
+            if (look.Staff is { } staff) _uniforms.DrawWorn(canvas, staff, at, Facing(npc.Facing));
+            if (look.Hunts) DrawLantern(canvas, at, npc.Facing);
         }
 
         var p = _world.State.Player;
+        if (_actors!.Train?.Swallows(_actors.PixelPosition(ActorIds.Player, p.Position)) == true) return;
         var pos = _actors!.PixelPosition(ActorIds.Player, p.Position) - new Vector2(0, p.IsJumping ? 8f : p.Elevated ? 4f : 0f);
         var alpha = p.Hidden ? 0.35f : 1f;
         if (_roles!.Role is { } role) _uniforms.DrawWorn(canvas, role.Id, pos, Facing(p.Facing), alpha);
@@ -200,26 +205,51 @@ public partial class PeopleView : Node2D
     }
 
     /// <summary>0 = standing; 1 or 2 = walking, alternating every <see cref="StepPixels"/> walked.</summary>
-    private int Frame(int slot, Vector2 pos, bool moving)
+    private static int Frame(Look who, Vector2 pos, bool moving)
     {
-        _walked[slot] += pos.DistanceTo(_last[slot]) is var d && d < T ? d : 0f; // a teleport is not a walk
-        _last[slot] = pos;
-        return moving ? 1 + ((int)(_walked[slot] / StepPixels) % 2) : 0;
+        who.Walked += pos.DistanceTo(who.Last) is var d && d < T ? d : 0f; // a teleport is not a walk
+        who.Last = pos;
+        return moving ? 1 + ((int)(who.Walked / StepPixels) % 2) : 0;
     }
 
-    /// <summary>Sizes the per-actor buffers and works out each look (allocates only when the cast changes: a new layer).</summary>
-    private void Fit(int count)
+    /// <summary>
+    /// Everyone to draw this frame: the Projections in the world, then whoever is on the train while it rolls. Allocates
+    /// only when somebody new is seen (a new layer).
+    /// </summary>
+    private void Gather()
     {
-        if (_looks.Length == count && ReferenceEquals(_looksFor, _world!.Config)) return;
-        _looksFor = _world!.Config;
-        _walked = new float[count + 1];
-        _last = new Vector2[count + 1];
-        _looks = new Color[count];
-        _sortKeys = new float[count];
-        _order = new int[count];
-        _hunts = new bool[count];
-        for (var i = 0; i < count; i++) _hunts[i] = _world.Context.Lookup.Npcs[_world.State.Npcs[i].Id].Hunts;
-        for (var i = 0; i < count; i++) _looks[i] = LookOf(_world.State.Npcs[i], _roles!.StaffRoleOf(i)?.Id);
+        if (!ReferenceEquals(_looksFor, _world!.Config))
+        {
+            _looksFor = _world.Config;
+            _looks.Clear(); // the next layer composes its own staff and hunters
+        }
+
+        _cast.Clear();
+        _cast.AddRange(_world.State.Npcs);
+        if (_world.State.Riding is { } riding && _actors!.Train is { Visible: true }) _cast.AddRange(riding);
+        for (var i = 0; i < _cast.Count; i++)
+        {
+            var npc = _cast[i];
+            if (_looks.ContainsKey(npc.Id)) continue;
+            var staff = StaffRole(npc.Id);
+            _looks[npc.Id] = new Look { Code = LookOf(npc, staff), Staff = staff, Hunts = _world.Context.Lookup.Npcs[npc.Id].Hunts };
+        }
+
+        if (_order.Length >= _cast.Count) return;
+        _sortKeys = new float[_cast.Count];
+        _order = new int[_cast.Count];
+    }
+
+    /// <summary>Where the <paramref name="index"/>th of the cast is drawn; riders sit in the rolling train.</summary>
+    private Vector2 Place(NpcState npc, int index) => index < _world!.State.Npcs.Count
+        ? _actors!.PixelPosition(npc.Id, npc.Position)
+        : Palette.ToPixels(npc.Position) + new Vector2(_actors!.Train!.Offset, 0);
+
+    private string? StaffRole(string npcId)
+    {
+        foreach (var role in _world!.Config.Roles?.Roles ?? Array.Empty<Wdid.Core.Config.RoleConfig>())
+            if (role.RealStaff.Contains(npcId)) return role.Id;
+        return null;
     }
 
     /// <summary>Hair and clothes from the id (FNV-1a: string hashes differ per process), so a Projection looks the same every run.</summary>
@@ -245,5 +275,15 @@ public partial class PeopleView : Node2D
         var h = 2166136261u;
         foreach (var ch in s) h = (h ^ ch) * 16777619u;
         return h;
+    }
+
+    /// <summary>How one person looks and how far they have walked (which picks the walk frame).</summary>
+    private sealed class Look
+    {
+        public Color Code { get; init; }
+        public string? Staff { get; init; }
+        public bool Hunts { get; init; }
+        public float Walked { get; set; }
+        public Vector2 Last { get; set; }
     }
 }

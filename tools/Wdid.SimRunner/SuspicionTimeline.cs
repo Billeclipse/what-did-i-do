@@ -22,7 +22,7 @@ internal sealed class SuspicionTimeline
     public SuspicionTimeline(World world)
     {
         _world = world;
-        foreach (var npc in world.State.Npcs) _npcs[npc.Id] = new NpcTrack(npc.Id);
+        foreach (var npc in world.State.Everyone) _npcs[npc.Id] = new NpcTrack(npc.Id);
     }
 
     /// <summary>
@@ -34,7 +34,7 @@ internal sealed class SuspicionTimeline
         _npcs.Clear();
         _acts.Clear();
         _actsByAnomaly.Clear();
-        foreach (var npc in _world.State.Npcs) _npcs[npc.Id] = new NpcTrack(npc.Id);
+        foreach (var npc in _world.State.Everyone) _npcs[npc.Id] = new NpcTrack(npc.Id);
     }
 
     private long MergeTicks => (_world.Context.SampleTicks * 3) / 2;
@@ -70,7 +70,7 @@ internal sealed class SuspicionTimeline
                 _npcs[a.NpcId].Alarmed(Seconds(a.Tick), a.WitnessId, a.Amount, a.SuspicionAfter);
                 break;
             case NpcStateChanged s:
-                var npc = _world.State.Npcs.First(x => x.Id == s.NpcId);
+                var npc = _world.State.Everyone.First(x => x.Id == s.NpcId);
                 _npcs[s.NpcId].StateChanged(Seconds(s.Tick), s.From, s.To, npc.Suspicion);
                 break;
         }
@@ -79,7 +79,7 @@ internal sealed class SuspicionTimeline
     /// <summary>Samples every NPC's suspicion after a tick (for peaks and the final decay).</summary>
     public void AfterTick()
     {
-        foreach (var npc in _world.State.Npcs) _npcs[npc.Id].Sample(npc.Suspicion, _world.TimeSeconds);
+        foreach (var npc in _world.State.Everyone) _npcs[npc.Id].Sample(npc.Suspicion, _world.TimeSeconds);
     }
 
     public void Print(TextWriter output)
@@ -185,7 +185,7 @@ internal sealed class SuspicionTimeline
         public void Print(TextWriter output, World world, float hostileEnter)
         {
             Flush();
-            var npc = world.State.Npcs.First(n => n.Id == Id);
+            var npc = world.State.Everyone.First(n => n.Id == Id);
             var alertness = world.Context.Lookup.Npcs[Id].Alertness;
             var gossip = _gossipFrom.Values.Sum();
             var topSource = _gossipFrom.Count > 0 ? _gossipFrom.MaxBy(kv => kv.Value).Key : null;

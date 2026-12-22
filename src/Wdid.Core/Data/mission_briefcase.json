@@ -6,6 +6,11 @@
   // holds afterwards (an item in hand, being outside the café) or that can be done again, never a place passed on the way.
   "id": "the_briefcase",
   "name": "The Briefcase",
+  // The train rolls in, stands and leaves. arriveSeconds and leaveSeconds only surround the times below: it can be boarded
+  // exactly while the clock says it is there (the first one, which nobody waits for, needs its arriveSeconds first). Its
+  // passengers, whoever starts in "zone", come and go with it. Rails under a moving train are closed; whoever is on them is
+  // set down in platformZone.
+  "train": { "zone": "train", "platformZone": "platform", "arriveSeconds": 2.5, "leaveSeconds": 2.0, "doorSeconds": 0.5 },
   "steps": [
     {
       "id": "order_coffee",

@@ -1,5 +1,4 @@
 using Godot;
-using Wdid.Core.Geometry;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
 
@@ -22,7 +21,9 @@ public partial class LevelObjectsView : Node2D
 
     private World? _world;
     private SpriteCatalog? _art;
-    private Rect2? _trainRect;
+    private TrainPose _train = null!;
+    private readonly Vector2[] _quad = new Vector2[4];
+    private readonly Color[] _glow = new Color[4];
     private int[] _propStateIndex = Array.Empty<int>();
     private string? _shuddering;
     private long _shudderTick = -1;
@@ -34,11 +35,11 @@ public partial class LevelObjectsView : Node2D
         _shudderTick = _world!.State.Tick;
     }
 
-    public void Bind(World world, SpriteCatalog art)
+    public void Bind(World world, SpriteCatalog art, TrainPose train)
     {
         _world = world;
         _art = art;
-        _trainRect = FindTrainRect(world);
+        _train = train;
         var props = world.Config.Level.Props;
         _propStateIndex = new int[props.Count];
         for (var i = 0; i < props.Count; i++) _propStateIndex[i] = world.State.Props.FindIndex(p => p.Id == props[i].Id);
@@ -51,10 +52,11 @@ public partial class LevelObjectsView : Node2D
         if (_world is null || _art is null) return;
         var level = _world.Config.Level;
 
-        if (_trainRect is { } train)
+        if (_train.Exists)
         {
-            if (_world.State.Mission.TrainPresent) TrainPainter.DrawTrain(this, train);
-            else TrainPainter.DrawTrack(this, train);
+            if (!_train.Visible || _train.Offset > 0) TrainPainter.DrawTrack(this, _train.Zone);
+            if (_train.Visible) TrainPainter.DrawTrain(this, _train.Zone, _train.Offset, _train.Doors);
+            if (!_train.Visible || _train.Offset > 0) TrainPainter.DrawTunnel(this, _train.Zone);
         }
 
         for (var s = 0; s < level.HidingSpots.Count; s++)
@@ -81,6 +83,36 @@ public partial class LevelObjectsView : Node2D
             if (item.OnGround) DrawItem(_art, item.Id, Palette.ToPixels(item.Position));
         }
     }
+
+    /// <summary>
+    /// The arriving train's light, drawn into the dusk's light mask: a warm strip along the platform beside it and its
+    /// headlight on the rails ahead. Both fade out as the doors open.
+    /// </summary>
+    public void DrawLights(Node2D canvas)
+    {
+        if (_world is null || _train.Light <= 0f) return;
+        var zone = _train.Zone;
+        var nose = zone.Position.X + _train.Offset;
+        var warm = new Color(0.9f, 0.65f, 0.25f) * _train.Light;
+        const float ahead = 6 * T, reach = 3 * T;
+        Glow(canvas, new Rect2(nose, zone.End.Y, zone.End.X - nose, reach), warm, warm, Colors.Black, Colors.Black);
+        Glow(canvas, new Rect2(nose - ahead, zone.End.Y, ahead, reach), Colors.Black, warm, Colors.Black, Colors.Black);
+        Glow(canvas, new Rect2(nose, zone.Position.Y, zone.End.X - nose, zone.Size.Y), warm, warm, warm, warm);
+        Glow(canvas, new Rect2(nose - ahead, zone.Position.Y, ahead, zone.Size.Y), Colors.Black, warm, Colors.Black, warm);
+    }
+
+    /// <summary>A rectangle of light with a brightness per corner.</summary>
+    private void Glow(Node2D canvas, Rect2 r, Color topLeft, Color topRight, Color bottomLeft, Color bottomRight)
+    {
+        if (r.Size.X <= 0) return;
+        (_quad[0], _quad[1], _quad[2], _quad[3]) = (r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y));
+        (_glow[0], _glow[1], _glow[2], _glow[3]) = (Opaque(topLeft), Opaque(topRight), Opaque(bottomRight), Opaque(bottomLeft));
+        canvas.DrawPrimitive(_quad, _glow, NoUvs);
+    }
+
+    private static readonly Vector2[] NoUvs = Array.Empty<Vector2>();
+
+    private static Color Opaque(Color c) => new(c.R, c.G, c.B, 1f);
 
     private static Rect2 Cell(int x, int y) => new(x * T, y * T, T, T);
 
@@ -171,19 +203,5 @@ public partial class LevelObjectsView : Node2D
         var box = new Rect2(c - new Vector2(7, 5), new Vector2(14, 10));
         DrawRect(box, color);
         DrawRect(box, SpriteCatalog.Ink, false, 2);
-    }
-
-    private static Rect2? FindTrainRect(World world)
-    {
-        var t = Palette.Tile;
-        var minX = int.MaxValue; var maxX = -1; var minY = int.MaxValue; var maxY = -1;
-        for (var y = 0; y < world.Map.Height; y++)
-        for (var x = 0; x < world.Map.Width; x++)
-        {
-            if (world.Map.TileAt(new GridPos(x, y)).ZoneId != "train") continue;
-            minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
-        }
-
-        return maxX < 0 ? null : new Rect2(minX * t, minY * t, (maxX - minX + 1) * t, (maxY - minY + 1) * t);
     }
 }

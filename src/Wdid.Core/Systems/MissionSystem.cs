@@ -18,6 +18,13 @@ public sealed class MissionSystem : IWorldSystem
     {
         var mission = ctx.State.Mission;
         if (mission.Completed) return;
+        var train = TrainTraffic.Of(ctx.Config.Mission.Train, mission);
+        Advance(ctx, mission);
+        if (!mission.Completed) TrainTraffic.Update(ctx, train);
+    }
+
+    private static void Advance(WorldContext ctx, MissionState mission)
+    {
         mission.StepSeconds += ctx.Dt;
         var step = ctx.CurrentStep;
         UpdateTrain(ctx, mission);
@@ -56,7 +63,7 @@ public sealed class MissionSystem : IWorldSystem
         mission.CheckpointRoleId = state.Player.RoleId;
         mission.CheckpointProps = state.Props.Select(p => p.Copy()).ToList();
         mission.CheckpointItems = state.Items.Select(i => i.Copy()).ToList();
-        mission.CheckpointNpcs = !config.Balance.Pressure.CollapseReturnsNpcs ? null : state.Npcs.Select(n => new NpcCheckpoint
+        mission.CheckpointNpcs = !config.Balance.Pressure.CollapseReturnsNpcs ? null : state.Everyone.Select(n => new NpcCheckpoint
         {
             Id = n.Id, Position = n.Position, Facing = n.Facing, RoutineIndex = n.RoutineIndex,
             Waiting = n.Waiting, WaitRemaining = n.WaitRemaining, Activity = n.Activity,

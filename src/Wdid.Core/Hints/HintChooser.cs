@@ -78,30 +78,39 @@ public static class HintChooser
     {
         var (from, hostile) = LastEpisode(records);
         var acts = NoticedActs(records, from, hostile);
+        var fits = config.Hints!.FitsLoss;
         if (acts.Count > 0 && CauseOfAct.TryGetValue(acts[0].Act, out var main)) yield return main;
         if (!HidWhileHunted(records, 0)) yield return HintCauses.NeverHid;
         if (EndedWinded(records, hostile)) yield return HintCauses.OutOfBreath;
-        if (records.All(r => r.ActionType != ActionTypes.ChangeClothes) && acts.Any(a => IsNormalInSomeRole(config, a.Act))) yield return HintCauses.NeverUniform;
-        foreach (var act in acts.Skip(1))
+        if (records.All(r => r.ActionType != ActionTypes.ChangeClothes) && acts.Take(fits ? 1 : acts.Count).Any(a => IsNormalInSomeRole(config, a.Act, fits ? records[a.Did] : null))) yield return HintCauses.NeverUniform;
+        foreach (var act in fits ? acts.Take(0) : acts.Skip(1))
             if (CauseOfAct.TryGetValue(act.Act, out var other)) yield return other;
         yield return HintCauses.Watched;
     }
 
     /// <summary>Acts noticed in records [from, to] and what a loss through them is called, the one that weighed most on the town first.</summary>
-    private static IReadOnlyList<(string Act, string? Loss)> NoticedActs(IReadOnlyList<ActionRecord> records, int from, int to)
+    private static IReadOnlyList<(string Act, string? Loss, int Did)> NoticedActs(IReadOnlyList<ActionRecord> records, int from, int to)
     {
-        var anomalies = new Dictionary<string, (string Act, ActionRecord Record)>();
-        var weight = new Dictionary<string, (double Sum, string? Loss)>();
+        var anomalies = new Dictionary<string, (string Act, ActionRecord Record, int Index)>();
+        var weight = new Dictionary<string, (double Sum, string? Loss, int Did)>();
         for (var i = from; i <= to; i++)
         {
             var r = records[i];
-            if (r.ActionType == ActionTypes.Anomaly) anomalies[r.Get("anomalyId")!] = (JumpedTheGate(records, i) ? ActionTypes.DodgeFare : r.Get("action")!, r);
+            if (r.ActionType == ActionTypes.Anomaly) anomalies[r.Get("anomalyId")!] = (JumpedTheGate(records, i) ? ActionTypes.DodgeFare : r.Get("action")!, r, i);
             if (r.ActionType != ActionTypes.AnomalyNoticed || !anomalies.TryGetValue(r.Get("anomalyId")!, out var anomaly)) continue;
             var score = Math.Max(anomaly.Record.GetNumber("score"), anomaly.Record.GetNumber("plainScore"));
-            weight[anomaly.Act] = (weight.GetValueOrDefault(anomaly.Act).Sum + (score * r.GetNumber("strength")), anomaly.Record.Get("loss"));
+            weight[anomaly.Act] = (weight.GetValueOrDefault(anomaly.Act).Sum + (score * r.GetNumber("strength")), anomaly.Record.Get("loss"), DoneAt(records, anomaly.Index));
         }
 
-        return weight.OrderByDescending(w => w.Value.Sum).ThenBy(w => w.Key, StringComparer.Ordinal).Select(w => (w.Key, w.Value.Loss)).ToList();
+        return weight.OrderByDescending(w => w.Value.Sum).ThenBy(w => w.Key, StringComparer.Ordinal).Select(w => (w.Key, w.Value.Loss, w.Value.Did)).ToList();
+    }
+
+    /// <summary>The record of the act itself that the anomaly at <paramref name="index"/> was judged from (the anomaly if there is none).</summary>
+    private static int DoneAt(IReadOnlyList<ActionRecord> records, int index)
+    {
+        for (var i = index - 1; i >= 0 && records[i].Tick == records[index].Tick; i--)
+            if (records[i].ActionType == records[index].Get("action")) return i;
+        return index;
     }
 
     /// <summary>Whether the anomaly at <paramref name="index"/> is a jump over the ticket barrier: the same act as slipping through the gate.</summary>
@@ -125,8 +134,11 @@ public static class HintChooser
         return false;
     }
 
-    private static bool IsNormalInSomeRole(GameConfig config, string act) =>
-        config.Roles?.Roles.Any(r => r.Overrides.Any(o => o.Action == act && o.Score == 0)) == true;
+    /// <summary>Whether some role makes the act normal; with <paramref name="done"/>, that very act: where it was done and how.</summary>
+    private static bool IsNormalInSomeRole(GameConfig config, string act, ActionRecord? done) =>
+        config.Roles?.Roles.Any(r => r.Overrides.Any(o => o.Action == act && o.Score == 0 && (done is null || (
+            r.HomeZones.Contains(done.ZoneId ?? "") && (o.Zones.Count == 0 || o.Zones.Contains(done.ZoneId ?? "")) &&
+            o.RequiredTags.All(done.HasTag) && !o.ExcludedTags.Any(done.HasTag))))) == true;
 
     /// <summary>Whether, after its first hint, the player did the thing the cause is about.</summary>
     private static bool HasLearnt(GameConfig config, string cause, IReadOnlyList<ActionRecord> records, int after) => cause switch

@@ -49,7 +49,7 @@ public sealed class LooseReplayStats
     public void AfterTick()
     {
         var s = _world.State;
-        foreach (var npc in s.Npcs) _peakWhole[npc.Id] = MathF.Max(_peakWhole.GetValueOrDefault(npc.Id), npc.Suspicion);
+        foreach (var npc in s.Everyone) _peakWhole[npc.Id] = MathF.Max(_peakWhole.GetValueOrDefault(npc.Id), npc.Suspicion);
         if (_frozen) return;
         if (_divergence?.Diverged == true)
         {
@@ -57,7 +57,7 @@ public sealed class LooseReplayStats
             return;
         }
 
-        foreach (var npc in s.Npcs) _peakUntil[npc.Id] = MathF.Max(_peakUntil.GetValueOrDefault(npc.Id), npc.Suspicion);
+        foreach (var npc in s.Everyone) _peakUntil[npc.Id] = MathF.Max(_peakUntil.GetValueOrDefault(npc.Id), npc.Suspicion);
         HostileUntilDivergence = s.Dream.HostileEpisodes;
         CollapsesUntilDivergence = s.Dream.Collapses;
         if (FirstHostileSeconds is null && s.Npcs.Any(n => n.Mood == NpcMood.Hostile)) FirstHostileSeconds = _world.TimeSeconds;

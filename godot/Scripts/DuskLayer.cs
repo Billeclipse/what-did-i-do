@@ -29,7 +29,7 @@ public partial class DuskLayer : Node2D
     public Vector3 Ambient => _ambient;
     public float Desaturate => _desaturate;
 
-    public void Bind(World world, ActorsView actors)
+    public void Bind(World world, ActorsView actors, LevelObjectsView objects)
     {
         _world = world;
         _main = GetViewport();
@@ -44,6 +44,8 @@ public partial class DuskLayer : Node2D
         _mask.World2D = new World2D(); // its own canvas: the mask never shows in the game view
         AddChild(_mask);
         _mask.AddChild(new DrawNode { OnDraw = actors.DrawLights });
+        // Added to the cones (the shader caps the sum): a cone is what a Projection sees, so nothing may darken it.
+        _mask.AddChild(new DrawNode { OnDraw = objects.DrawLights, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } });
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/dusk.gdshader") };
         _material.SetShaderParameter(LightParameter, _mask.GetTexture());
         Material = _material;

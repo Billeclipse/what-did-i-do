@@ -26,6 +26,7 @@
 | P1 – Pressure | ✅ done |
 | P2 – Distinct layers and hints | ✅ done |
 | P2.1 – Fixes from playtest 4 | ✅ done |
+| V1 – Train and ending | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -1027,6 +1028,47 @@ three times. No chase, suspicion or sprint number changed.
 - **Verify:** `dotnet test` 626 passing; every script on seeds 1–5 and 7 without a failed wait; playtests 3 and 4 replay
   exactly; Godot smoke (new checks: both loss lines, the pointed-out spot, the panel, the kept toast, the arrow) and 6 min
   soak green, worst 0 managed bytes/frame.
+
+## V1 — Train and ending (2026-12-22)
+Playtest 5 (`playtests/2026-12-22c`, archived with its data) won the dream in 342 s; its replay is now a test. The balance
+is frozen: no chase, suspicion, sprint or layer number changed.
+- **The train comes and goes.** It rolls out of a tunnel at the east end, brakes and opens its doors (2.5 s), and closes
+  them and pulls away (2 s), with warm light on the platform as it comes in. It stands still exactly when the simulation
+  says it is there; the arrival eats into the wait before it, so no boarding time changed. The first train starts at its
+  event: from the cabinet to the platform nobody can be faster than its 2.5 s (tested with the shortest path at a run).
+- **Its passengers belong to it.** Two passengers (not three) and the man in the grey coat are out of the world
+  (`WorldState.Riding`) while there is no train: they see, hear and block nothing. Rule `train` in the mission's data,
+  off without it, so old recordings replay exactly.
+- **Nobody is driven over.** Whoever is on the rails when a train comes in, or in one that closes its doors, is set down
+  on the platform: a short hop and a line that says why (`SetDown`).
+- **Ending** (`EndingView`, 8 s, any key skips after 2 s): the train pulls out with the player on board, the picture breaks
+  into blocks that drift up through the colours and names of layers 3, 2 and 1 into morning, "YOU WOKE UP".
+- **Final screen:** the verdict as a stamp, a title (nine in `titles.json`, the first that fits the log), a card per layer,
+  the next goal. The screen after layers 1 and 2 has a smaller stamp and one card. The numbers are behind **N** on both.
+- **Best results** per layer and overall in `user://records.json`, "New best" where one fell. A missing, cut off or damaged file
+  starts empty, and a copy of it is kept (`records.broken.json`).
+- **Loss screen:** only E, Space or Enter close it; the hint is about the act named above it (`fitsLoss`, `onlyActKeysClose` in
+  `hints.json`, off by default).
+- **For sound (R5):** `TrainArriving`, `TrainDoorsMoved(Open)`, `TrainDeparted` and `SetDown` on the event bus; the ending's
+  train, waking up, the stamp and a new best as `GameRoot.Cue` (`UiCue`).
+- **Found on the way:** the notice pulse and the alarm lines were wiped whenever the cast changed inside a layer
+  (`NoticeReadout`, `RoleReadout`); they now survive a train.
+- **Scripts that changed** (14 scripts, seeds 1–5 and 7; the other 74 of 84 runs are identical in time and outcome):
+  - `chaotic-role.json`: 95.9 → 96.1 s (seed 5: 55.1 → 55.0 s). It used to wait for the train on the bare rails; it now waits
+    on the platform for the man in the grey coat (the script itself was changed for that).
+  - `speedrun.json`, seeds 2, 3, 4 and 7: 59.4 / 56.5 / 59.4 / 59.4 → 65.4 / 68.4 / 65.2 / 65.2 s until it is thrown out. One passenger no
+    longer stands on the empty rails to land a hit. It still finishes no layer.
+- **Old tests changed:**
+  - `SuspicionSystemTests` (two), `DreamLayerTests`, `VerdictCarryTests`, `LayerDataTests`: people are counted or looked up with the
+    train's riders included (`Everyone`).
+  - `MissionSystemTests.TheBriefcase…`, `PlaytestFourTests.HandingOver…`: the train has to have rolled in before the hand-over.
+  - `HintTests`: zone and tags in the log entries (the hint now looks at them); a walking key no longer closes the loss screen.
+  - `SmokeTest`: "layer 2 is a bigger town" counts the riders.
+- Screenshots and the ending as a video: `docs/screenshots/v1/` (720p and 1080p). The set-down is staged; the final screen is
+  `careful-layers.json`, and once playtest 5's own run.
+- **Verify:** `dotnet test` 657 passing; every script on seeds 1–5 and 7; playtest 5 replays exactly under its own data; Godot
+  smoke (new: train, ending and its skip, both screens, the records file in every broken state) and 6 min soak green, worst 0
+  managed bytes/frame.
 
 **Next:** R5 (procedural audio) and R6 (release). R6 must know that exact state hashes differ between Windows and Linux.
 

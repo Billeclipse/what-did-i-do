@@ -48,6 +48,9 @@ public sealed class PlayerInput
 
         if (Input.IsActionJustPressed(InputSetup.Hide)) world.Enqueue(new HideCommand());
 
+        // The hint after a loss also closes with Enter; anywhere else that key means something only once a layer is done.
+        if (world.State.Dream.BlackoutRemaining > 0 && Input.IsActionJustPressed(InputSetup.Descend)) world.Enqueue(new InteractCommand());
+
         if (hidden)
         {
             // E while hidden changes clothes at a uniform spot (Core hints when there is no uniform here).

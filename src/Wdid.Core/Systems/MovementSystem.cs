@@ -85,7 +85,7 @@ public sealed class MovementSystem : IWorldSystem
 
         var jumping = p.IsJumping;
         var elevated = p.Elevated;
-        bool Blocked(TileInfo t) => !t.Walkable && !(t.Jumpable && (jumping || elevated));
+        bool Blocked(TileInfo t) => (!t.Walkable && !(t.Jumpable && (jumping || elevated))) || TrainTraffic.IsClosed(ctx, t);
         var oldPos = p.Position;
         bool BodyBlocked(Vec2 a, Vec2 b) => Bodies.WouldCollide(ctx, ActorIds.Player, a, b);
         var newPos = mover.Move(p.Position, velocity * dt, cfg.Radius, Blocked, BodyBlocked);
@@ -199,7 +199,7 @@ public sealed class MovementSystem : IWorldSystem
         var candidate = npc.Position + step;
         var tile = GridPos.FromWorld(candidate);
         if (tile != GridPos.FromWorld(npc.Position) && Bodies.NpcInTile(ctx, tile, npc.Id) is not null) return false;
-        if (mover.Overlaps(candidate, radius, t => !t.Walkable) || Bodies.WouldCollide(ctx, npc.Id, npc.Position, candidate)) return false;
+        if (mover.Overlaps(candidate, radius, t => !t.Walkable || TrainTraffic.IsClosed(ctx, t)) || Bodies.WouldCollide(ctx, npc.Id, npc.Position, candidate)) return false;
         npc.Position = candidate;
         return true;
     }
@@ -218,7 +218,7 @@ public sealed class MovementSystem : IWorldSystem
             var dir = Vec2.FromAngle(forward.Angle + (degrees * MathF.PI / 180f));
             var candidate = npc.Position + (dir * stepLength);
             var tile = GridPos.FromWorld(candidate);
-            if (!ctx.Map.IsWalkable(tile) || mover.Overlaps(candidate, radius, t => !t.Walkable)) continue;
+            if (!ctx.Map.IsWalkable(tile) || mover.Overlaps(candidate, radius, t => !t.Walkable || TrainTraffic.IsOffLimits(ctx, npc, t))) continue;
             if (tile != here && Bodies.NpcInTile(ctx, tile, npc.Id) is not null) continue;
             if (Bodies.WouldCollide(ctx, npc.Id, npc.Position, candidate)) continue;
             npc.Position = candidate;
@@ -443,6 +443,13 @@ public sealed class MovementSystem : IWorldSystem
         var distance = to.Length;
         if (distance > 1e-4f) npc.Facing = to / distance;
         var stepLength = MathF.Min(npc.Speed * ctx.Dt, distance);
+
+        if (next != GridPos.FromWorld(npc.Position) && TrainTraffic.IsOffLimits(ctx, npc, ctx.Map.TileAt(next)))
+        {
+            npc.BlockedBy = null; // waits at the platform edge; nobody has to give way for that
+            npc.BlockedSeconds += ctx.Dt;
+            return;
+        }
 
         // Grid rule: never head into a tile another NPC stands in. Body rule: never push into anyone
         // (sub-stepped so an NPC can close in right up to contact, which is what makes attacks possible).

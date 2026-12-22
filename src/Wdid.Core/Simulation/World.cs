@@ -169,6 +169,7 @@ public sealed class World
     {
         if (State.Dream.Hint is null || LoadedConfig.Hints is not { } hints) return false;
         if (hints.Seconds - State.Dream.BlackoutRemaining < Config.Balance.Pressure.BlackoutSeconds) return false;
+        if (hints.OnlyActKeysClose) return Context.Commands.Any(c => c is InteractCommand or JumpCommand);
         return Context.Commands.Any(c => c is not (MoveCommand { Direction.IsZero: true } or RunCommand { Running: false }));
     }
 

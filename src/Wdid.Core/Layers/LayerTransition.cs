@@ -47,6 +47,7 @@ public static class LayerTransition
         state.RngState = seed;
         state.Player = fresh.Player;
         state.Npcs = fresh.Npcs;
+        state.Riding = fresh.Riding;
         state.Items = fresh.Items;
         state.Props = fresh.Props;
         state.Mission = fresh.Mission;

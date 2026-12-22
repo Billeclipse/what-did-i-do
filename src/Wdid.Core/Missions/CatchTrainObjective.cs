@@ -34,7 +34,7 @@ public sealed class CatchTrainObjective : IMissionObjective
     {
     }
 
-    public bool IsMet(WorldContext ctx, ObjectiveConfig o) => ctx.State.Mission.TrainPresent && ctx.State.Player.ZoneId == o.Zone;
+    public bool IsMet(WorldContext ctx, ObjectiveConfig o) => TrainTraffic.Stands(ctx) && ctx.State.Player.ZoneId == o.Zone;
 
     public string? PriorityInteractionTarget(ObjectiveConfig o) => null;
 }

@@ -57,7 +57,7 @@ public static class Bodies
     public static Vec2 FreeSpotNear(WorldContext ctx, Vec2 start, float radius, string selfId)
     {
         var mover = new BodyMover(ctx.Map);
-        bool Fits(Vec2 p) => ctx.Map.IsWalkable(GridPos.FromWorld(p)) && !mover.Overlaps(p, radius, t => !t.Walkable) &&
+        bool Fits(Vec2 p) => ctx.Map.IsWalkable(GridPos.FromWorld(p)) && !mover.Overlaps(p, radius, t => !t.Walkable || TrainTraffic.IsClosed(ctx, t)) &&
                              !Overlaps(ctx, p, radius, selfId);
         if (Fits(start)) return start;
         var origin = GridPos.FromWorld(start);

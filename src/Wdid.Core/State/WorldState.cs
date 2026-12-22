@@ -13,6 +13,17 @@ public sealed class WorldState
     public ulong RngState { get; set; }
     public PlayerState Player { get; set; } = new();
     public List<NpcState> Npcs { get; set; } = new();
+
+    /// <summary>
+    /// Projections who ride the train while it is away: they live on, but outside the world, so nothing sees, hears or
+    /// bumps into them. Null (and left out of saves) while nobody is.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<NpcState>? Riding { get; set; }
+
+    /// <summary>The whole town: the Projections in the world and the ones riding the train.</summary>
+    [JsonIgnore]
+    public IEnumerable<NpcState> Everyone => Riding is null ? Npcs : Npcs.Concat(Riding);
     public List<ItemState> Items { get; set; } = new();
     public List<PropState> Props { get; set; } = new();
     public MissionState Mission { get; set; } = new();

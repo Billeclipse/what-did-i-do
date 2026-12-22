@@ -23,6 +23,9 @@ public sealed record GameConfig
     /// <summary>What the dream says after a loss, or null for data without <c>hints.json</c> (it stays silent).</summary>
     public HintsConfig? Hints { get; init; }
 
+    /// <summary>The words of the final screen, or null for data without <c>titles.json</c> (no title, no next goal).</summary>
+    public TitlesConfig? Titles { get; init; }
+
     /// <summary>
     /// Set on the config a layer is played with (see <c>LayerComposer</c>): the loaded data it was derived from, so a
     /// composed config can be handed to anything that expects loaded data without its modifiers being applied twice.

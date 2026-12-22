@@ -173,7 +173,7 @@ public sealed class NpcBehaviourSystem : IWorldSystem
         {
             if (dx == 0 && dy == 0) continue;
             var tile = new GridPos(here.X + dx, here.Y + dy);
-            if (!ctx.Map.IsWalkable(tile) || Bodies.Overlaps(ctx, tile.Center, ctx.Balance.Collision.NpcRadius, npc.Id)) continue;
+            if (!ctx.Map.IsWalkable(tile) || TrainTraffic.IsOffLimits(ctx, npc, ctx.Map.TileAt(tile)) || Bodies.Overlaps(ctx, tile.Center, ctx.Balance.Collision.NpcRadius, npc.Id)) continue;
             if (dx != 0 && dy != 0 && (!ctx.Map.IsWalkable(new GridPos(here.X + dx, here.Y)) || !ctx.Map.IsWalkable(new GridPos(here.X, here.Y + dy)))) continue;
             var distance = Vec2.Distance(tile.Center, away);
             if (distance <= Vec2.Distance(npc.Position, away) - 0.25f) continue; // never step towards them

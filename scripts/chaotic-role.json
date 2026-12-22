@@ -52,6 +52,8 @@
     { "do": "stop" },
     { "do": "interact" },
     { "wait": "seconds", "seconds": 3.0 },
+    { "do": "moveTo", "x": 31, "y": 3, "run": true },
+    { "wait": "nearNpc", "value": "grey_coat", "amount": 2.5, "timeout": 60 },
     { "do": "moveTo", "x": 31, "y": 2, "run": true },
     { "wait": "step", "value": "hand_over", "timeout": 60 },
     { "wait": "arrived", "timeout": 10 },

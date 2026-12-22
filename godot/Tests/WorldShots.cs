@@ -1,6 +1,7 @@
 using Godot;
 using Wdid.Core.Commands;
 using Wdid.Core.Scripting;
+using Wdid.Core.Systems;
 
 namespace Wdid.Presentation.Tests;
 
@@ -13,9 +14,11 @@ namespace Wdid.Presentation.Tests;
 /// and 3, the café crowd round the player, a shock with its alarm lines, a hostile chase. <c>--set g4</c> (UI skin): HUD in play,
 /// toasts, a mini-game, the verdict, the hostile chase in the kitchen door (G3's moment), layer 2 watched. <c>--set p2</c>
 /// (hints): the two hints about one cause, marked hiding places, a refused change, the cabinet resisting, the hunters.
-/// <c>--set p2.1</c>: the loss screen of each cause P2.1 added, H pressed too far away, the hostile panel beside a marked bush, the arrow to the goal. Run it once per
-/// window size:
-/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1] [--out &lt;dir&gt;]</c>.
+/// <c>--set p2.1</c>: the loss screen of each cause P2.1 added, H pressed too far away, the hostile panel beside a marked bush, the arrow to the goal.
+/// <c>--set v1</c>: the train arriving, opening its doors and leaving, a player set down, the layer screen, the ending step by
+/// step, the final screen (of <c>careful-layers.json</c> and of playtest 5). <c>--set v1-movie</c>: the last hand-over and the whole
+/// ending in real time, for <c>--write-movie</c>. Run it once per window size:
+/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1|v1] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
 {
@@ -45,6 +48,8 @@ public sealed partial class WorldShots : Node
             else if (set == "g4") await Interface();
             else if (set == "p2") await Hints();
             else if (set == "p2.1") await Losses();
+            else if (set == "v1") await TrainAndEnding();
+            else if (set == "v1-movie") await EndingMovie();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             GetTree().Quit(0);
@@ -198,6 +203,86 @@ public sealed partial class WorldShots : Node
         await Shot("goal-arrow", At("player"));
     }
 
+    private TrainPhase TrainIs(float from = 0f)
+    {
+        var (phase, progress) = TrainTraffic.Of(_root.World.Config.Mission.Train, _root.World.State.Mission);
+        return progress >= from ? phase : TrainPhase.Away;
+    }
+
+    /// <summary>Plays careful-layers.json up to the last tick before the dream is won, or through <paramref name="layers"/> layers.</summary>
+    private ScriptRunner PlayDown(int layers)
+    {
+        var runner = Start(Script("careful-layers.json"));
+        Play(runner, () => _root.World.State.Layer.Number == layers && _root.World.State.Mission.Completed, 1200);
+        if (!_root.World.State.Mission.Completed) throw new InvalidOperationException("careful-layers.json no longer wins");
+        return runner;
+    }
+
+    private async Task TrainAndEnding()
+    {
+        var platform = Tile(37, 5);
+        var runner = Start("res://Tests/smoke_script.json");
+        Play(runner, () => TrainIs(0.45f) == TrainPhase.Arriving);
+        await Shot("train-arriving", platform);
+        Play(runner, () => TrainIs(0.92f) == TrainPhase.Arriving);
+        await Shot("train-doors", platform);
+        Play(runner, () => TrainIs() == TrainPhase.Standing);
+        await Shot("train-standing", platform);
+        // Somebody still in it when it has to go.
+        _root.World.State.Player.Position = new Wdid.Core.Geometry.GridPos(38, 2).Center;
+        _root.World.State.Dream.IsHostile = true;
+        _root.World.State.Mission.TrainTimer = 0.01f;
+        for (var i = 0; i < 4; i++) _root.Step();
+        await Shot("set-down", platform);
+        while (TrainIs(0.75f) != TrainPhase.Leaving) _root.Step();
+        await Shot("train-leaving", platform);
+
+        PlayDown(1);
+        _root.SummaryView.Advance(10);
+        await Shot("layer-screen", At("player"));
+        _root.SummaryView.ToggleNumbers();
+        await Shot("layer-screen-numbers", At("player"));
+
+        PlayDown(3);
+        foreach (var (name, at) in new[] { ("ending-1-leaving", 1.5f), ("ending-2-breaking", 3f), ("ending-3-rising", 3.9f), ("ending-4-dusk", 4.7f), ("ending-5-woke-up", 7f) })
+        {
+            _root.Ending.Advance(at - _root.Ending.Seconds);
+            await Shot(name, platform);
+        }
+
+        _root.Ending.Advance(10);
+        _root.SummaryView.Advance(10);
+        await Shot("final-screen", platform);
+        _root.SummaryView.ToggleNumbers();
+        await Shot("final-screen-numbers", platform);
+
+        // The run a person played, on the same screen.
+        var path = ProjectSettings.GlobalizePath("res://").TrimEnd('/') + "/../playtests/2026-12-22c/run-2026-12-22_02-53-15.json";
+        var recording = Wdid.Core.Recording.RunRecording.Load(path);
+        var world = Wdid.Core.Recording.ReplayRunner.CreateWorld(Wdid.Core.Recording.RecordedData.Find(path, recording, _root.World.LoadedConfig)!, recording);
+        var replay = new Wdid.Core.Recording.ReplayRunner(world, recording);
+        while (!replay.Finished) { replay.BeforeTick(); world.Tick(); }
+        var (result, records) = RunResult.Of(world, Wdid.Core.Summary.DreamRecords.Empty.WithLayer(world.LoadedConfig.Verdicts, 1, 80, "curious").Records, new());
+        var stats = Wdid.Core.Summary.RunStats.Of(result.Descent!, world.State.Log);
+        var words = _root.World.LoadedConfig;
+        _root.SummaryView.Show(result with { Title = Wdid.Core.Summary.RunWords.TitleFor(words, stats), Goal = Wdid.Core.Summary.RunWords.NextGoal(words, records.Overall) });
+        _root.SummaryView.Advance(10);
+        GD.Print($"Playtest 5: {string.Join(", ", stats.Select(s => $"{s.Key} {s.Value:0.#}"))}");
+        await Shot("final-screen-playtest5", platform);
+    }
+
+    private async Task EndingMovie()
+    {
+        PlayDown(3);
+        for (var after = 0; after < 120;)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            var delta = (float)GetProcessDeltaTime(); // fixed by --fixed-fps while a movie is written
+            if (_root.Ending.Playing) _root.Ending.Advance(delta);
+            else after++;
+        }
+    }
+
     private async Task LossAfter(string cause, string? role, int x, int y, Action act, params ICommand[] commands)
     {
         Start("res://Tests/smoke_script.json");
@@ -261,9 +346,9 @@ public sealed partial class WorldShots : Node
         return new ScriptRunner(_root.World, CommandScript.Parse(json));
     }
 
-    private void Play(ScriptRunner runner, Func<bool> until)
+    private void Play(ScriptRunner runner, Func<bool> until, double limit = 300)
     {
-        while (!until() && !runner.Done && _root.World.TimeSeconds < 300)
+        while (!until() && !runner.Done && _root.World.TimeSeconds < limit)
         {
             runner.BeforeTick();
             _root.Step();

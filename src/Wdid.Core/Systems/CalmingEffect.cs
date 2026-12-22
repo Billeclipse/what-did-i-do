@@ -12,7 +12,7 @@ public static class CalmingEffect
     public static void Apply(WorldContext ctx)
     {
         var cfg = ctx.Balance.Calming;
-        foreach (var npc in ctx.State.Npcs) npc.Suspicion = MathF.Max(0, npc.Suspicion - cfg.SuspicionReliefPerSuccess);
+        foreach (var npc in ctx.State.Everyone) npc.Suspicion = MathF.Max(0, npc.Suspicion - cfg.SuspicionReliefPerSuccess);
         ctx.State.Dream.AttackPressure = MathF.Max(0, ctx.State.Dream.AttackPressure - cfg.PressureReliefPerSuccess);
         if (ctx.State.MiniGames.SessionSuccesses < cfg.SuccessesToStopChase) return;
         foreach (var npc in ctx.State.Npcs.Where(n => n.Mood == NpcMood.Hostile))

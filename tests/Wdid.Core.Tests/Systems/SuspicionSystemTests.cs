@@ -170,7 +170,7 @@ public sealed class SuspicionSystemTests
         world.Tick();
 
         var t = world.Config.Balance.Tension;
-        var nonContact = world.State.Npcs.Count - 1;
+        var nonContact = world.State.Everyone.Count() - 1; // the ones riding the train still belong to the town
         world.State.Dream.Tension.Should().BeApproximately((5 * 0.6f / nonContact * t.AverageSuspicionWeight) + (0.6f * t.MaxSuspicionWeight), 0.5f);
     }
 
@@ -178,6 +178,8 @@ public sealed class SuspicionSystemTests
     public void ContactNpc_NeverGetsSuspicious()
     {
         var (world, _) = TestWorlds.Create(TestWorlds.DefaultConfig);
+        world.State.Mission.TrainPresent = true; // the contact comes with the train
+        world.Tick();
         var contact = world.State.Npcs.Single(n => n.Id == "grey_coat");
         world.State.Player.Position = contact.Position + new Vec2(0, 1);
         contact.Facing = new Vec2(0, 1);

@@ -19,6 +19,8 @@ public sealed class RoleReadout
     private readonly World _world;
     private readonly Dictionary<string, int> _index = new();
     private List<NpcState>? _npcs;
+    private NpcState? _first;
+    private string? _closedId;
     private GameConfig? _config;
     private RoleConfig?[] _staffRole = Array.Empty<RoleConfig?>();
 
@@ -94,6 +96,7 @@ public sealed class RoleReadout
                 case DutyClosed closed:
                     ClosedTick = closed.Tick;
                     ClosedServed = closed.Served;
+                    _closedId = closed.NpcId;
                     ClosedIndex = _index.TryGetValue(closed.NpcId, out var c) ? c : -1;
                     break;
                 case RoleChanged changed:
@@ -105,16 +108,26 @@ public sealed class RoleReadout
         Read();
     }
 
-    /// <summary>A new layer replaces the Projections and the composed config (its real staff, its duty times).</summary>
+    /// <summary>
+    /// A new layer replaces the Projections and the composed config (its real staff, its duty times); the train only
+    /// brings or takes a few people, which ends nothing that was going on.
+    /// </summary>
     private void Rebuild()
     {
         var npcs = _world.State.Npcs;
+        var first = npcs.Count > 0 ? npcs[0] : null;
+        if (first is null || !ReferenceEquals(_first, first) || !ReferenceEquals(_config, _world.Config))
+        {
+            RequestTick = ClosedTick = ChangedTick = -1;
+            _closedId = null;
+        }
+
+        _first = first;
         _npcs = npcs;
         _config = _world.Config;
         _index.Clear();
-        _staffRole = new RoleConfig?[npcs.Count];
-        RequestTick = ClosedTick = ChangedTick = -1;
-        ClosedIndex = -1;
+        if (_staffRole.Length < npcs.Count) _staffRole = new RoleConfig?[npcs.Count];
+        Array.Clear(_staffRole);
         for (var i = 0; i < npcs.Count; i++)
         {
             _index[npcs[i].Id] = i;
@@ -126,6 +139,8 @@ public sealed class RoleReadout
                 break;
             }
         }
+
+        ClosedIndex = _closedId is not null && _index.TryGetValue(_closedId, out var c) ? c : -1;
     }
 
     private void Read()

@@ -20,7 +20,7 @@ public sealed class SuspicionSystem : IWorldSystem
     public void Update(WorldContext ctx)
     {
         var cfg = ctx.Balance.Suspicion;
-        foreach (var npc in ctx.State.Npcs)
+        foreach (var npc in ctx.State.Everyone)
         {
             npc.QuietSeconds += ctx.Dt;
             npc.Wariness = MathF.Max(0, npc.Wariness - (cfg.WarinessDecayPerSecond * ctx.Dt));
@@ -29,7 +29,7 @@ public sealed class SuspicionSystem : IWorldSystem
         foreach (var anomaly in ctx.Frame.Anomalies) Perceive(ctx, anomaly);
         ctx.Frame.AnomaliesPerceived = true;
         Gossip(ctx);
-        foreach (var npc in ctx.State.Npcs)
+        foreach (var npc in ctx.State.Everyone)
         {
             if (npc.QuietSeconds < cfg.DecayDelaySeconds) continue;
             var rate = cfg.DecayPerSecond * (npc.Mood == NpcMood.Searching ? cfg.SearchingDecayMultiplier : 1f);

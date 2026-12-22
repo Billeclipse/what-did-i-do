@@ -41,6 +41,7 @@ public static class WorldStateFactory
         }
 
         MissionSystem.Begin(config, state, objectives ?? ObjectiveRegistry.CreateDefault());
+        TrainTraffic.SyncRiders(config, state, map);
         return state;
     }
 }

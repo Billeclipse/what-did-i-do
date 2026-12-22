@@ -5,6 +5,7 @@ using Wdid.Core.Events;
 using Wdid.Core.Layers;
 using Wdid.Core.Recording;
 using Wdid.Core.Simulation;
+using Wdid.Core.Summary;
 
 namespace Wdid.Presentation;
 
@@ -23,8 +24,11 @@ public partial class GameRoot : Node2D
     private FixedStepClock? _clock;
     private readonly PlayerInput _input = new();
     private readonly StringName _saveRecordingAction = InputSetup.SaveRecording;
+    private readonly StringName _numbersAction = InputSetup.Numbers;
     private CommandRecorder? _recorder;
+    private readonly Dictionary<int, NewBest> _newBests = new();
     private LevelObjectsView _objects = null!;
+    private ulong _shownFrame;
     private string _startedAt = "";
     private string? _recordingPath;
 
@@ -44,6 +48,9 @@ public partial class GameRoot : Node2D
     public EventBus Bus { get; } = new();
     public ActorsView Actors { get; private set; } = null!;
 
+    /// <summary>Where the train is drawn; updated once per frame, shared by everything that moves with it.</summary>
+    public TrainPose Train { get; } = new();
+
     /// <summary>Who watches and what was just noticed; updated once per tick, read by the awareness views.</summary>
     public NoticeReadout Notice { get; private set; } = null!;
     public AwarenessView Awareness { get; private set; } = null!;
@@ -55,6 +62,13 @@ public partial class GameRoot : Node2D
     public Hud Hud { get; private set; } = null!;
     public MiniGameOverlay Overlay { get; private set; } = null!;
     public SummaryView SummaryView { get; private set; } = null!;
+    public EndingView Ending { get; private set; } = null!;
+
+    /// <summary>The player's best results; saved in real play only.</summary>
+    public DreamRecords Records { get; private set; } = DreamRecords.Empty;
+
+    /// <summary>Moments of the presentation that no Core event marks (for sound).</summary>
+    public event Action<UiCue>? Cue;
     public DistortionLayer Distortion { get; private set; } = null!;
     public DuskLayer Dusk { get; private set; } = null!;
     public SignsView Signs { get; private set; } = null!;
@@ -74,7 +88,11 @@ public partial class GameRoot : Node2D
         World.Recorder = _recorder;
         _startedAt = Time.GetDatetimeStringFromSystem();
         if (!ScriptedMode)
+        {
+            Records = RecordsFile.Load();
             _recordingPath = $"{RecordingsDir}/run-{_startedAt.Replace(':', '-').Replace('T', '_')}.json";
+        }
+
         _clock = new FixedStepClock(config.Balance.Simulation.TickSeconds, config.Balance.Simulation.MaxTicksPerFrame);
 
         var art = new SpriteCatalog();
@@ -83,7 +101,8 @@ public partial class GameRoot : Node2D
         tiles.Bind(World.Map, art);
         _objects = new LevelObjectsView();
         AddChild(_objects);
-        _objects.Bind(World, art);
+        Train.Bind(World);
+        _objects.Bind(World, art, Train);
         Roles = new RoleReadout(World);
         Dusk = new DuskLayer(); // between the map and the people: it dims only what was drawn before it
         AddChild(Dusk);
@@ -92,8 +111,8 @@ public partial class GameRoot : Node2D
         Signs.Bind(World);
         Actors = new ActorsView();
         AddChild(Actors);
-        Actors.Bind(World, Roles, art);
-        Dusk.Bind(World, Actors);
+        Actors.Bind(World, Roles, art, Train);
+        Dusk.Bind(World, Actors, _objects);
         Notice = new NoticeReadout(World);
         Awareness = new AwarenessView();
         AddChild(Awareness);
@@ -118,7 +137,9 @@ public partial class GameRoot : Node2D
         Overlay = new MiniGameOverlay();
         AddChild(Overlay);
         Overlay.Bind(World);
-        SummaryView = new SummaryView();
+        Ending = new EndingView();
+        AddChild(Ending);
+        SummaryView = new SummaryView { Cue = c => Cue?.Invoke(c) };
         AddChild(SummaryView);
 
         Bus.Subscribe(OnWorldEvent);
@@ -137,8 +158,12 @@ public partial class GameRoot : Node2D
     public override void _Process(double delta)
     {
         Actors.Alpha = ScriptedMode || _clock is null ? ScriptedAlpha : (float)_clock.Alpha;
+        Train.Update(World, Actors.Alpha);
         if (ScriptedMode) return;
+        if (Ending.Playing) Ending.Advance((float)delta);
         if (Input.IsActionJustPressed(_saveRecordingAction)) SaveRecording(announce: true);
+        if (!SummaryView.Showing || Engine.GetProcessFrames() <= _shownFrame) return; // the key that skipped the ending does nothing else
+        if (Input.IsActionJustPressed(_numbersAction)) SummaryView.ToggleNumbers();
         if (World.CanDescend && Input.IsActionJustPressed(InputSetup.Descend)) Descend();
         else if (World.State.Mission.Completed && Input.IsActionJustPressed(InputSetup.Restart))
             GetTree().ReloadCurrentScene();
@@ -206,6 +231,7 @@ public partial class GameRoot : Node2D
                 // Another town: nothing of the old one may linger on screen or in the keys that are held.
                 SummaryView.Dismiss();
                 Actors.CapturePrevious();
+                Actors.ClearHops();
                 _input.Reset();
                 break;
             case BendResisted resisted:
@@ -217,17 +243,30 @@ public partial class GameRoot : Node2D
             case UniformRefused:
                 RoleView.PointOutUniforms();
                 break;
+            case SetDown down:
+                Actors.Hop(down.ActorId, down.From);
+                break;
             case MissionCompleted:
-                // The verdict shown is the one the descent will carry: both are judged from this stay's part of the log.
-                var layer = World.State.Layer.Number;
-                var next = World.CanDescend ? LayerComposer.Layer(World.LoadedConfig, layer + 1)?.Name : null;
-                var stays = World.DreamWon ? LayerReport.Stays(World) : null;
-                var stay = stays?[^1] ?? LayerReport.Current(World);
-                SummaryView.Show(World.Config.Mission.Name, stay, World.LayerCount, next,
-                    next is null ? null : LayerComposer.CarryOf(World.LoadedConfig, layer + 1, stay.Verdict?.Tier.Id),
-                    stays, stays is null ? null : LayerReport.Overall(World, stays), World.Config.Roles);
+                (var result, Records) = RunResult.Of(World, Records, _newBests);
+                if (!ScriptedMode && StartLayer == 1) RecordsFile.Save(Records); // a run started further down is no whole dream
+                if (World.DreamWon) WakeUp(result);
+                else ShowResult(result);
                 CallDeferred(MethodName.SaveAtMissionEnd); // after this tick finished, so the summary hash matches the final state
                 break;
         }
+    }
+
+    /// <summary>The way out: everything that belongs to playing goes, the ending plays, then the final screen.</summary>
+    private void WakeUp(RunResult result)
+    {
+        Hud.Visible = Vignette.Visible = Overlay.Visible = Awareness.Visible = RoleView.Visible = false;
+        var layers = World.LoadedConfig.Layers?.Layers.Select(l => l.Name).ToList() ?? new List<string> { World.Config.Level.Name };
+        Ending.Start(Train, layers, c => Cue?.Invoke(c), () => ShowResult(result));
+    }
+
+    private void ShowResult(RunResult result)
+    {
+        _shownFrame = Engine.GetProcessFrames();
+        SummaryView.Show(result);
     }
 }

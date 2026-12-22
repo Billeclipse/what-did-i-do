@@ -3,9 +3,13 @@
   // clear nudge first, the plain rule the second time. A line is not repeated and a cause goes quiet once the player has
   // done the thing, but no loss goes without a hint: when nothing new is left, the plain rule of what is most to blame is
   // said again. Which cause a loss had is decided in HintChooser.
-  //   seconds          how long it stays; after pressure.blackoutSeconds any key ends it
+  //   seconds          how long it stays; after pressure.blackoutSeconds a key ends it
+  //   onlyActKeysClose E, Space or Enter, that is: not the walking key still held from the chase
+  //   fitsLoss         the hint is about the act in the line above it (or the escape), not about something else also seen
   //   nothingNoticed   stands in for the first line when nobody had noticed anything (a hunter simply found the player)
   "seconds": 6,
+  "onlyActKeysClose": true,
+  "fitsLoss": true,
   "nothingNoticed": "They were looking for someone, and they found you.",
   "causes": {
     // hunted, and never once hid

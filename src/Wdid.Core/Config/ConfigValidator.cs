@@ -5,6 +5,7 @@ using Wdid.Core.Layers;
 using Wdid.Core.Map;
 using Wdid.Core.Missions;
 using Wdid.Core.Simulation;
+using Wdid.Core.Summary;
 
 namespace Wdid.Core.Config;
 
@@ -21,6 +22,7 @@ public static class ConfigValidator
         var errors = ValidateData(config, objectives);
         ValidateVerdicts(config, errors);
         ValidateHints(config, errors);
+        ValidateTitles(config, errors);
         if (errors.Count == 0) ValidateLayers(config, objectives, errors); // layers are checked against sound base data
         return errors;
     }
@@ -55,6 +57,29 @@ public static class ConfigValidator
             if (!HintCauses.All.Contains(cause)) errors.Add($"hints: unknown cause '{cause}' (known: {string.Join(", ", HintCauses.All)}).");
             if (lines.Count == 0 || lines.Any(string.IsNullOrWhiteSpace)) errors.Add($"hints: cause '{cause}' needs lines, none of them empty.");
         }
+    }
+
+    /// <summary>Every run gets a title, every title asks for numbers that exist, and there is a goal whatever was reached.</summary>
+    private static void ValidateTitles(GameConfig config, List<string> errors)
+    {
+        if (config.Titles is not { } t) return;
+        if (t.Titles.Count == 0 || t.Titles[^1].When.Count > 0) errors.Add("titles: the last title must have no conditions, so that every run gets one.");
+        foreach (var title in t.Titles.SkipLast(1).Where(x => x.When.Count == 0)) errors.Add($"titles: '{title.Id}' has no conditions, so no title after it is ever given.");
+        foreach (var id in t.Titles.GroupBy(x => x.Id).Where(g => g.Count() > 1).Select(g => g.Key)) errors.Add($"titles: id '{id}' is used twice.");
+        foreach (var title in t.Titles)
+        {
+            if (string.IsNullOrWhiteSpace(title.Title) || string.IsNullOrWhiteSpace(title.Text)) errors.Add($"titles: '{title.Id}' needs a title and a text.");
+            foreach (var c in title.When)
+            {
+                if (!RunStats.Names.Contains(c.Stat)) errors.Add($"titles: '{title.Id}' asks for unknown stat '{c.Stat}' (known: {string.Join(", ", RunStats.Names)}).");
+                if (c.Min is null && c.Max is null) errors.Add($"titles: '{title.Id}' needs a min or a max for '{c.Stat}'.");
+            }
+        }
+
+        if (config.Verdicts is not { } v) return; // without verdicts there are no goals to miss
+        var goals = v.Tiers.SkipLast(1).Select(x => x.Id).Append(TitlesConfig.FasterGoal).ToList();
+        foreach (var goal in goals.Where(g => string.IsNullOrWhiteSpace(t.Goals.GetValueOrDefault(g)))) errors.Add($"titles: no goal '{goal}'.");
+        foreach (var goal in t.Goals.Keys.Except(goals)) errors.Add($"titles: unknown goal '{goal}' (known: {string.Join(", ", goals)}).");
     }
 
     /// <summary>The verdict rules and the scale: usable rules, tiers that rise and end open.</summary>
@@ -511,9 +536,26 @@ public static class ConfigValidator
         }
     }
 
+    /// <summary>The train's zones exist, its movements fit into every schedule, and its passengers keep their seats (nobody walks about on a train that is away).</summary>
+    private static void ValidateTrain(GameConfig config, List<string> errors)
+    {
+        if (config.Mission.Train is not { } train) return;
+        var map = new WorldMap(config.Level);
+        foreach (var zone in new[] { train.Zone, train.PlatformZone }.Where(z => map.Zone(z) is null)) errors.Add($"mission: train uses unknown zone '{zone}'.");
+        if (!(train.DoorSeconds > 0 && train.ArriveSeconds > train.DoorSeconds && train.LeaveSeconds > train.DoorSeconds))
+            errors.Add("mission: train needs doorSeconds > 0, and arriveSeconds and leaveSeconds longer than that.");
+        var schedules = config.Mission.Steps.Select(s => s.StartTrain).OfType<TrainScheduleConfig>().Select(s => (s.WaitSeconds, s.NextTrainSeconds))
+            .Concat(config.Mission.Steps.Where(s => s.Objective.Type == CatchTrainObjective.TypeId).Select(s => (s.Objective.TrainWaitSeconds, s.Objective.NextTrainSeconds)));
+        if (schedules.Any(s => s.Item1 <= train.ArriveSeconds || s.Item2 <= train.ArriveSeconds + train.LeaveSeconds))
+            errors.Add("mission: the train must wait longer than arriveSeconds, and stay away longer than leaveSeconds + arriveSeconds.");
+        foreach (var npc in config.Level.Npcs.Where(n => map.TileAt(new GridPos(n.X, n.Y)).ZoneId == train.Zone && n.Routine.Any(r => r.X != n.X || r.Y != n.Y)))
+            errors.Add($"level: NPC '{npc.Id}' rides the train, so its routine must stay on its start tile.");
+    }
+
     private static void ValidateMission(GameConfig config, ObjectiveRegistry objectives, ObjectiveValidation v, List<string> errors)
     {
         if (config.Mission.Steps.Count == 0) errors.Add("mission: no steps.");
+        ValidateTrain(config, errors);
         var stepIds = new HashSet<string>();
         var map = new WorldMap(config.Level);
         foreach (var step in config.Mission.Steps)

@@ -1,0 +1,52 @@
+{
+  // Roles the player can wear. Put one on hidden at one of its uniform spots (ChangeRole, E while hidden); the same again
+  // takes it off. In its home zones the overrides replace the base score of matching norm entries (step and zone weights
+  // still apply); outside them the role gives nothing and entering a zone in it is the act "out_of_role_zone".
+  // An NPC that saw you change ("knowsDisguise") judges you by your own norms and gains knownDisguiseGainMultiplier times
+  // as much from everything it notices. Acts not listed keep their weight (running, Bend, pickpocketing, opening locks).
+  //
+  // Duties: a requester of the worn role (customer, passenger) within duty.requestRadius tiles who sees the player in a
+  // home zone may ask for something (chance per second, one open request at most, cooldownSeconds after one closes).
+  // Serve it with E within serveRange tiles (takes serveSeconds, standing still, never strange); left for duty.seconds
+  // it becomes the act "ignore_duty", which the requester always perceives and real staff notice whenever they can see
+  // the player. Real staff gain realStaffGainMultiplier times as much from every act that is still strange for the role.
+  // layers.json replaces duty.seconds, duty.cooldownSeconds, realStaffGainMultiplier and uniform spots per layer.
+  // opens: the zones the uniform is the way into; its spots (in every layer) must be reachable without entering them.
+  // outOfPlaceOnce: a uniform out of its home zones is noted once per zone and stay in a layer, not at every border crossing.
+  "outOfPlaceOnce": true,
+  "changeSeconds": 1.5,
+  "knownDisguiseGainMultiplier": 2.0,
+  "realStaffGainMultiplier": 1.5,
+  "duty": { "seconds": 8, "cooldownSeconds": 20, "requestRadius": 4, "requestChancePerSecond": 1.0, "serveRange": 1.2, "serveSeconds": 1 },
+  "roles": [
+    {
+      "id": "waiter", "name": "Waiter",
+      "homeZones": ["cafe", "cafe_queue", "kitchen", "restroom"],
+      "opens": ["kitchen"],
+      "uniformSpots": ["restroom"],
+      "realStaff": ["barista", "chef", "kitchen_porter"],
+      "requesters": ["cafe_reader", "cafe_sitter", "cafe_customer_1", "cafe_customer_2", "cafe_customer_3", "cafe_regular"],
+      "overrides": [
+        { "norm": "private", "action": "enter_zone", "requiredTags": ["restricted"], "score": 0 },
+        { "norm": "private", "action": "in_zone", "requiredTags": ["restricted"], "score": 0 },
+        { "norm": "conformity", "action": "cut_queue", "score": 0 },
+        { "norm": "theft", "action": "take_item", "excludedTags": ["pickpocket"], "zones": ["cafe", "cafe_queue"], "score": 0 },
+        { "norm": "linger", "action": "linger", "score": 0 }
+      ]
+    },
+    {
+      "id": "conductor", "name": "Conductor",
+      "homeZones": ["station", "station_gates", "platform", "train"],
+      "opens": ["platform", "train"],
+      "uniformSpots": ["phone_booth"],
+      "realStaff": ["gate_guard", "station_guard"],
+      "requesters": ["passenger_1", "passenger_2", "platform_waiter_1", "platform_waiter_2", "commuter_1", "commuter_2"],
+      "overrides": [
+        { "norm": "conformity", "action": "dodge_fare", "score": 0 },
+        { "norm": "conformity", "action": "against_flow", "score": 0 },
+        { "norm": "discretion", "action": "give_item", "score": 0.2 },
+        { "norm": "linger", "action": "linger", "score": 0 }
+      ]
+    }
+  ]
+}

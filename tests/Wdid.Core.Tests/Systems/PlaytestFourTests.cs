@@ -109,6 +109,8 @@ public sealed class PlaytestFourTests
     public void HandingOverWhileHunted_KeepsTheBriefcase_AndCanBeDoneAgain()
     {
         var (world, events) = AtStep("hand_over", "briefcase");
+        world.State.Mission.TrainPresent = true; // the contact comes with the train
+        world.Tick();
         var contact = Config.Level.Npcs.Single(n => n.Contact);
         Put(world, ObjectiveValidation.Create(Config).ReachableTilesWithin(contact.X, contact.Y, 1.2f).First());
         HuntedTick(world, events, new InteractCommand());

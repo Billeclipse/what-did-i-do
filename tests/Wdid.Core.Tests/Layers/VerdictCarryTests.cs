@@ -103,7 +103,7 @@ public sealed class VerdictCarryTests
 
         world.State.Layer.Number.Should().Be(2);
         world.State.Layer.Carry.Should().BeNull();
-        world.State.Npcs.Should().HaveCount(Config.Level.Npcs.Count + Layer(2).ExtraWatchers.Count);
+        world.State.Everyone.Should().HaveCount(Config.Level.Npcs.Count + Layer(2).ExtraWatchers.Count);
         LayerReport.Stays(world).Should().OnlyContain(s => s.Verdict == null);
     }
 
@@ -138,7 +138,7 @@ public sealed class VerdictCarryTests
         strict.Level.Npcs[^1].Id.Should().Be(Layer(2).ReserveWatchers[0].Id);
         world.State.Layer.Carry.Should().Be("disturbing");
         world.State.Npcs.Where(n => !world.Context.Lookup.Npcs[n.Id].Contact).Should().OnlyContain(n => n.Suspicion == carry.StartSuspicion);
-        world.State.Npcs.Single(n => world.Context.Lookup.Npcs[n.Id].Contact).Suspicion.Should().Be(0);
+        world.State.Everyone.Single(n => world.Context.Lookup.Npcs[n.Id].Contact).Suspicion.Should().Be(0);
         world.Tick();
         world.State.Dream.Tension.Should().BeGreaterThan(5, "starting suspicion is starting tension");
         world.State.Npcs.Should().OnlyContain(n => n.Mood == NpcMood.Friendly, "on edge, not yet staring");
@@ -166,7 +166,7 @@ public sealed class VerdictCarryTests
         world.Tick();
 
         world.State.Layer.Carry.Should().Be("unnoticed");
-        world.State.Npcs.Should().HaveCount(Config.Level.Npcs.Count + Layer(3).ExtraWatchers.Count - 1);
+        world.State.Everyone.Should().HaveCount(Config.Level.Npcs.Count + Layer(3).ExtraWatchers.Count - 1);
         world.Config.Balance.Suspicion.Gain.Should().BeLessThan(LayerComposer.Compose(Config, 3).Balance.Suspicion.Gain);
 
         TestWorlds.Collapse(world);
@@ -176,7 +176,7 @@ public sealed class VerdictCarryTests
 
         world.State.Layer.Number.Should().Be(2);
         world.State.Layer.Carry.Should().BeNull("the layer above has forgotten you: no reward, no grudge");
-        world.State.Npcs.Should().HaveCount(Config.Level.Npcs.Count + Layer(2).ExtraWatchers.Count);
+        world.State.Everyone.Should().HaveCount(Config.Level.Npcs.Count + Layer(2).ExtraWatchers.Count);
         world.State.Npcs.Should().OnlyContain(n => n.Suspicion == 0);
         var thrownOut = world.State.Layer.History[^1];
         thrownOut.Should().Match<LayerVisit>(v => v.Layer == 3 && v.KickedOut && v.Carry == "unnoticed" && v.Verdict != "unnoticed");
@@ -234,7 +234,7 @@ public sealed class VerdictCarryTests
 
         stays.Select(s => s.Verdict!.Tier.Id).Should().Equal("unnoticed", "unnoticed", "unnoticed");
         stays.Select(s => s.Carry).Should().Equal(null, "unnoticed", "unnoticed");
-        world.State.Npcs.Should().HaveCount(Config.Level.Npcs.Count + Layer(3).ExtraWatchers.Count - 1);
+        world.State.Everyone.Should().HaveCount(Config.Level.Npcs.Count + Layer(3).ExtraWatchers.Count - 1);
         world.State.Layer.History.Select(v => v.Verdict).Should().Equal("unnoticed", "unnoticed");
         LayerReport.Overall(world, stays)!.Tier.Id.Should().Be("unnoticed");
     }

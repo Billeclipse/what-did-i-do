@@ -22,17 +22,21 @@ public sealed class HintTests
         private int _anomalies;
         public ActionLog Log { get; } = new();
 
-        public Story Did(string type, params (string Key, string Value)[] properties)
+        public Story Did(string type, params (string Key, string Value)[] properties) => At(Log.Count, type, properties);
+
+        private Story At(long tick, string type, params (string Key, string Value)[] properties)
         {
-            Log.Append(ActionRecord.Create(Log.Count, "player", type, properties: properties.ToDictionary(p => p.Key, p => p.Value)));
+            Log.Append(ActionRecord.Create(tick, "player", type, properties: properties.ToDictionary(p => p.Key, p => p.Value)));
             return this;
         }
 
         /// <summary>A strange act, seen (or heard) by someone unless <paramref name="noticed"/> is false.</summary>
-        public Story Strange(string type, double score = 0.9, bool noticed = true)
+        public Story Strange(string type, double score = 0.9, bool noticed = true, string? zone = null, params string[] tags)
         {
             var id = $"{++_anomalies}";
-            Did(type).Did(ActionTypes.Anomaly, ("anomalyId", id), ("action", type), ("score", score.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("loss", $"They saw: {type}."));
+            var tick = Log.Count;
+            Log.Append(ActionRecord.Create(tick, "player", type, zoneId: zone, tags: tags));
+            At(tick, ActionTypes.Anomaly, ("anomalyId", id), ("action", type), ("score", score.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("loss", $"They saw: {type}."));
             return noticed ? Did(ActionTypes.AnomalyNoticed, ("anomalyId", id), ("strength", "1")) : this;
         }
 
@@ -55,7 +59,7 @@ public sealed class HintTests
         HintCauses.NeverHid => story.Strange(ActionTypes.Run).Hostile(),
         HintCauses.OutOfBreath => story.Strange(ActionTypes.Run).Hostile().Did(ActionTypes.Hide).Did(ActionTypes.OutOfBreath),
         HintCauses.BentInHearing => story.Strange(ActionTypes.Run, 0.2).Strange(ActionTypes.Bend).Hostile().Did(ActionTypes.Hide),
-        HintCauses.NeverUniform => story.Strange(ActionTypes.EnterZone).Hostile().Did(ActionTypes.Hide),
+        HintCauses.NeverUniform => story.Strange(ActionTypes.EnterZone, zone: "kitchen", tags: WellKnownTags.Restricted).Hostile().Did(ActionTypes.Hide),
         HintCauses.IgnoredBell => story.Strange(ActionTypes.IgnoreDuty).Hostile().Did(ActionTypes.Hide),
         HintCauses.SeenChanging => story.Strange(ActionTypes.ChangeClothes).Hostile().Did(ActionTypes.Hide),
         HintCauses.NoTicket => story.Strange(ActionTypes.DodgeFare).Hostile().Did(ActionTypes.Hide),
@@ -180,6 +184,27 @@ public sealed class HintTests
     public void HidingWhileNobodyHunts_IsNotHidingFromTheHunt() =>
         new Story().Did(ActionTypes.Hide).Strange(ActionTypes.Run).Hostile().Lose().Should().Be($"{HintCauses.NeverHid} 1");
 
+    [Fact]
+    public void TheHint_IsAboutTheActNamedAboveIt()
+    {
+        // V1: "They saw you take the briefcase" came with a hint about clothes. No uniform makes that normal, there.
+        var briefcase = new Story().Strange(ActionTypes.TakeItem, zone: "kitchen").Strange(ActionTypes.EnterZone, 0.3, zone: "kitchen", tags: WellKnownTags.Restricted)
+            .Strange(ActionTypes.CutQueue, 0.2).Hostile().Did(ActionTypes.Hide);
+        briefcase.Lose().Should().Be($"{HintCauses.Watched} 1");
+
+        // What a waiter may take from a café table is another matter.
+        new Story().Strange(ActionTypes.TakeItem, zone: "cafe").Hostile().Did(ActionTypes.Hide).Lose().Should().Be($"{HintCauses.NeverUniform} 1");
+    }
+
+    [Fact]
+    public void WithoutTheRule_ItMayStillBeAboutSomethingElse()
+    {
+        var old = Config with { Hints = Config.Hints! with { FitsLoss = false } };
+        var log = new Story().Strange(ActionTypes.TakeItem, zone: "kitchen").Hostile().Did(ActionTypes.Hide).Did(ActionTypes.DreamCollapse).Log;
+
+        HintChooser.Choose(old, log)!.Value.Cause.Should().Be(HintCauses.NeverUniform, "recordings from before V1 replay as they were");
+    }
+
     // ---- in the world
 
     private static readonly int SilentTicks = (int)MathF.Round(Config.Balance.Pressure.BlackoutSeconds / Config.Balance.Simulation.TickSeconds);
@@ -220,6 +245,11 @@ public sealed class HintTests
         world.Enqueue(new MoveCommand(Vec2.Zero));
         world.Tick();
         world.State.Dream.Hint.Should().NotBeNull("letting go of a key is not pressing one");
+        world.Enqueue(new MoveCommand(new Vec2(1, 0)));
+        world.Enqueue(new RunCommand(true));
+        world.Enqueue(new HideCommand());
+        world.Tick();
+        world.State.Dream.Hint.Should().NotBeNull("the keys still held from the chase do not close it");
         world.Enqueue(new InteractCommand());
         world.Tick();
 

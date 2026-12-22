@@ -22,7 +22,7 @@ public sealed class TensionSystem : IWorldSystem
     public static float Compute(WorldContext ctx)
     {
         var cfg = ctx.Balance.Tension;
-        var npcs = ctx.State.Npcs.Where(n => !ctx.Lookup.Npcs[n.Id].Contact).ToList();
+        var npcs = ctx.State.Everyone.Where(n => !ctx.Lookup.Npcs[n.Id].Contact).ToList();
         if (npcs.Count == 0) return Math.Clamp(ctx.State.Dream.AttackPressure, 0, 100);
         var average = npcs.Average(n => n.Suspicion);
         var max = npcs.Max(n => n.Suspicion);

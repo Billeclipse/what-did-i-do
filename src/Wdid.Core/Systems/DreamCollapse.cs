@@ -22,6 +22,7 @@ public static class DreamCollapse
         var mission = state.Mission;
 
         ReturnNpcs(state, mission); // before the player: their free spot depends on who stands where
+        TrainTraffic.SyncRiders(ctx.Config, state, ctx.Map); // back on the train, which may be away by now
         player.Position = Bodies.FreeSpotNear(ctx, mission.Checkpoint, ctx.Balance.Player.Radius, ActorIds.Player);
         player.Velocity = Vec2.Zero;
         player.MoveIntent = Vec2.Zero;
@@ -45,7 +46,7 @@ public static class DreamCollapse
 
         var residual = ctx.Balance.Tension.CollapseResidualSuspicion;
         var uneasyEnter = ctx.Balance.States.UneasyEnter;
-        foreach (var npc in state.Npcs)
+        foreach (var npc in state.Everyone)
         {
             npc.Suspicion = MathF.Min(npc.Suspicion, residual);
             npc.SeesPlayer = false;
@@ -90,7 +91,7 @@ public static class DreamCollapse
     private static void ReturnNpcs(WorldState state, MissionState mission)
     {
         if (mission.CheckpointNpcs is not { } before) return;
-        foreach (var npc in state.Npcs)
+        foreach (var npc in state.Everyone)
         {
             if (before.FirstOrDefault(n => n.Id == npc.Id) is not { } start) continue;
             npc.Position = start.Position;

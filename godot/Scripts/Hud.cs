@@ -259,7 +259,10 @@ public partial class Hud : CanvasLayer
             MiniGameSucceeded => "Calmer. The town forgets a little.",
             MiniGameFailed => "Not quite — no harm done. Try again.",
             TrainDeparted => "The train left without you. Another one will come.",
-            TrainArrived => "A train pulls in.",
+            TrainArriving or TrainArrived => "A train pulls in.",
+            SetDown { ActorId: ActorIds.Player } => TrainTraffic.Of(_world!.Config.Mission.Train, _world.State.Mission).Phase == TrainPhase.Leaving
+                ? "The doors close — you step back onto the platform."
+                : "A train is coming — you step back from the rails.",
             HintShown h => h.Text,
             UniformRefused u => u.Reason,
             BendResisted => "It shudders, groans… and holds. It will not bend.",

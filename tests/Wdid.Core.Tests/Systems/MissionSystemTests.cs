@@ -45,6 +45,7 @@ public sealed class MissionSystemTests
         world.Tick();
         world.Context.CurrentStep.Id.Should().Be("catch_train");
         world.State.Mission.TrainPresent.Should().BeTrue();
+        world.State.Mission.TrainTimer -= world.Config.Mission.Train!.ArriveSeconds; // the first train has rolled in
 
         world.State.Player.Position = new Vec2(31.5f, 2.5f); // on the train, next to the contact
         world.Tick();

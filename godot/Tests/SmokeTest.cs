@@ -5,6 +5,8 @@ using Wdid.Core.Recording;
 using Wdid.Core.Scripting;
 using Wdid.Core.Simulation;
 using Wdid.Core.State;
+using Wdid.Core.Summary;
+using Wdid.Core.Systems;
 
 namespace Wdid.Presentation.Tests;
 
@@ -114,7 +116,7 @@ public partial class SmokeTest : Node
         _summaryText = _root.SummaryView.Showing ? _root.SummaryView.Text : "";
         _layerHudBefore = _root.Hud.LayerText;
         _drawsAtDescent = _root.Actors.DrawCount;
-        _projectionsOnSurface = world.State.Npcs.Count;
+        _projectionsOnSurface = world.State.Everyone.Count();
         _root.Descend();
         _descendedFrames = 0;
     }
@@ -132,6 +134,91 @@ public partial class SmokeTest : Node
         var replay = new ReplayRunner(replayed, recording);
         while (!replay.Finished) { replay.BeforeTick(); replayed.Tick(); }
         return _replayMismatches = replay.Verify();
+    }
+
+    /// <summary>
+    /// Fourth part: a whole careful descent in a scene of its own, for what only a won dream shows — the train rolling in
+    /// under everybody's eyes, the ending and its skip, the final screen — and the records file in every broken state.
+    /// </summary>
+    private List<(string Name, bool Ok)> TheWayOut()
+    {
+        var root = GD.Load<PackedScene>("res://Scenes/Main.tscn").Instantiate<GameRoot>();
+        root.ScriptedMode = true;
+        root.Seed = 7;
+        AddChild(root);
+        var cues = new List<UiCue>();
+        root.Cue += cues.Add;
+        var script = ProjectSettings.GlobalizePath("res://").TrimEnd('/') + "/../scripts/careful-layers.json";
+        var runner = new ScriptRunner(root.World, CommandScript.Load(script));
+        var layerScreen = "";
+        var (rolled, opened, stood, jumped) = (false, false, false, false);
+        var last = 0f;
+        while (!runner.Finished && !root.World.DreamWon)
+        {
+            runner.BeforeTick();
+            root.Step();
+            root.Train.Update(root.World, 1f);
+            var phase = TrainTraffic.Of(root.World.Config.Mission.Train, root.World.State.Mission).Phase;
+            rolled |= phase == TrainPhase.Arriving && root.Train.Offset > 200f && root.Train.Light > 0f && root.World.State.Riding is { Count: 3 };
+            opened |= phase == TrainPhase.Arriving && root.Train.Doors is > 0f and < 1f;
+            stood |= phase == TrainPhase.Standing && root.Train.Offset == 0f && root.Train.Light == 0f;
+            jumped |= root.Train.Visible && phase == TrainPhase.Standing && last > 4f;
+            last = root.Train.Offset;
+            if (root.SummaryView.Showing && root.World.State.Layer.Number == 1) layerScreen = root.SummaryView.Text + root.SummaryView.Cards + root.SummaryView.Stamp;
+        }
+
+        var key = new InputEventKey { Pressed = true, PhysicalKeycode = Key.R };
+        var started = root.Ending.Playing && !root.SummaryView.Showing && !root.Hud.Visible;
+        root.Ending.Advance(1.5f);
+        root.Ending._Input(key);
+        var tooEarly = root.Ending.Playing;
+        var left = root.Train.Offset > 100f;
+        root.Ending.Advance(5f);
+        var woke = root.Ending.Words == "YOU WOKE UP" && root.Ending.Visible;
+        root.Ending._Input(key);
+        var skipped = !root.Ending.Playing && root.SummaryView.Showing;
+        root.SummaryView.Advance(10f);
+        var text = root.SummaryView.Text;
+        root.SummaryView.ToggleNumbers();
+        var checks = new List<(string Name, bool Ok)>
+        {
+            ("the train rolled in with its passengers and its light, opened its doors and stood", rolled && opened && stood && !jumped),
+            ("the screen after a layer: a stamp and one card", layerScreen.EndsWith("1UNNOTICED") && layerScreen.Contains("New best")),
+            ("winning the dream starts the ending, not the final screen", started && left),
+            ("a key skips the ending only after two seconds", tooEarly && woke && skipped),
+            ("the final screen: stamp, title, three cards, the next goal", root.SummaryView.Stamp == "UNNOTICED" && root.SummaryView.Cards == 3 && text.Contains("Draught") && text.Contains("The dream has never") && text.IndexOf("Draught", StringComparison.Ordinal) < text.IndexOf("Layer 1", StringComparison.Ordinal)),
+            ("the numbers wait behind their key", root.SummaryView.ShowsNumbers && root.SummaryView.Settled),
+            ("the ending and the stamp can be heard", new[] { UiCue.LastTrainLeaves, UiCue.WokeUp, UiCue.Stamp, UiCue.NewBest }.All(cues.Contains)),
+            ("a missing, broken or unreadable records file never hurts", BrokenRecordsAreHarmless()),
+        };
+        RemoveChild(root);
+        root.QueueFree();
+        return checks;
+    }
+
+    private static bool BrokenRecordsAreHarmless()
+    {
+        const string path = "user://records-smoke-test.json";
+        var file = ProjectSettings.GlobalizePath(path);
+        var broken = System.IO.Path.ChangeExtension(file, ".broken.json");
+        try
+        {
+            var ok = RecordsFile.Load(path) == DreamRecords.Empty; // missing
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+            foreach (var text in new[] { "", "{ \"overall\": ", "\0\0\0", "[1, 2]" })
+            {
+                System.IO.File.WriteAllText(file, text);
+                ok &= RecordsFile.Load(path).Overall is null && System.IO.File.ReadAllText(broken) == text;
+            }
+
+            RecordsFile.Save(DreamRecords.Empty.WithOverall(null, 342, "wary").Records, path); // over a broken one
+            return ok && RecordsFile.Load(path).Overall == new BestResult(342, null);
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+            System.IO.File.Delete(broken);
+        }
     }
 
     private void Report()
@@ -154,7 +241,7 @@ public partial class SmokeTest : Node
             ("the descent carried that verdict into layer 2", world.State.Layer.Carry is not null && world.State.Layer.History.Count == 1 && world.State.Layer.History[0].Verdict == world.State.Layer.Carry),
             ("HUD showed the layer", _layerHudBefore.StartsWith("Layer 1/3")),
             ("descended into layer 2 through the scene", world.State.Layer.Number == 2 && _events.OfType<LayerChanged>().Any(c => c is { ToLayer: 2, KickedOut: false })),
-            ("layer 2 is a fresh, bigger town on a restarted mission", world.State.Npcs.Count > _projectionsOnSurface && !world.State.Mission.Completed && world.State.Mission.StepIndex == 0),
+            ("layer 2 is a fresh, bigger town on a restarted mission", world.State.Everyone.Count() > _projectionsOnSurface && !world.State.Mission.Completed && world.State.Mission.StepIndex == 0),
             ("summary gone, HUD shows layer 2 and its first goal", !_root.SummaryView.Showing && _root.Hud.LayerText.StartsWith("Layer 2/3") && _root.Hud.MissionText.Contains("1/5")),
             ("the views drew the new town and its look", _root.Actors.DrawCount > _drawsAtDescent && _root.Distortion.Depth > 0),
             ("signs at the counter, the kitchen door and the station", new[] { "ORDER", "STAFF ONLY", "STATION" }.All(t => _root.Signs.Signs.Any(s => s.Text == t))),
@@ -176,6 +263,7 @@ public partial class SmokeTest : Node
             ("the scene's recording replays to the identical state", ReplayMismatches().Count == 0),
         };
 
+        checks.AddRange(TheWayOut());
         foreach (var m in _runner.Messages) GD.Print($"  script: {m}");
         foreach (var d in ReplayMismatches()) GD.Print($"  replay: {d}");
         foreach (var (name, ok) in checks) GD.Print($"  [{(ok ? "x" : " ")}] {name}");

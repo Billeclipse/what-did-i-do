@@ -194,7 +194,7 @@ public sealed class ScriptRunner
             case "run": _world.Enqueue(new RunCommand(s.On)); break;
             case "moveTo": Walk(new MoveToCommand(s.X, s.Y, s.Run)); break;
             case "moveToNpc":
-                var target = _world.State.Npcs.First(n => n.Id == s.Value).Position;
+                var target = _world.State.Everyone.First(n => n.Id == s.Value).Position;
                 Walk(new MoveToCommand((int)MathF.Floor(target.X), (int)MathF.Floor(target.Y), s.Run));
                 break;
             case "interact": _world.Enqueue(new InteractCommand()); break;

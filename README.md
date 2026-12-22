@@ -28,6 +28,7 @@ simulation you can replay tick by tick, and every visual is drawn in code.
 | **H** | hide / leave a hiding spot |
 | **Space**, **1–4** / arrows | calm-down mini-games while hidden (Breathe, Kick / Totem) |
 | **Enter** | after a layer: go one layer deeper |
+| **N** | after a layer: show or hide the numbers |
 | **R** | start over |
 | **F9** | save a recording of the run |
 | **Tab** (hold) | show the whole map |
@@ -43,7 +44,8 @@ While the dream is hostile no mission step can be finished. Get caught and the d
 everyone is back where the step began. A second collapse in the same layer throws you out, one layer up; in layer 1 the
 layer starts over. The game explains little up front: every layer has something of its own to find out, and after a loss
 the dream says what turned it and gives one hint. While you are hunted, hiding places close by light up; pressing H too far
-from one lights up the nearest for a moment. A small arrow at the screen edge points to the current goal when it is off screen. Pursuers get faster with every layer: always faster than you walk, never faster than you run.
+from one lights up the nearest for a moment. A small arrow at the screen edge points to the current goal when it is off screen. Finish the third layer and you wake up; the final screen has a title for how you played, and your
+best results are kept. Pursuers get faster with every layer: always faster than you walk, never faster than you run.
 
 Reading the room without the toasts: a ring around you means someone sees you (pale blue while they are all friendly,
 otherwise the colour of the worst watcher; thicker with more eyes). The screen edge glows only once a watcher is uneasy or
@@ -89,7 +91,8 @@ look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish 
 `docs/screenshots/g3/`) and the UI skin (G4: Pixel UI frames, KenPixel titles, signs, decluttered marks;
 `docs/screenshots/g4/`) are done, and so is **P1, pressure** (limited sprint, no progress
 while the dream is hostile, collapses that cost something) and **P2, distinct layers and hints** (every layer has a rule
-of its own, and a loss earns one hint; `docs/screenshots/p2/`, which spoils them). Next: procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+of its own, and a loss earns one hint; `docs/screenshots/p2/`, which spoils them) and **V1, train and ending** (the train comes and goes, waking up, a final screen
+with best results; `docs/screenshots/v1/`). Next: procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
@@ -156,7 +159,7 @@ Options: `--seed N`, `--script file.json`, `--layer N` (start the script in that
 The Café Dream is three layers deep (`src/Wdid.Core/Data/layers.json`). A layer is the same level and mission under
 modifiers on `balance.json`: norm weights, suspicion gain and decay, shock and alarm radius, vision range and angle,
 tension, chase speed (4.6 / 5.0 / 5.4 tiles/s), extra watchers placed from data, and how strange the picture looks. Layer 1 is the base balance exactly.
-- Finish the mission, read the summary, press **Enter**: one layer deeper — new seed, fresh town, the mission from its
+- Finish the mission, press **Enter**: one layer deeper — new seed, fresh town, the mission from its
   first step. Finishing layer 3 wins the dream.
 - The first collapse in a layer rewinds the step as always; the second one in the same stay throws you up one layer,
   where the mission starts again (`collapsesToKick` per layer); in the first layer, the layer starts over.
@@ -174,6 +177,12 @@ dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/human.jso
 SimRunner ends with one line per stay in a layer (time, first hostile, episodes, collapses, anomalies) and its verdict. A
 script that is thrown out of a layer stops there (`THROWN OUT`); that is an outcome, not a failed wait.
 
+## The train
+`train` in `mission_briefcase.json` names the zone, the riders and the seconds for arriving, leaving and the doors. The arrival is
+the end of the wait before it, so the train stands exactly while it can be boarded. While it is away its riders are not in
+the world (`WorldState.Riding`); whoever is on the rails when it moves is set down on the platform. Without that block the
+train is simply there or not, as in old recordings.
+
 ## Hints
 After every loss the blackout shows two lines. The first says what turned the dream: the `lossText` (`norms.json`) of the
 noticed act that weighed most in the last hostile episode, or `nothingNoticed` when a hunter simply found the player. The
@@ -183,15 +192,17 @@ change of clothes, an ignored bell, a jumped or dodged gate, a cut queue, a unif
 hid while hunted, who ran out of breath in the open, who never tried a uniform, and last the general `watched`. No line
 comes twice while there is a new one, and a cause goes quiet once the player has done the thing, but no loss goes without a
 hint: when nothing new is left, the plain rule of the main cause is said again. The blackout lasts `seconds` (6) for a
-hint; after 1.5 s any game key ends it. SimRunner prints the lines a run got.
+hint; after 1.5 s **E**, **Space** or **Enter** ends it (`onlyActKeysClose`; a
+walking key does not). With `fitsLoss` the hint is about the act the first line names. SimRunner prints the lines a run got.
 
 ## The verdict
 After every layer the dream judges that stay from its part of the action log (`src/Wdid.Core/Data/verdicts.json`: rules
 that score noticed acts, hostile episodes and collapses, and four tiers from "The dream barely noticed you" to "The dream
 found you disturbing"). The verdict travels down (`verdictCarry` in `layers.json`): a clean one keeps a watcher away and
 slows suspicion in the next layer, a bad one makes everyone start on edge, speeds suspicion up and adds a reserve watcher.
-Being thrown out carries nothing. After layer 3 the final screen lists every layer's verdict and the verdict on the whole
-descent. To see what a history does to a layer:
+Being thrown out carries nothing. After layer 3 the final screen stamps the verdict on the whole
+descent, with a card per layer, a title from `titles.json` (the first whose conditions on the log fit) and the next goal. The
+best time and verdict per layer and overall are kept in `user://records.json`; delete it to start over. To see what a history does to a layer:
 ```bash
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json --layer 3 --carry unnoticed --quiet
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json --layer 3 --carry curious --quiet
@@ -284,7 +295,9 @@ Art-update shots at the game's own zoom (2× art at 720p, 3× at 1080p) → `doc
 overview) or `--set g3` (signals and mood: layers 1/2/3 at the same moment, café crowd with the player, shock + alarm,
 hostile chase) or `--set g4` (UI: HUD in play, toasts, mini-game, verdict, kitchen-door chase, layer 2 watched) or `--set p2` (a hint per step, marked hiding places, a
 refused change, the cabinet resisting, the hunters) or `--set p2.1` (the loss screens of the newer causes, H too far away,
-the hostile panel beside a marked bush, the arrow to the goal):
+the hostile panel beside a marked bush, the arrow to the goal) or `--set v1` (the train arriving, standing and leaving, a
+set-down, the layer screen, the ending, the final screen; `--set v1-movie` with `--fixed-fps 30 --write-movie ending.avi`
+records the ending):
 ```bash
 godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn -- --set g2
 godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn -- --set g2

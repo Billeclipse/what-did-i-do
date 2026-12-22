@@ -1,0 +1,62 @@
+{
+  // What the dream says after a loss: first what turned it (the act's lossText in norms.json), below it one hint. Per cause a
+  // clear nudge first, the plain rule the second time. A line is not repeated and a cause goes quiet once the player has
+  // done the thing, but no loss goes without a hint: when nothing new is left, the plain rule of what is most to blame is
+  // said again. Which cause a loss had is decided in HintChooser.
+  //   seconds          how long it stays; after pressure.blackoutSeconds any key ends it
+  //   nothingNoticed   stands in for the first line when nobody had noticed anything (a hunter simply found the player)
+  "seconds": 6,
+  "nothingNoticed": "They were looking for someone, and they found you.",
+  "causes": {
+    // hunted, and never once hid
+    "never_hid": [
+      "They hunt with their eyes. Get out of sight and hide before they reach you.",
+      "When they chase you, run round a corner, stand right next to a glowing hiding place and press H."
+    ],
+    // ran until the breath was gone, and was still in the open
+    "out_of_breath": [
+      "You ran until you could not. Save your breath for reaching a place to hide.",
+      "A sprint (Shift) only lasts a few seconds. Spend it on getting out of sight, then hide (H) before it is gone."
+    ],
+    // a Bend someone noticed turned the town
+    "bent_in_hearing": [
+      "Bending is loud. Whoever stands near notices it, even without looking.",
+      "Bend (Q) only when nobody is within a few steps. Or take the key from the chef's pocket (E) while the chef looks away."
+    ],
+    // did what a uniform makes normal, and never wore one
+    "never_uniform": [
+      "Some people walk in there every day and nobody minds. They wear the right clothes.",
+      "Uniforms hang in some hiding places. Hide there (H) and put one on (E): a waiter may enter the kitchen, a conductor may pass the gate."
+    ],
+    // left a request of the worn role unserved
+    "ignored_bell": [
+      "A bell above someone means they want something from your uniform. Do not leave them waiting.",
+      "When a bell rings above someone, walk up to them and press E before its ring runs out."
+    ],
+    // changed clothes in front of someone
+    "seen_changing": [
+      "A disguise is worth nothing to someone who watched you put it on.",
+      "Hide where the uniform hangs and wait until nobody looks your way. Only then change clothes (E)."
+    ],
+    // jumped the barrier or slipped through the gate
+    "no_ticket": [
+      "Everyone else shows a ticket at the gate. You have one too.",
+      "Walk up to the ticket inspector at the gate, press E and wait until your ticket is checked. Then the gate is yours."
+    ],
+    // ordered without waiting
+    "cut_queue": [
+      "The others were waiting for their turn. So could you.",
+      "Stand in the queue in front of the counter until it is your turn, then order (E)."
+    ],
+    // wore a uniform where it has no business
+    "wrong_uniform": [
+      "A uniform only fits where its work is. Anywhere else it makes people look twice.",
+      "The waiter belongs in the café, the conductor in the station. To take a uniform off, hide where one hangs (H) and press E."
+    ],
+    // anything else: strange, and in plain view
+    "watched": [
+      "It matters less what you do than who is looking when you do it.",
+      "Before you do anything strange, look at the cones of light: wait until nobody faces you, then do it."
+    ]
+  }
+}

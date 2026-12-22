@@ -1,0 +1,33 @@
+{
+  "name": "fail-minigame",
+  "description": "Spotted running in the café, the player slips into the restroom straight away, deliberately fails one calm-down game, then wins one and leaves. Failing must cost only time; the win must calm the town.",
+  "maxSeconds": 240,
+  "steps": [
+    { "do": "note", "text": "walk in, then run through the cafe until people stare" },
+    { "do": "moveTo", "x": 8, "y": 12 },
+    { "wait": "arrived", "timeout": 30 },
+    { "do": "moveTo", "x": 14, "y": 11, "run": true },
+    { "wait": "arrived", "timeout": 30 },
+    { "do": "moveTo", "x": 6, "y": 10, "run": true },
+    { "wait": "arrived", "timeout": 30 },
+    { "do": "moveTo", "x": 5, "y": 8, "run": true },
+    { "wait": "arrived", "timeout": 30 },
+    { "do": "note", "text": "spotted: hide in the restroom right away" },
+    { "do": "moveTo", "x": 2, "y": 3 },
+    { "wait": "arrived", "timeout": 40 },
+    { "do": "enterHiding" },
+    { "wait": "hidden", "timeout": 3 },
+    { "do": "note", "text": "fumble the first calm-down game on purpose" },
+    { "do": "autoMiniGames", "mode": "lose" },
+    { "wait": "miniGameActive", "timeout": 15 },
+    { "wait": "noMiniGame", "timeout": 40 },
+    { "do": "note", "text": "now win one" },
+    { "do": "autoMiniGames", "mode": "win" },
+    { "wait": "miniGamesWon", "count": 1, "timeout": 60 },
+    { "do": "autoMiniGames", "mode": "off" },
+    { "do": "leaveHiding" },
+    { "wait": "notHidden", "timeout": 3 },
+    { "do": "note", "text": "out again: wait for the town to settle" },
+    { "wait": "allFriendly", "timeout": 90 }
+  ]
+}

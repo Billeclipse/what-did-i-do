@@ -1,0 +1,13 @@
+<Project>
+  <!-- Shared settings for every C# project in the repo (including the Godot project). -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <!-- What players get: no debug files, because they (and the path to them inside each dll) name the folders of the machine that built it. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>

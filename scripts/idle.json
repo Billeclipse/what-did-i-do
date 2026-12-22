@@ -1,0 +1,6 @@
+{
+  "name": "idle",
+  "description": "Stand at the start for 60 s and let the town live (M2 smoke run).",
+  "maxSeconds": 60,
+  "steps": [ { "wait": "seconds", "seconds": 60 } ]
+}

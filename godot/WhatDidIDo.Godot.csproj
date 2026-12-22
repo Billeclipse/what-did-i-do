@@ -1,0 +1,19 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <!-- Presentation only: thin adapters over Wdid.Core. No game rules here. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Wdid.Presentation</RootNamespace>
+  </PropertyGroup>
+  <!-- The released game: no tests and no documentation files. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <Compile Remove="Tests/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\src\Wdid.Core\Wdid.Core.csproj" />
+    <ProjectReference Include="..\src\Wdid.Judgment\Wdid.Judgment.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,37 @@
+{
+  // The words of the final screen. They judge nothing and change nothing in the dream, so this file is not part of the
+  // data version: rewriting a title never invalidates a recording.
+  //
+  // titles: how this player played. The first one whose conditions all hold is given, so the rare ones come first and the
+  // last one has no conditions. A stat is counted over the whole run, every stay in every layer:
+  //   seconds, noticed (strange acts someone saw), hostile (episodes), collapses, thrownOut (stays that ended upwards),
+  //   changes (uniforms put on), hides, bends, gamesWon, gamesLost, served, ignored (requests of a worn role)
+  "titles": [
+    { "id": "ghost", "title": "The Draught in the Room", "text": "Doors moved. Nobody saw by whom.",
+      "when": [{ "stat": "noticed", "max": 3 }] },
+    { "id": "one_too_many", "title": "One Collapse Too Many", "text": "It threw you out. You knocked again.",
+      "when": [{ "stat": "thrownOut", "min": 1 }] },
+    { "id": "hunted", "title": "Most Wanted", "text": "By the end, everybody down there knew your face.",
+      "when": [{ "stat": "hostile", "min": 5 }] },
+    { "id": "wardrobe", "title": "A Coat for Every Occasion", "text": "Nobody could say what you really wore.",
+      "when": [{ "stat": "changes", "min": 8 }] },
+    { "id": "express", "title": "The Early Train", "text": "In and out before the coffee was cold.",
+      "when": [{ "stat": "seconds", "max": 270 }] },
+    { "id": "employee", "title": "Employee of the Night", "text": "You did not work there. You worked well there.",
+      "when": [{ "stat": "served", "min": 3 }, { "stat": "ignored", "max": 0 }] },
+    { "id": "cupboard", "title": "Lives in Cupboards", "text": "You know the inside of everything.",
+      "when": [{ "stat": "hides", "min": 7 }] },
+    { "id": "polite", "title": "The Polite Stranger", "text": "A little odd, they said. But no trouble.",
+      "when": [{ "stat": "hostile", "max": 0 }] },
+    { "id": "sleepwalker", "title": "The Sleepwalker", "text": "You got there. Do not ask how." }
+  ],
+
+  // goals: the one line about what to try next, by the mildest overall verdict not reached yet (tier ids of verdicts.json);
+  // "faster" once the mildest is reached ({time} is the best time so far).
+  "goals": {
+    "wary": "The dream has never been merely wary of you.",
+    "curious": "The dream has never been just curious about you.",
+    "unnoticed": "The dream has never barely noticed you.",
+    "faster": "The dream has never let you go in less than {time}."
+  }
+}

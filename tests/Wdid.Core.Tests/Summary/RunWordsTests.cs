@@ -69,7 +69,7 @@ public sealed class RunWordsTests
     public void Records_KeepTheBestTimeAndTheBestVerdict_EachOnItsOwn()
     {
         var (first, isNew) = DreamRecords.Empty.WithLayer(Config.Verdicts, 2, 120, "wary");
-        isNew.Should().Be(new NewBest(true, true));
+        isNew.Should().Be(new NewBest(false, false, First: true), "a first result beats nothing");
 
         var (second, slowerButCalmer) = first.WithLayer(Config.Verdicts, 2, 150, "unnoticed");
         slowerButCalmer.Should().Be(new NewBest(false, true));
@@ -111,7 +111,7 @@ public sealed class RunWordsTests
 
         intact.Should().BeFalse();
         read.Should().BeEquivalentTo(DreamRecords.Empty);
-        read.WithOverall(Config.Verdicts, 1, "wary").New.Time.Should().BeTrue();
+        read.WithOverall(Config.Verdicts, 1, "wary").New.First.Should().BeTrue();
     }
 
     [Fact]

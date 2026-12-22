@@ -146,11 +146,12 @@ public partial class SmokeTest : Node
         root.ScriptedMode = true;
         root.Seed = 7;
         AddChild(root);
+        root.Records = DreamRecords.Empty.WithLayer(root.World.LoadedConfig.Verdicts, 2, 999, "disturbing").Records; // only layer 2 was ever finished
         var cues = new List<UiCue>();
         root.Cue += cues.Add;
         var script = ProjectSettings.GlobalizePath("res://").TrimEnd('/') + "/../scripts/careful-layers.json";
         var runner = new ScriptRunner(root.World, CommandScript.Load(script));
-        var layerScreen = "";
+        var (layerScreen, secondScreen) = ("", "");
         var (rolled, opened, stood, jumped) = (false, false, false, false);
         var last = 0f;
         while (!runner.Finished && !root.World.DreamWon)
@@ -165,6 +166,7 @@ public partial class SmokeTest : Node
             jumped |= root.Train.Visible && phase == TrainPhase.Standing && last > 4f;
             last = root.Train.Offset;
             if (root.SummaryView.Showing && root.World.State.Layer.Number == 1) layerScreen = root.SummaryView.Text + root.SummaryView.Cards + root.SummaryView.Stamp;
+            if (root.SummaryView.Showing && root.World.State.Layer.Number == 2) secondScreen = root.SummaryView.Text;
         }
 
         var key = new InputEventKey { Pressed = true, PhysicalKeycode = Key.R };
@@ -183,7 +185,8 @@ public partial class SmokeTest : Node
         var checks = new List<(string Name, bool Ok)>
         {
             ("the train rolled in with its passengers and its light, opened its doors and stood", rolled && opened && stood && !jumped),
-            ("the screen after a layer: a stamp and one card", layerScreen.EndsWith("1UNNOTICED") && layerScreen.Contains("New best")),
+            ("the screen after a layer: a stamp and one card", layerScreen.EndsWith("1UNNOTICED") && layerScreen.Contains("layer 1 of 3")),
+            ("a first result says so; only a beaten one is a new best", layerScreen.Contains("First time") && !layerScreen.Contains("New best") && secondScreen.Contains("New best") && !secondScreen.Contains("First time")),
             ("winning the dream starts the ending, not the final screen", started && left),
             ("a key skips the ending only after two seconds", tooEarly && woke && skipped),
             ("the final screen: stamp, title, three cards, the next goal", root.SummaryView.Stamp == "UNNOTICED" && root.SummaryView.Cards == 3 && text.Contains("Draught") && text.Contains("The dream has never") && text.IndexOf("Draught", StringComparison.Ordinal) < text.IndexOf("Layer 1", StringComparison.Ordinal)),

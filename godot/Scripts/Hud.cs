@@ -159,7 +159,7 @@ public partial class Hud : CanvasLayer
         }
 
         var help = UiSkin.Label(12);
-        help.Text = "WASD move · Shift run · E interact · Q bend · H hide";
+        help.Text = "WASD move · Shift run · E interact · Q bend · H hide · Esc pause";
         help.Modulate = new Color(1, 1, 1, 0.6f);
         AddChild(help);
         Pin(help, 1, 1, -Margin, -8);

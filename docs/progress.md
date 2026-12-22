@@ -27,6 +27,7 @@
 | P2 – Distinct layers and hints | ✅ done |
 | P2.1 – Fixes from playtest 4 | ✅ done |
 | V1 – Train and ending | ✅ done |
+| R5a – Title screen and options | ✅ done |
 
 ## M1 – Scaffold
 - Solution `WhatDidIDo.sln` with `Wdid.Core`, `Wdid.Judgment`, two xUnit test projects and `Wdid.SimRunner`.
@@ -1071,6 +1072,23 @@ is frozen: no chase, suspicion, sprint or layer number changed.
   managed bytes/frame.
 
 **Next:** R5 (procedural audio) and R6 (release). R6 must know that exact state hashes differ between Windows and Linux.
+
+## R5a — Title screen and options (2026-12-22)
+Presentation only; the balance stays frozen.
+- **Title** (`TitleScreen`, now the main scene): the painting over the whole window, cropped and never stretched, the logo in its
+  dark wall, Start dreaming / Options / Quit on its counter, the best result in one line. A very slow drift, a flickering
+  lamp. Tests and tools still start `Main.tscn` directly.
+- **Pause** (`PauseMenu`): Esc or losing the window's focus. Continue, Options, Restart, Back to title. Esc on the final
+  screen goes to the title.
+- **Options** (`OptionsView`, the same in both places): volume, effects, ambience, mute, fullscreen, the list of keys. Kept in
+  `user://settings.json` with the care of `records.json` (both through `SafeFile`).
+- **Keyboard and mouse** in every menu: arrows or W/S, Enter or Space, Esc back.
+- **"New best"** only when an older result was beaten; a first result says "First time".
+- **Old tests changed:** `RunWordsTests` (a first result is `First`, not a new best), `SmokeTest` (the same on both screens).
+- Screenshots: `docs/screenshots/r5/` (title with and without a best result, options, pause; 720p and 1080p, as JPEG).
+- **Verify:** `dotnet test` 657 passing; all 14 scripts on seeds 1–5 and 7 print the same as before (84 of 84); Godot smoke,
+  the new `MenuTest` (title, options, pause, focus, restart, final screen with real key and mouse events; a run with three pauses
+  replays exactly; the settings file in every broken state) and 6 min soak green, worst 0 managed bytes/frame.
 
 ## Top 5 ideas for the next iteration
 1. **Post-game verdict** on top of `LevelSummary.Replay` + `Judge.EvaluateLog` (e.g. "The dream found you… peculiar"), and

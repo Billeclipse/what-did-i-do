@@ -29,6 +29,7 @@ public partial class GameRoot : Node2D
     private readonly Dictionary<int, NewBest> _newBests = new();
     private LevelObjectsView _objects = null!;
     private ulong _shownFrame;
+    private ulong _resumedFrame, _resumedPhysicsFrame;
     private string _startedAt = "";
     private string? _recordingPath;
 
@@ -64,8 +65,12 @@ public partial class GameRoot : Node2D
     public SummaryView SummaryView { get; private set; } = null!;
     public EndingView Ending { get; private set; } = null!;
 
-    /// <summary>The player's best results; saved in real play only.</summary>
-    public DreamRecords Records { get; private set; } = DreamRecords.Empty;
+    public PauseMenu Pause { get; private set; } = null!;
+
+    /// <summary>The player's best results; read and saved in real play only (tests set their own).</summary>
+    public DreamRecords Records { get; set; } = DreamRecords.Empty;
+
+    private bool KeepsFiles => !ScriptedMode && !App.Of(this).Rehearsal;
 
     /// <summary>Moments of the presentation that no Core event marks (for sound).</summary>
     public event Action<UiCue>? Cue;
@@ -78,7 +83,6 @@ public partial class GameRoot : Node2D
 
     public override void _Ready()
     {
-        InputSetup.EnsureActions();
         RenderingServer.SetDefaultClearColor(Palette.Background);
         var config = GameDataLoader.LoadDefault();
         var seed = Seed != 0 ? Seed : (ulong)Time.GetTicksUsec();
@@ -87,7 +91,8 @@ public partial class GameRoot : Node2D
         _recorder = new CommandRecorder(seed, World.State.Layer.Number);
         World.Recorder = _recorder;
         _startedAt = Time.GetDatetimeStringFromSystem();
-        if (!ScriptedMode)
+        if (!ScriptedMode) App.Of(this).UseSavedSettings(); // the editor can start this scene without the title
+        if (KeepsFiles)
         {
             Records = RecordsFile.Load();
             _recordingPath = $"{RecordingsDir}/run-{_startedAt.Replace(':', '-').Replace('T', '_')}.json";
@@ -141,6 +146,9 @@ public partial class GameRoot : Node2D
         AddChild(Ending);
         SummaryView = new SummaryView { Cue = c => Cue?.Invoke(c) };
         AddChild(SummaryView);
+        Pause = new PauseMenu();
+        Pause.Bind(this);
+        AddChild(Pause);
 
         Bus.Subscribe(OnWorldEvent);
         GD.Print($"What Did I Do? loaded '{config.Level.Name}' with {World.State.Npcs.Count} projections (seed {seed}, layer {World.State.Layer.Number} of {World.LayerCount}).");
@@ -150,7 +158,7 @@ public partial class GameRoot : Node2D
     public override void _PhysicsProcess(double delta)
     {
         if (ScriptedMode || _clock is null) return;
-        if (!World.State.Mission.Completed) _input.Poll(World);
+        if (!World.State.Mission.Completed && Engine.GetPhysicsFrames() > _resumedPhysicsFrame) _input.Poll(World);
         var steps = _clock.Advance(delta);
         for (var i = 0; i < steps; i++) Step();
     }
@@ -159,7 +167,7 @@ public partial class GameRoot : Node2D
     {
         Actors.Alpha = ScriptedMode || _clock is null ? ScriptedAlpha : (float)_clock.Alpha;
         Train.Update(World, Actors.Alpha);
-        if (ScriptedMode) return;
+        if (ScriptedMode || Engine.GetProcessFrames() <= _resumedFrame) return;
         if (Ending.Playing) Ending.Advance((float)delta);
         if (Input.IsActionJustPressed(_saveRecordingAction)) SaveRecording(announce: true);
         if (!SummaryView.Showing || Engine.GetProcessFrames() <= _shownFrame) return; // the key that skipped the ending does nothing else
@@ -168,6 +176,9 @@ public partial class GameRoot : Node2D
         else if (World.State.Mission.Completed && Input.IsActionJustPressed(InputSetup.Restart))
             GetTree().ReloadCurrentScene();
     }
+
+    /// <summary>The key that closed the pause menu must not also jump, close a hint or go a layer deeper.</summary>
+    public void OnResumed() => (_resumedFrame, _resumedPhysicsFrame) = (Engine.GetProcessFrames() + 1, Engine.GetPhysicsFrames() + 1);
 
     /// <summary>
     /// Goes one layer deeper once the mission is finished (also used by the smoke test): sends the command and runs the
@@ -184,7 +195,7 @@ public partial class GameRoot : Node2D
     public override void _ExitTree() => SaveRecording(announce: false);
 
     /// <summary>
-    /// Writes the recording (overwriting this run's file). Returns the absolute path, or null in scripted mode. Allocates,
+    /// Writes the recording (overwriting this run's file). Returns the absolute path, or null in tests and tools. Allocates,
     /// so it only runs on F9, at the end of the mission and when the scene exits — never per frame.
     /// </summary>
     public string? SaveRecording(bool announce)
@@ -248,7 +259,7 @@ public partial class GameRoot : Node2D
                 break;
             case MissionCompleted:
                 (var result, Records) = RunResult.Of(World, Records, _newBests);
-                if (!ScriptedMode && StartLayer == 1) RecordsFile.Save(Records); // a run started further down is no whole dream
+                if (KeepsFiles && StartLayer == 1) RecordsFile.Save(Records); // a run started further down is no whole dream
                 if (World.DreamWon) WakeUp(result);
                 else ShowResult(result);
                 CallDeferred(MethodName.SaveAtMissionEnd); // after this tick finished, so the summary hash matches the final state

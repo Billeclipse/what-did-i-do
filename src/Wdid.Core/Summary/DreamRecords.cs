@@ -58,8 +58,9 @@ public sealed record DreamRecords
     {
         // A tier the data no longer has ranks last, so it is replaced by any that exists.
         int Rank(string? tier) => verdicts?.Tiers.ToList().FindIndex(t => t.Id == tier) is >= 0 and var i ? i : int.MaxValue;
-        var isNew = new NewBest(old is null || seconds < old.Seconds, Rank(verdict) < Rank(old?.Verdict));
-        return (new BestResult(isNew.Time ? seconds : old!.Seconds, isNew.Verdict ? verdict : old?.Verdict), isNew);
+        if (old is null) return (new BestResult(seconds, Rank(verdict) < int.MaxValue ? verdict : null), new NewBest(false, false, First: true));
+        var isNew = new NewBest(seconds < old.Seconds, Rank(verdict) < Rank(old.Verdict));
+        return (new BestResult(isNew.Time ? seconds : old.Seconds, isNew.Verdict ? verdict : old.Verdict), isNew);
     }
 
     private static bool IsSound(BestResult? result) => result is { Seconds: > 0 } && double.IsFinite(result.Seconds);

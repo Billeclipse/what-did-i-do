@@ -1,8 +1,9 @@
 # Credits — third-party art
 
-Every pack below is **CC0 1.0** (public domain dedication): no attribution is required, but it is given here gladly.
+Every pack in this table is **CC0 1.0** (public domain dedication): no attribution is required, but it is given here gladly.
 Only the files the project draws are in the repo, under `godot/assets/<pack>/`, each folder with the pack's own licence
-file (design-art A6). Nothing paid, nothing non-CC0. Total under `godot/assets/` at G4: 0.22 MB (budget 5 MB).
+file (design-art A6). Nothing paid; the only files that are not CC0 are the key art below. Total under `godot/assets/` at
+R5: 1.0 MB (budget 5 MB).
 
 | Pack | Author | Version / date | Where it was downloaded | Licence | In the repo |
 | --- | --- | --- | --- | --- | --- |
@@ -19,3 +20,12 @@ Pixel UI pack, Kenney Fonts and the Emotes Pack are the same zips Stop Playing G
 The packs were fetched from Kenney's own OpenGameArt uploads (scripted downloads from kenney.nl were refused for Stop
 Playing GOD!, so OpenGameArt was used directly); the licence files inside the zips are the ones copied. The unzipped
 packs live outside the repo in `C:\dev\wdid-art-source\`. Which sprite each game thing uses: `docs/art-inventory.md`.
+
+## Key art — not CC0, not under the MIT licence
+| File | What | Made by |
+| --- | --- | --- |
+| `godot/assets/key-art/title-background.jpg` | the painting behind the title screen | the project owner, **AI-generated** with the tools in Picsart, December 2026 |
+| `godot/assets/key-art/title-logo.png` | the "What Did I Do?" lettering | the same |
+
+These two files are the one exception to the CC0-only rule (`docs/decisions.md`, R5a). They are **not** covered by the
+repository's MIT licence and not offered under CC0: do not reuse them outside this game without asking the owner.

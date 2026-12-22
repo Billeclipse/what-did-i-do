@@ -945,3 +945,20 @@ Format: date — decision. *Reason.* Alternatives considered.
 - **A damaged records file is copied, then replaced.** *The game must not stop, and nothing of the player's should be lost
   silently.*
 - **Sounds of the screen are `UiCue`s, not Core events.** *Core knows no stamp.*
+
+## 2026-12-22 — R5a: title screen and options
+- **Two pictures that are not CC0** (`godot/assets/key-art/`): the title painting and the logo, made by the owner with AI
+  tools in Picsart. *The owner approved this one exception to the CC0-only rule.* They have their own section in
+  `docs/credits.md`, are outside the MIT licence, and the art rule names them in `CLAUDE.md`, `AGENTS.md` and the plan.
+- **The painting is cropped, moved and lit in a shader**, not by moving a node. *The project snaps 2D nodes to whole pixels,
+  so a slow drift would step.* On other screen shapes the crop keeps more of the left and the top, for the menu and the logo.
+- **Pausing stops the scene tree and nothing else.** *No tick, no command, no time: the recording cannot know.* The key that
+  closes the menu is ignored by the game for two frames, *or Space on "Continue" would also jump*.
+- **`App` is an autoload** (settings, audio buses). *They must outlive a scene change, and R5b's sounds too.* It reads the
+  player's settings only when the title or a real game starts; tests and tools set `Rehearsal` and touch no file or window.
+- **Restart and "Back to title" do not ask.** *The run so far is saved as a recording either way.*
+- **Settings are written when the options close**, not on every step of a slider.
+- **"First time" instead of "New best" on a first result**, without a sound cue. `NewBest.First` is new in Core's records; no
+  simulation rule reads it.
+- **godot-check builds before it imports.** *Godot reports an error when an autoload's code does not exist yet*, which also
+  shows once in a fresh clone opened before the first build.

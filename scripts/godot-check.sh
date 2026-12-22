@@ -18,9 +18,10 @@ run() {
   if grep -iE "$bad_lines" "$log" >/dev/null; then echo "!! error/leak lines found:"; grep -iE "$bad_lines" "$log"; fail=1; fi
   if [ -n "$expect" ] && ! grep -q "$expect" "$log"; then echo "!! '$expect' not printed"; fail=1; fi
 }
+run "" dotnet build godot/WhatDidIDo.Godot.csproj # first: the autoload has to exist when Godot starts
 run "" godot --headless --path godot --import
-run "" dotnet build godot/WhatDidIDo.Godot.csproj
 run "SMOKE TEST PASSED" godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 900
+run "MENU TEST PASSED" godot --headless --path godot res://Tests/MenuTest.tscn --quit-after 6000
 run "SOAK TEST PASSED" godot --headless --path godot res://Tests/SoakTest.tscn -- --minutes "$soak_minutes" --script "$PWD/scripts/chaotic.json" --script "$PWD/scripts/chaotic-role.json" --script "$PWD/scripts/conductor-role.json"
 rm -f "$log"
 if [ $fail -ne 0 ]; then echo "GODOT CHECKS FAILED"; exit 1; fi

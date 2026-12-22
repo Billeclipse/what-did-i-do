@@ -84,7 +84,11 @@ public partial class SummaryView : CanvasLayer
             Step(Add(_stack, Centred(18, Gold), r.Won ? $"“{verdict.Tier.Title}.” It took you {time}." : $"“{verdict.Tier.Title}.” {verdict.Tier.Text}"));
         }
 
-        if (r.Won && Best(r.NewOverall) is { } best) StepBest(Add(_stack, Centred(14, Palette.PlayerMarker, pixel: true), best));
+        if (r.Won && Best(r.NewOverall) is { } best)
+        {
+            Step(Add(_stack, Centred(14, r.NewOverall.Any ? Palette.PlayerMarker : UiSkin.Muted, pixel: true), best));
+            if (r.NewOverall.Any) MarkBest();
+        }
 
         var front = new VBoxContainer();
         front.AddThemeConstantOverride("separation", 10);
@@ -111,7 +115,7 @@ public partial class SummaryView : CanvasLayer
             Step(Add(_stack, Centred(15, UiSkin.Text), $"Enter: go deeper — {next}"));
         }
 
-        Step(Add(_stack, Centred(13, UiSkin.Muted), r.Won ? "R: dream again · N: the numbers" : "N: the numbers · R: start over"));
+        Step(Add(_stack, Centred(13, UiSkin.Muted), r.Won ? "R: dream again · N: the numbers · Esc: title" : "N: the numbers · R: start over"));
         _panel.Visible = true;
         _panel.OffsetLeft = _panel.OffsetRight = _panel.OffsetTop = _panel.OffsetBottom = 0;
         Advance(0);
@@ -200,13 +204,15 @@ public partial class SummaryView : CanvasLayer
         var thrownOut = r.Descent?.Count(s => s.Layer == stay.Layer && s.Outcome == LayerOutcome.KickedOut) ?? 0;
         if (thrownOut > 0) Add(stack, Centred(12, UiSkin.Muted, width: 0), $"thrown out {thrownOut}×");
         Step(card);
-        if (Best(r.NewBests.GetValueOrDefault(stay.Layer)) is not { } best) return;
-        Add(stack, Centred(12, Palette.PlayerMarker, pixel: true, width: 0), best);
-        MarkBest();
+        var isNew = r.NewBests.GetValueOrDefault(stay.Layer);
+        if (Best(isNew) is not { } best) return;
+        Add(stack, Centred(12, isNew.Any ? Palette.PlayerMarker : UiSkin.Muted, pixel: true, width: 0), best);
+        if (isNew.Any) MarkBest();
     }
 
     private static string? Best(NewBest best) => best switch
     {
+        { First: true } => "First time",
         { Time: true, Verdict: true } => "New best",
         { Time: true } => "New best time",
         { Verdict: true } => "New best verdict",
@@ -236,12 +242,6 @@ public partial class SummaryView : CanvasLayer
 
     /// <summary>Makes a part appear after the ones before it.</summary>
     private void Step(Control part) => _steps.Add(part);
-
-    private void StepBest(Control part)
-    {
-        Step(part);
-        MarkBest();
-    }
 
     /// <summary>The first "new best" on the screen is the one that is heard.</summary>
     private void MarkBest()

@@ -17,8 +17,8 @@ namespace Wdid.Presentation.Tests;
 /// <c>--set p2.1</c>: the loss screen of each cause P2.1 added, H pressed too far away, the hostile panel beside a marked bush, the arrow to the goal.
 /// <c>--set v1</c>: the train arriving, opening its doors and leaving, a player set down, the layer screen, the ending step by
 /// step, the final screen (of <c>careful-layers.json</c> and of playtest 5). <c>--set v1-movie</c>: the last hand-over and the whole
-/// ending in real time, for <c>--write-movie</c>. Run it once per window size:
-/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1|v1] [--out &lt;dir&gt;]</c>.
+/// ending in real time, for <c>--write-movie</c>. <c>--set r5</c>: title, options and pause menu (saved as JPEG, the title is a painting). Run it once per window size:
+/// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1|v1|r5] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
 {
@@ -42,6 +42,7 @@ public sealed partial class WorldShots : Node
                 if (args[i] == "--out") _out = args[i + 1];
             }
 
+            App.Of(this).Rehearsal = true;
             DirAccess.MakeDirRecursiveAbsolute(_out);
             if (set == "g1") await World();
             else if (set == "g3") await Signals();
@@ -50,6 +51,7 @@ public sealed partial class WorldShots : Node
             else if (set == "p2.1") await Losses();
             else if (set == "v1") await TrainAndEnding();
             else if (set == "v1-movie") await EndingMovie();
+            else if (set == "r5") await Menus();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             GetTree().Quit(0);
@@ -283,6 +285,29 @@ public sealed partial class WorldShots : Node
         }
     }
 
+    private async Task Menus()
+    {
+        var title = GD.Load<PackedScene>("res://Scenes/Title.tscn").Instantiate<TitleScreen>();
+        AddChild(title);
+        await Save("title-first-run", "jpg");
+        title.ShowBest(new Wdid.Core.Summary.DreamRecords { Overall = new Wdid.Core.Summary.BestResult(342, "wary") });
+        await Save("title", "jpg");
+        title.OpenOptions();
+        await Save("title-options", "jpg");
+        RemoveChild(title);
+        title.QueueFree();
+
+        var runner = Start("res://Tests/smoke_script.json");
+        Play(runner, () => _root.World.TimeSeconds >= 4);
+        ProcessMode = ProcessModeEnum.Always;
+        _root.ProcessMode = ProcessModeEnum.Pausable;
+        for (var i = 0; i < 30; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); // the camera arrives
+        _root.Pause.Open();
+        await Save("pause", "jpg");
+        _root.Pause.OpenOptions();
+        await Save("pause-options", "jpg");
+    }
+
     private async Task LossAfter(string cause, string? role, int x, int y, Action act, params ICommand[] commands)
     {
         Start("res://Tests/smoke_script.json");
@@ -374,11 +399,17 @@ public sealed partial class WorldShots : Node
         camera.Position = CameraRig.Centre(target, map, canvas / zoom);
         _root.AddChild(camera);
         camera.MakeCurrent();
+        await Save(name);
+        camera.QueueFree();
+    }
+
+    private async Task Save(string name, string type = "png")
+    {
         for (var i = 0; i < 4; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var image = GetViewport().GetTexture().GetImage();
-        var path = $"{_out}/{name}-{GetWindow().Size.Y}p.png";
-        image.SavePng(path);
-        GD.Print($"Saved {path} ({image.GetWidth()}x{image.GetHeight()}, zoom {zoom:0.###})");
-        camera.QueueFree();
+        var path = $"{_out}/{name}-{GetWindow().Size.Y}p.{type}";
+        if (type == "jpg") image.SaveJpg(path, 0.9f);
+        else image.SavePng(path);
+        GD.Print($"Saved {path} ({image.GetWidth()}x{image.GetHeight()})");
     }
 }

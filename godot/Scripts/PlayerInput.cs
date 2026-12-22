@@ -14,6 +14,7 @@ public sealed class PlayerInput
 {
     private Vec2 _lastMove;
     private bool _lastRun;
+    private bool _miniHeld;
 
     /// <summary>
     /// Forgets what was last sent, so held keys are sent again: after a layer change the player state is new and knows
@@ -46,6 +47,11 @@ public sealed class PlayerInput
             _lastRun = run;
         }
 
+        // Also true when the key was let go while the game was paused, where nobody polled.
+        var miniHeld = Input.IsActionPressed(InputSetup.MiniAction);
+        var miniReleased = Input.IsActionJustReleased(InputSetup.MiniAction) || (_miniHeld && !miniHeld);
+        _miniHeld = miniHeld;
+
         if (Input.IsActionJustPressed(InputSetup.Hide)) world.Enqueue(new HideCommand());
 
         // The hint after a loss also closes with Enter; anywhere else that key means something only once a layer is done.
@@ -57,7 +63,7 @@ public sealed class PlayerInput
             if (Input.IsActionJustPressed(InputSetup.Interact)) world.Enqueue(new ChangeRoleCommand());
             if (!playing) return;
             if (Input.IsActionJustPressed(InputSetup.MiniAction)) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Press));
-            if (Input.IsActionJustReleased(InputSetup.MiniAction)) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Release));
+            if (miniReleased) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Release));
             for (var i = 0; i < InputSetup.MiniSymbols.Length; i++)
                 if (Input.IsActionJustPressed(InputSetup.MiniSymbols[i])) world.Enqueue(new MiniGameInputCommand(MiniGameInput.Choose(i)));
             return;

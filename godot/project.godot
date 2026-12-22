@@ -12,8 +12,12 @@ config_version=5
 
 config/name="What Did I Do?"
 config/description="Prototype: a dream that attacks you when you behave strangely."
-run/main_scene="res://Scenes/Main.tscn"
+run/main_scene="res://Scenes/Title.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+
+[autoload]
+
+App="*res://Scripts/App.cs"
 
 [display]
 

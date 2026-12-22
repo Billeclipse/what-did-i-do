@@ -6,7 +6,7 @@ quiet café and the Projections start watching; take something in plain sight an
 luck and the whole town turns on you.*
 
 A top-down stealth-of-manners game in Godot 4 / C#. Every glance, every alarm and every chase comes from a deterministic
-simulation you can replay tick by tick, and every visual is drawn in code.
+simulation you can replay tick by tick.
 
 <!-- GIF placeholder: a 10–15 s loop (walk into the café, get noticed, hide, calm down, catch the train).
      Added in milestone R6; see docs/GDD-roles.md §4.10. -->
@@ -29,8 +29,9 @@ simulation you can replay tick by tick, and every visual is drawn in code.
 | **Space**, **1–4** / arrows | calm-down mini-games while hidden (Breathe, Kick / Totem) |
 | **Enter** | after a layer: go one layer deeper |
 | **N** | after a layer: show or hide the numbers |
-| **R** | start over |
+| **R** | after a layer: start over |
 | **F9** | save a recording of the run |
+| **Esc** | pause (also when the window loses focus): continue, options, restart, back to title |
 | **Tab** (hold) | show the whole map |
 
 ### How it plays
@@ -65,15 +66,15 @@ eye: they know, and the role does nothing in front of them.
 
 ## Build from source
 Requirements: the **.NET 8 SDK** and the **Godot 4.7.2 .NET** editor (the standard Godot build cannot run C#). No other
-downloads: the few CC0 sprite sheets are in the repo, no services, no network at runtime.
+downloads: the few sprite sheets and pictures are in the repo, no services, no network at runtime.
 ```bash
 git clone https://github.com/Billeclipse/what-did-i-do.git
 cd what-did-i-do
 dotnet build WhatDidIDo.sln      # simulation + tools
 dotnet test WhatDidIDo.sln       # the whole rule set is under test
 ```
-Then open `godot/project.godot` in the Godot .NET editor, let the first import finish, press **Build** (hammer icon) once,
-then **Play**. To watch the simulation without Godot, run a scripted player headless:
+Then open `godot/project.godot` in the Godot .NET editor, let the first import finish, press **Build** (hammer icon) once
+(until then Godot reports that the autoload `App` is missing), then **Play**. To watch the simulation without Godot, run a scripted player headless:
 ```bash
 dotnet run --project tools/Wdid.SimRunner -- --seed 7 --script scripts/sneaky.json
 ```
@@ -92,12 +93,14 @@ look per Projection, uniforms on the body; `docs/screenshots/g2/`, world polish 
 `docs/screenshots/g4/`) are done, and so is **P1, pressure** (limited sprint, no progress
 while the dream is hostile, collapses that cost something) and **P2, distinct layers and hints** (every layer has a rule
 of its own, and a loss earns one hint; `docs/screenshots/p2/`, which spoils them) and **V1, train and ending** (the train comes and goes, waking up, a final screen
-with best results; `docs/screenshots/v1/`). Next: procedural sound and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
+with best results; `docs/screenshots/v1/`) and **R5a, title screen and options** (`docs/screenshots/r5/`). Next: procedural sound
+and a downloadable demo. Design: `docs/plan.md`; decisions and their reasons: `docs/decisions.md`.
 
 ## License
 Code under the [MIT License](LICENSE). Art: CC0 by Kenney (see [`docs/credits.md`](docs/credits.md)): the world and the
 people are drawn with the packs since G1–G2, the "?"/"!" balloons since G3, the UI frames and KenPixel titles since G4;
-the other signals and the uniforms are still drawn in code. No third-party audio.
+the other signals and the uniforms are still drawn in code. The title painting and logo (`godot/assets/key-art/`) are
+AI-generated key art by the project owner: **not** CC0 and **not** under the MIT License. No third-party audio.
 
 ---
 
@@ -115,7 +118,7 @@ play. Agent and contributor rules are in `CLAUDE.md`.
 ```bash
 dotnet build WhatDidIDo.sln
 dotnet test WhatDidIDo.sln
-./scripts/godot-check.sh        # headless Godot import + C# build + smoke test + 6-minute soak test (fails on ERROR/FATAL/leak);
+./scripts/godot-check.sh        # headless C# build + Godot import + smoke, menu and 6-minute soak test (fails on ERROR/FATAL/leak);
                                 # the soak takes turns with chaotic.json, chaotic-role.json and conductor-role.json
 ./scripts/godot-check.sh 1      # same with a 1-minute soak
 ```
@@ -297,7 +300,7 @@ hostile chase) or `--set g4` (UI: HUD in play, toasts, mini-game, verdict, kitch
 refused change, the cabinet resisting, the hunters) or `--set p2.1` (the loss screens of the newer causes, H too far away,
 the hostile panel beside a marked bush, the arrow to the goal) or `--set v1` (the train arriving, standing and leaving, a
 set-down, the layer screen, the ending, the final screen; `--set v1-movie` with `--fixed-fps 30 --write-movie ending.avi`
-records the ending):
+records the ending) or `--set r5` (title, options, pause menu; as JPEG):
 ```bash
 godot --path godot --resolution 1280x720 res://Tests/WorldShots.tscn -- --set g2
 godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn -- --set g2

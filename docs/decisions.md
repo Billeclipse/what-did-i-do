@@ -996,3 +996,9 @@ Format: date — decision. *Reason.* Alternatives considered.
   the coded beds are as loud as before M1.
 - **An old `settings.json` has no music in it and gets the defaults** (on, 100). `muted` keeps its meaning, now "all sound".
 - **Quitting in the first half second waits for the files that are still loading.** *They would be left behind as leaks.*
+
+## 2026-12-22 — M1.1: where the songs begin (owner's feedback)
+- **Songs begin after their quiet opening** (`Song.Start`: 22.857143 s, the chase 11.428571 s), where the drums and the melody come in.
+  *With the opening it took too long until there was music.* Files, loop points and levels are unchanged.
+- **A new song has no fade at all**, like the chase before. *Any fade takes its first beat away; the engine's own ramp of one mix
+  block is enough against a click.* The old song still goes in 2 s, and after a chase the calm one is back in 1.4 s (was 2.5).

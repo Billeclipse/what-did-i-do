@@ -295,12 +295,13 @@ godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie C:/dev/wdi
 ```
 Add `--audio-driver Dummy` to any tool that should stay quiet.
 
-**Music** (made with ElevenMusic): `Song.cs` has the four files, where each goes on at its end and how loud it is; `MusicPlayer.cs`
+**Music** (made with ElevenMusic): `Song.cs` has the four files, where each begins, where it goes on at its end and how loud it is; `MusicPlayer.cs`
 fades between them and brings the chase in on the beat. The options turn off the music alone or all sound. `SoundCheck`
 measures the loop points and the level against the effects. An 83 s tour of all the music, the last seconds without it:
 ```bash
 godot --path godot --resolution 1280x720 --fixed-fps 30 --write-movie C:/dev/wdid-sounds/m1.avi res://Tests/WorldShots.tscn -- --set m1-movie
 ```
+`--set start-movie` is a 46 s one of where the songs begin (title, start, chase, calm, layer 2).
 
 ## Visual check
 Visual check without the editor (needs a display, e.g. Xvfb):

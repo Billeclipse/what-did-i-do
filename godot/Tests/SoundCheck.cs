@@ -141,6 +141,10 @@ public partial class SoundCheck : Node
             var beats = song.LoopStart / Song.Beat;
             Check($"{id}: the loop starts inside the file and on a beat, and the file ends on one", song.LoopStart > 0 && song.LoopStart < length - 10
                 && Math.Abs(beats - Math.Round(beats)) < 0.001 && Math.Abs((length / Song.Beat) - Math.Round(length / Song.Beat)) < 0.001);
+            var entry = song.Start / Song.Beat;
+            var (quiet, full) = (Loudness(stream, song.Start - 4, 4), Loudness(stream, song.Start, 4));
+            Check($"{id}: begins on a beat, where the drums and the melody come in ({full - quiet:0.0} dB louder than before it)", song.Start > 4 && song.Start < length - 10
+                && Math.Abs(entry - Math.Round(entry)) < 0.001 && full - quiet > 3);
             var (jump, late) = Seam(stream, length, song.LoopStart);
             Check($"{id}: the end goes on at the loop start without a gap or a click ({late} samples off, {jump:0.00}x)", Math.Abs(late) <= 48 && jump < 1f);
             var loudness = Tenths(stream, length, song.Gain);
@@ -176,6 +180,14 @@ public partial class SoundCheck : Node
         return least > 0.01f ? (float.PositiveInfinity, at - Before) : (join / steepest, at - Before);
     }
 
+    /// <summary>The usual loudness of a stretch of a song.</summary>
+    private static float Loudness(AudioStream stream, double from, int seconds)
+    {
+        var tenths = Mix(stream, from, seconds * Synth.Rate, Synth.Rate).Chunk(Synth.Rate / 10)
+            .Select(c => SoundData.Loudness(c.Select(v => v.X).ToArray(), c.Select(v => v.Y).ToArray())).Order().ToList();
+        return tenths[tenths.Count / 2];
+    }
+
     /// <summary>The loudness of every tenth of a second as the game plays it, sorted.</summary>
     private static List<float> Tenths(AudioStream stream, double length, float gain)
     {
@@ -201,6 +213,7 @@ public partial class SoundCheck : Node
         }
 
         var music = board.Music;
+        double SinceStart(SongId id) => music.Position(id) - Song.All[(int)id].Start;
         void Skip(float seconds)
         {
             for (var t = 0f; t < seconds; t += 0.1f) music.Advance(0.1f, false, false);
@@ -211,17 +224,15 @@ public partial class SoundCheck : Node
         Skip(MusicPlayer.ChaseKept + 1); // the board's own test ended hostile
         await Wait(0.1); // and the measuring was one very long frame
         music.Current = SongId.Cafe;
-        await Wait(0.8);
-        var rising = music.Level(SongId.Cafe);
-        await Wait(1.6);
-        Check("a song fades in", rising is > 0.2f and < 0.7f && music.Level(SongId.Cafe) == 1f && music.Presence == 1f);
+        await Wait(0.3);
+        Check("a song is there at once, from its start position", music.Level(SongId.Cafe) == 1f && music.Presence == 1f && SinceStart(SongId.Cafe) is >= 0 and < 0.6);
 
         board.Hostile = true;
         await Until(() => music.Level(SongId.Chase) > 0f);
         await Wait(0.2);
         var off = Math.Abs(music.Position(SongId.Cafe) - music.Position(SongId.Chase)) % Song.Beat;
         off = Math.Min(off, Song.Beat - off);
-        Check($"the chase starts from its beginning on a beat ({off * 1000:0} ms off)", music.Position(SongId.Chase) is > 0 and < 0.5
+        Check($"the chase starts from its start position on a beat ({off * 1000:0} ms off)", SinceStart(SongId.Chase) is >= 0 and < 0.5
             && off < 0.1 // Godot's silent driver mixes 93 ms at a time; on a real one it is 5-9 ms
             && music.Level(SongId.Chase) == 1f);
         await Wait(0.8);
@@ -231,9 +242,9 @@ public partial class SoundCheck : Node
         board.Hostile = false;
         await Wait(0.6);
         var (back, chase) = (music.Position(SongId.Cafe) - place, music.Position(SongId.Chase));
-        Check($"when the dream calms down the calm song goes on where it was ({back:0.00} s further)", back is > 0.3 and < 0.9 && music.Level(SongId.Cafe) is > 0.1f and < 0.5f);
-        await Wait(2.4);
-        Check("in about 2.5 s", music.Level(SongId.Cafe) == 1f && music.Level(SongId.Chase) == 0f);
+        Check($"when the dream calms down the calm song goes on where it was ({back:0.00} s further)", back is > 0.3 and < 0.9 && music.Level(SongId.Cafe) is > 0.2f and < 0.7f);
+        await Wait(0.9);
+        Check("within 1.5 s", music.Level(SongId.Cafe) == 1f && music.Level(SongId.Chase) == 0f);
         board.Hostile = true;
         await Wait(1);
         Check("hostile again soon: the same chase comes back", music.Position(SongId.Chase) > chase + 0.5 && music.Level(SongId.Chase) == 1f);
@@ -242,7 +253,7 @@ public partial class SoundCheck : Node
         await Wait(0.2);
         board.Hostile = true;
         await Until(() => music.Level(SongId.Chase) > 0f);
-        Check("hostile again much later: from its beginning", music.Position(SongId.Chase) < 0.3);
+        Check("hostile again much later: from its start position again", SinceStart(SongId.Chase) is >= 0 and < 0.3);
 
         board.Play(SoundId.Alarm);
         await Wait(0.3);
@@ -252,13 +263,22 @@ public partial class SoundCheck : Node
 
         board.Hostile = false;
         music.Current = SongId.Night;
+        await Wait(0.3);
+        Check("another layer, even out of a chase: its song is there at once while the old one goes", music.Level(SongId.Night) == 1f && SinceStart(SongId.Night) is >= 0 and < 0.6
+            && music.Level(SongId.Chase) is > 0f and < 1f && music.Level(SongId.Cafe) == 0f);
+        await Wait(1.5);
+        music.Current = SongId.Deep;
         await Wait(1);
-        var both = music.Level(SongId.Night) is > 0f and < 1f && music.Level(SongId.Chase) is > 0f and < 1f && music.Level(SongId.Cafe) == 0f;
+        var both = music.Level(SongId.Deep) == 1f && music.Level(SongId.Night) is > 0.3f and < 0.7f && music.Level(SongId.Chase) == 0f;
+        music.Current = null;
+        await Wait(2.2);
+        var gone = music.Presence == 0f;
+        music.Current = SongId.Night;
         board.Hushed = true;
-        await Wait(1.8);
+        await Wait(0.3);
         var position = music.Position(SongId.Night);
         await Wait(0.3);
-        Check("another layer, another song; a pause does not stop it", both && music.Level(SongId.Night) == 1f && music.Position(SongId.Night) > position);
+        Check("the old song goes in 2 s, silence lets the next one in at once, and a pause does not stop it", both && gone && music.Level(SongId.Night) == 1f && music.Position(SongId.Night) > position);
         board.Hushed = false;
         Switches(music);
 

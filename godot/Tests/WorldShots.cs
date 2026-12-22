@@ -19,7 +19,8 @@ namespace Wdid.Presentation.Tests;
 /// step, the final screen (of <c>careful-layers.json</c> and of playtest 5). <c>--set v1-movie</c>: the last hand-over and the whole
 /// ending in real time, for <c>--write-movie</c>. <c>--set r5</c>: title, options and pause menu (saved as JPEG, the title is a painting).
 /// <c>--set r5-movie</c>: about 75 s with sound for <c>--write-movie</c>: title, careful play, noticed and chased, a collapse, the train, the stamp.
-/// <c>--set m1-movie</c>: the music in about 85 s: title, careful play, a chase and calm again, all three layers, the final screen, and a chase with the music off. Run it once per window size:
+/// <c>--set m1-movie</c>: the music in about 85 s: title, careful play, a chase and calm again, all three layers, the final screen, and a chase with the music off.
+/// <c>--set start-movie</c>: where the songs begin, in 45 s: title, start, chase, calm, layer 2. Run it once per window size:
 /// <c>godot --path godot --resolution 1920x1080 res://Tests/WorldShots.tscn [-- --set g1|g2|g3|g4|p2|p2.1|v1|r5] [--out &lt;dir&gt;]</c>.
 /// </summary>
 public sealed partial class WorldShots : Node
@@ -56,6 +57,7 @@ public sealed partial class WorldShots : Node
             else if (set == "r5") await Menus();
             else if (set == "r5-movie") await SoundMovie();
             else if (set == "m1-movie") await MusicMovie();
+            else if (set == "start-movie") await StartMovie();
             else await People();
             GD.Print("WORLD SHOTS DONE");
             App.Of(this).Quit(0);
@@ -370,6 +372,14 @@ public sealed partial class WorldShots : Node
         var app = App.Of(this);
         app.Change(app.Settings with { MusicMuted = true });
         await Live("human.json", 13, 21); // the game's own sounds alone
+    }
+
+    private async Task StartMovie()
+    {
+        await TitleClip();
+        await Live("careful-layers.json", 0, 5); // the title's song goes on
+        await Live("human.json", 11.5, 35.5); // noticed, chased, hidden, calm again
+        await Live("careful-layers.json", 53, 61); // down to layer 2
     }
 
     /// <summary>Winds a script forward in silence, then plays it in real time with its sound until it ends, the dream is won or the time is up.</summary>

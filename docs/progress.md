@@ -1183,6 +1183,15 @@ Four songs made by the owner with ElevenMusic (`docs/credits.md`); presentation 
 - **Verify:** `dotnet test` 657 passing; Godot smoke, menu, sound check and 6 min soak green, worst 0 managed bytes/frame.
 - **Not judged yet:** whether the mix is *nice*. If the music is too quiet or too loud, the two numbers are in `Song.cs`.
 
+### M1.1 — The songs begin at once (2026-12-22)
+The owner: the volume is right, but the music "takes a long time to kick in".
+- Every song begins where its drums and melody come in (`Song.Start`; 6–7 dB louder than the opening), at full strength.
+- Title: music 16 ms after the menu. New layer and final screen: the new song at once, the old one goes in 2 s. After a chase the
+  calm song is back in 1.4 s, where it was.
+- **Old tests changed:** `SoundCheck` (a song no longer fades in, 1.5 s instead of 2.5 s after a chase); new there: each start is on a
+  beat and clearly louder than what comes before it.
+- A 46 s video (`--set start-movie`): its soundtrack was matched against the files, every song begins and goes on where it should.
+
 **Next:** playtest 6 with sound and music, one tuning pass if needed, then R6 (release).
 
 ## Top 5 ideas for the next iteration

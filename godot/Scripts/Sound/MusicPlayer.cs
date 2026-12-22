@@ -4,12 +4,12 @@ namespace Wdid.Presentation;
 
 /// <summary>
 /// Plays the music: one calm song, and the chase over it while the dream is hostile. The calm song waits where it was and
-/// goes on from there. The files load beside the game; until they are there it is simply quiet.
+/// goes on from there. Every song begins at full strength, so that its first beat is heard. The files load beside the game; until they are there it is simply quiet.
 /// </summary>
 public partial class MusicPlayer : Node
 {
-    /// <summary>Seconds: from song to song, into the chase, and back out of it.</summary>
-    public const float SongFade = 2f, ChaseFade = 0.7f, CalmFade = 2.5f;
+    /// <summary>Seconds in which the old song goes, the calm one goes for the chase, and it comes back afterwards.</summary>
+    public const float SongFade = 2f, ChaseFade = 0.7f, CalmFade = 1.4f;
 
     /// <summary>A dream that turns hostile again within this many seconds gets the same chase back, not a new one.</summary>
     public const float ChaseKept = 6f;
@@ -115,9 +115,7 @@ public partial class MusicPlayer : Node
         else if (!_chasing && (_begun[Chase] || BeatComes()))
         {
             _chasing = true;
-            if (_begun[Chase]) return;
-            Begin(Chase);
-            _levels[Chase] = 1f; // from its first beat at full strength
+            if (!_begun[Chase]) Begin(Chase);
         }
     }
 
@@ -132,9 +130,10 @@ public partial class MusicPlayer : Node
     private void Begin(int song)
     {
         _begun[song] = true;
+        _levels[song] = 1f;
         _players[song].StreamPaused = false;
-        _players[song].VolumeDb = song == Chase ? Song.All[song].Gain : -80f;
-        _players[song].Play();
+        _players[song].VolumeDb = Volume(song);
+        _players[song].Play((float)Song.All[song].Start);
     }
 
     private float Volume(int song) =>
